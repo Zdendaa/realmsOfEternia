@@ -6,6 +6,7 @@ import {
   SKIRMISH_MAP,
   SKIRMISH_SETTLEMENT,
   type AiDifficultyId,
+  type AiOverrides,
   type AiPersonalityId,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId } from '@roe/shared';
@@ -22,6 +23,8 @@ export interface Contender {
   team?: number;
   /** The start slot (default: the contender's place in the list). */
   slot?: number;
+  /** How it departs from its difficulty and personality (for finding out why). */
+  overrides?: AiOverrides;
 }
 
 export interface MatchReport {
@@ -73,7 +76,12 @@ export function playMatch(
       slot: c.slot ?? i,
       team: c.team ?? i + 1,
       color: PLAYER_COLOR_IDS[i] ?? 'blue',
-      controller: { kind: 'ai', difficulty: c.difficulty, personality: c.personality },
+      controller: {
+        kind: 'ai',
+        difficulty: c.difficulty,
+        personality: c.personality,
+        ...(c.overrides ? { overrides: c.overrides } : {}),
+      },
     })),
   };
   const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup);

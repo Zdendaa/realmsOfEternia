@@ -39,6 +39,28 @@ const of = (difficulty: AiDifficultyId, personality: AiPersonalityId = 'balanced
   personality,
 });
 
+/**
+ * `pair:<difficulty>:<a>:<b>[:<without>]`: one pairing of personalities alone, for
+ * finding out why it goes as it does. `without`: research switched off for `a`, `b` or
+ * `both`.
+ */
+function pairFixtures(set: string, seeds: number, first: number): Fixture[] {
+  const [, difficulty, a, b, without] = set.split(':') as [
+    string,
+    AiDifficultyId,
+    AiPersonalityId,
+    AiPersonalityId,
+    string | undefined,
+  ];
+  const side = (personality: AiPersonalityId, name: string) => ({
+    ...of(difficulty, personality),
+    ...(without === name || without === 'both'
+      ? { overrides: { off: ['research' as const] } }
+      : {}),
+  });
+  return duels(set, side(a, 'a'), side(b, 'b'), seeds, first);
+}
+
 /** The sets of matches, by name. `seeds` per pairing; `first` is the first seed. */
 export function fixturesOf(set: string, seeds: number, first: number): Fixture[] {
   switch (set) {
@@ -102,6 +124,7 @@ export function fixturesOf(set: string, seeds: number, first: number): Fixture[]
         ]),
       );
     default:
+      if (set.startsWith('pair:')) return pairFixtures(set, seeds, first);
       throw new Error(`no such set of fixtures: ${set}`);
   }
 }

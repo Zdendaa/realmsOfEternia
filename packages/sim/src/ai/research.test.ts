@@ -160,22 +160,17 @@ describe('researching', () => {
     expect(exact.state.stocks['ai-1']?.iron).toBe(0);
   });
 
-  it('saves up for it: training leaves what it needs in the stock', () => {
-    // Soldiers enough, and less wood than Fletching I takes.
-    const options = (off: AiOverrides['off']): Options => ({
-      overrides: { personality: { research: ['fletching1'], buildOrder: [] }, off },
+  it('does not save up: its soldiers spend what research is waiting for', () => {
+    // Less wood than Fletching I takes.
+    const match = scholar({
+      overrides: { personality: { research: ['fletching1'], buildOrder: [] }, off: ['economy'] },
       buildings: ['library', 'barracks', 'archeryRange'],
       stock: { ...RICH, wood: 5 },
     });
-    const saving = scholar(options(['economy']));
-    saving.run(minutes(0.5));
-    expect(saving.state.ai['ai-1']?.study).toEqual({ tech: 'fletching1', waiting: 'resources' });
-    // Archers and spearmen take wood; swordsmen don't, and are trained meanwhile.
-    expect([...new Set(trained(saving))]).toEqual(['swordsman']);
-    // Without research it spends that wood on them.
-    const spending = scholar(options(['economy', 'research']));
-    spending.run(minutes(0.5));
-    expect(trained(spending).some((kind) => kind !== 'swordsman')).toBe(true);
+    match.run(minutes(0.5));
+    expect(match.state.ai['ai-1']?.study).toEqual({ tech: 'fletching1', waiting: 'resources' });
+    // Archers and spearmen take wood, and are trained all the same.
+    expect(trained(match).some((kind) => kind !== 'swordsman')).toBe(true);
   });
 
   it('does not wait for ore it has no mine for', () => {
@@ -240,33 +235,6 @@ describe('researching', () => {
     // One tower all the way (its limit); the other stays as it was.
     expect(towers).toEqual(['crossbowTower', 'woodenTower']);
     expect(match.refused).toEqual([]);
-  });
-
-  it('does not let what research is saving for hold a tower upgrade back', () => {
-    const match = scholar({
-      personality: 'defensive',
-      overrides: {
-        personality: { research: ['alchemy'], buildOrder: [], wall: null },
-        off: ['economy'],
-      },
-      buildings: ['library', 'woodenTower'],
-      // Too little wood for the Stone Tower (4) or Alchemy (6), until after the pause.
-      stock: { ...RICH, wood: 0 },
-    });
-    match.state = {
-      ...match.state,
-      research: { 'ai-1': { done: ['masonry'], queue: [], readyAt: 0 } },
-    };
-    match.run(minutes(0.3));
-    expect(match.state.ai['ai-1']?.study).toEqual({ tech: 'alchemy', waiting: 'resources' });
-    expect(match.state.upgrades[6001]).toBeUndefined();
-    // Enough for the tower, which leaves too little for the research.
-    match.state = {
-      ...match.state,
-      stocks: { ...match.state.stocks, 'ai-1': { ...RICH, wood: 5 } },
-    };
-    match.run(SIMULATION_TICK_RATE * 3);
-    expect(match.state.upgrades[6001]?.to).toBe('stoneTower');
   });
 
   it('knows the way from one tower to another', () => {
@@ -355,16 +323,16 @@ describe('the personalities’ research in a match', () => {
   const by = (id: AiPersonalityId, tech: TechId, minute: number) =>
     expect(at.get(`${id} ${tech}`), `${id} ${tech}`).toBeLessThanOrEqual(minute);
 
-  it('has Balanced field catapults’ research by minute 25', () => {
-    by('balanced', 'engineering', 22);
-    by('balanced', 'ballistics', 25);
-    by('balanced', 'forgedBlades1', 22);
+  // Research is paid from what the soldiers leave, so only the first steps are early;
+  // how fast the rest come depends on how the match goes.
+  it('has Balanced start on its soldiers and siege engines early', () => {
+    by('balanced', 'engineering', 20);
+    by('balanced', 'forgedBlades1', 21);
   });
 
-  it('has Aggressive better soldiers, trained faster, by minute 25', () => {
-    by('aggressive', 'forgedBlades1', 22);
-    by('aggressive', 'chainMail1', 23);
-    by('aggressive', 'drill', 25);
+  it('has Aggressive start on better soldiers early', () => {
+    by('aggressive', 'forgedBlades1', 21);
+    by('aggressive', 'engineering', 21);
   });
 
   it('has Defensive crossbows and sturdier walls by minute 25', () => {

@@ -98,7 +98,7 @@ function training(input: ManagerInput): AiProposal[] {
       // The first few soldiers don't wait for what is saved up: a camp wants clearing.
       const opening = total < AI_RULES.openingArmy;
       if (level === null || !canTrain(knowledge, kind)) continue;
-      if (!sparing(input, UNITS[kind].cost, { opening })) continue;
+      if (!sparing(input, UNITS[kind].cost, opening)) continue;
       if (!best || level < best.level) best = { kind, level };
     }
     if (!best) return [];
@@ -161,9 +161,7 @@ function upgrades(input: ManagerInput): AiProposal[] {
   if (!step || !canBuild(input.knowledge, step.to)) return [];
   const { tower, to } = step;
   const cost: ResourceCost = BUILDINGS[to].cost;
-  // It doesn't wait for what research is saving up: it researches all the time, and the
-  // upgrade is what some of that research was for (a few steps in all, so little delay).
-  if (!affords(input.budget, cost) || !sparing(input, cost, { study: false })) return [];
+  if (!affords(input.budget, cost) || !sparing(input, cost)) return [];
   spend(input.budget, cost);
   return [
     {

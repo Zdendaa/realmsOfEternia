@@ -23,8 +23,8 @@ The roadmap entry for Phase 9 also asks for "three upgrade levels with visual ar
 | 9.1 | **Research in the sim:** `TECHNOLOGIES` data in game-data, `GameState.research` per player, `startResearch` / `cancelResearch` commands (parsed, validated, issuer attached), progress per tick, the Library building (data and a placeholder look), `startingResearch` in map/mission data. Unit tests (rules, cancel, Library lost, determinism)                                                                                                                                    | ✅ Done   |
 | 9.2 | **Locks and the Library UI:** `requires` enforced for placement, training and tower upgrades. The existing content is locked behind the first technologies. The Library model (church) is packed and in use. Library panel (list grouped by branch: done / available / locked with reason / progress bar with Cancel). Locked entries in the build menu, training buttons and tower panel are greyed out with "Requires Engineering". A "Research complete" toast. **Browser review** | ✅ Done   |
 | 9.3 | **Stat upgrades:** a modifier system (decision 6), hooked into health, damage, armor, range, cooldown, speed, building/tower health and tower attack, plus a few economy timings. About 12 tiered technologies. Panels show base and bonus ("Damage 12 +2"). Tests for every hook; tick time measured before and after                                                                                                                                                                | ✅ Done   |
-| 9.4 | **AI research:** a research manager driven by a per-personality research order; the build order, training and tower upgrades respect locks and research what they need. A `research` switch in the AI.7 overrides. The AI inspector shows research. Headless tests: each personality reaches its key technologies by set times                                                                                                                                                        | In review |
-| 9.5 | **Balance and performance:** re-run the AI.6 tournaments (also the open Aggressive result), tune costs and times. Check that the prototype map's 8-minute wave can still be beaten, and measure tick time with 3 AIs. **Browser review**                                                                                                                                                                                                                                              | Planned   |
+| 9.4 | **AI research:** a research manager driven by a per-personality research order; the build order, training and tower upgrades respect locks and research what they need. A `research` switch in the AI.7 overrides. The AI inspector shows research. Headless tests: each personality reaches its key technologies by set times                                                                                                                                                        | ✅ Done   |
+| 9.5 | **Balance and performance:** re-run the AI.6 tournaments (also the open Aggressive result), tune costs and times. Check that the prototype map's 8-minute wave can still be beaten, and measure tick time with 3 AIs. **Browser review**                                                                                                                                                                                                                                              | In review |
 
 9.1 has no visible change and is kept separate because it adds a new kind of state and two commands that everything else builds on. 9.2 locks content that works today, so it comes with its UI in the same step and the game never has locks you can't see the reason for.
 
@@ -202,6 +202,42 @@ As planned in decision 8 (`ai/research.ts`), with these decisions made on the wa
 - Tests: 18 in `ai/research.test.ts`, one of them a Hard match with the three personalities (Balanced: Engineering by minute 22, Ballistics by 25; Aggressive: Chain Mail by 23, Drill by 25; Defensive: Masonry by 22, Mechanics by 24; every technology ordered and paid, no refused command).
 
 **Measured** (headless, 3 seeds, three computer players each; taken before the tower upgrade fix): on Normal and Hard the Library stands at minute 13–18 and 7–10 technologies are done by minute 30 (fewer for those who lost); army sizes at minute 20 are about as before. On Easy, one player in nine built a Library within 30 minutes. The three-player benchmark match takes 1.32 ms a tick (1.22 before; it is a different match now, so only roughly comparable). The battle benchmarks are unchanged.
+
+### 9.5: balance
+
+**What changed**
+
+- **AI research no longer saves up** (decided 2026-11-28; it changes 9.4). With everything else equal, a Balanced player's own research lost it matches against Defensive. Compared over 48 matches each (Balanced wins–losses against Defensive on Hard, only Balanced researching): 9.4's rule 11–34; research only with an army of 75% of the limit 25–21, but Hard players then began around minute 31 or never; the same capped at 20 soldiers 12–31 (the gain came from researching late, not from the army); **never saving up 20–24**, with research still starting on time; saving up only with a strong army 17–25. The rule that holds a tower upgrade back for research savings went with it.
+- **Tower Garrison** +15% → +10% per tier; **Reinforced Masonry** buildings +15% → +10%, walls and gates +25% → +15%. They were the part of Defensive's research that mattered (crossbow towers made no difference).
+- **Easy** builds on 2 sites with 3 builders, like Normal (was 1 and 2). A serf carries one unit a trip, so a distant mine took Easy 4–5 minutes while everything else waited. Over 18 players in 30 minutes: gold mine 11 → 17, Library 2 → 15. It keeps its slow thinking, its pause between buildings, its small army and its late attacks.
+- **Economy upgrades,** measured over 15 minutes: Sharp Axes added about 2% wood and Crop Rotation 10% grain. Sharp Axes: chop time −20% → −50% (about +5%), cost 6 wood 2 iron → 4 wood 1 iron, 35 → 30 s. Crop Rotation: growing time −20% → −30% (about +14%).
+- **Unchanged:** gold prices and research times. Halving the gold on upgrades made no measurable difference. 24-match comparisons proved too noisy to tune on; decisions above used 48.
+- Tournament tool: single pairings (`pair:…`) and per-side overrides. The personality test asks Defensive for 2 more towers than Balanced (was 3), and the 9.4 milestone tests now only check each personality's first steps (Defensive's are unchanged).
+
+**Final tournaments** (the AI.6 sets and seeds; wins, the rest unfinished at 45 minutes; no command refused). "Before" is the 9.4 code, measured first:
+
+| Pairing (24 matches)           | AI.6  | Before | After |
+| ------------------------------ | ----- | ------ | ----- |
+| Hard – Easy                    | 24–0  | 23–0   | 21–1  |
+| Hard – Normal                  | 15–6  | 16–4   | 18–3  |
+| Normal – Easy                  | 18–0  | 20–0   | 17–0  |
+| Normal: Balanced – Aggressive  | 21–3  | 18–5   | 20–3  |
+| Normal: Balanced – Defensive   | 10–10 | 9–8    | 5–6   |
+| Normal: Aggressive – Defensive | 3–19  | 3–18   | 4–18  |
+| Hard: Balanced – Aggressive    | 8–16  | 8–16   | 10–14 |
+| Hard: Balanced – Defensive     | 11–11 | 0–21   | 7–14  |
+| Hard: Aggressive – Defensive   | 4–19  | 4–17   | 3–15  |
+
+| Matches with a winner         | AI.6     | Before   | After    |
+| ----------------------------- | -------- | -------- | -------- |
+| Mirrors, Easy / Normal / Hard | 15/16/24 | 14/18/19 | 16/15/22 |
+| Four players (24)             | 7        | 12       | 13       |
+
+Aggressive loses to Defensive with research switched off for both too (3–20), so that is not research's doing. What remains is listed in [status.md](status.md#open-balance-items).
+
+**Skeleton wave:** unchanged. With the heroes, 3 swordsmen and 4 archers beat it in 9 of 9 fights (the heroes alone 1 of 9). A computer player in the player's place on the prototype map, with only its real economy, won all 24 Normal and Hard runs, the same results as before. Easy: 7 won, 3 lost, 2 unfinished (before: 8, 2, 2); the losses are Easy Defensive.
+
+**Tick time** (Apple M1 Pro): 150 v 150 with towers 0.32–0.34 ms (0.33–0.34 in 9.3); 12 minutes with three computer players 1.22–1.24 ms. In the tournaments the mean was about 1 ms in duels and 2.2 ms with four players; the slowest single tick was 217 ms in one two-player match and 67 ms in the four-player set (8 matches ran at once, so these maxima aren't comparable with single-run measurements).
 
 ## Out of scope
 

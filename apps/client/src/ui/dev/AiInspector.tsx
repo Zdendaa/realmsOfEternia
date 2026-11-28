@@ -62,7 +62,7 @@ function memoryLine(ai: AiState): string {
 }
 
 const STUDY_WAITS = {
-  resources: 'saving up',
+  resources: 'can’t pay yet',
   pause: 'pausing',
   army: 'soldiers first',
 } as const;

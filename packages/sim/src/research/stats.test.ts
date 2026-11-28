@@ -236,7 +236,7 @@ describe('stat lookups', () => {
     );
     const walls = researched(['reinforcedMasonry1', 'reinforcedMasonry2']);
     expect(buildingStats(walls, 'alice', 'stoneWall').health).toBe(
-      Math.round(buildingHealthOf('stoneWall') * 1.25 * 1.25),
+      Math.round(buildingHealthOf('stoneWall') * 1.15 * 1.15),
     );
   });
 
@@ -399,8 +399,8 @@ describe('upgrades in play', () => {
     const research = researched(['reinforcedMasonry1']);
     const max = (type: BuildingId, with_: ResearchState) =>
       buildingMaxHealth(with_, { type, ownerId: 'alice', status: 'complete' }, undefined);
-    expect(max('house', research)).toBe(Math.round(buildingHealthOf('house') * 1.15));
-    expect(max('palisade', research)).toBe(Math.round(buildingHealthOf('palisade') * 1.25));
+    expect(max('house', research)).toBe(Math.round(buildingHealthOf('house') * 1.1));
+    expect(max('palisade', research)).toBe(Math.round(buildingHealthOf('palisade') * 1.15));
     // Damage that destroys a plain house leaves an upgraded one standing.
     const survives = (done: readonly TechId[]) => {
       const g = game(done);
@@ -427,7 +427,7 @@ describe('upgrades in play', () => {
     };
     expect(shot(['towerGarrison1', 'towerGarrison2'])).toBeGreaterThan(shot([]));
     const burst = must(buildingStats(researched(['towerGarrison1']), 'alice', 'fireTower').tower);
-    expect(burst.attack.damage).toBeCloseTo(must(towerOf('fireTower')).attack.damage * 1.15);
+    expect(burst.attack.damage).toBeCloseTo(must(towerOf('fireTower')).attack.damage * 1.1);
     const unit = createUnit(1, 'serf', 'bob', { x: 0, z: 0 });
     expect(towerDamage(burst.attack, unit, {})).toBeGreaterThan(
       towerDamage(must(towerOf('fireTower')).attack, unit, {}),
@@ -461,7 +461,7 @@ describe('upgrades in play', () => {
       return g.run(100, () => g.unit(serf).carrying !== null);
     };
     const work = RESOURCE_NODES.tree.workSeconds * SIMULATION_TICK_RATE;
-    expect(firstLog([]) - firstLog(['sharpAxes'])).toBe(Math.round(work * 0.2));
+    expect(firstLog([]) - firstLog(['sharpAxes'])).toBe(Math.round(work * 0.5));
   });
 
   it('ripen sown fields sooner (growing time), keeping a growing one’s own length', () => {
@@ -477,7 +477,7 @@ describe('upgrades in play', () => {
       return f.ripeAt - f.sownAt;
     };
     const plain = growth([]);
-    expect(growth(['cropRotation'])).toBe(Math.round(plain * 0.8));
+    expect(growth(['cropRotation'])).toBe(Math.round(plain * 0.7));
   });
 
   it('leave a state that goes on the same after a JSON round trip', () => {

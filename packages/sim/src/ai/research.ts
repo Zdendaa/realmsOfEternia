@@ -3,7 +3,12 @@
  * technology at a time, through the same command and at the same price as a human, so
  * nothing is free on any difficulty. What its build order, wall or tower upgrade is
  * waiting for comes first, then its personality's order; what a technology needs comes
- * before it. While it saves up for one, training leaves that in the stock.
+ * before it.
+ *
+ * It doesn't save up: soldiers don't leave the price in the stock, so research is paid
+ * from what they leave (mostly while its army or its queues are full). Saving up cost
+ * it soldiers in the middle of the match, and lost it matches (measured in 9.5). Serfs
+ * do gather toward the price.
  */
 import {
   AI_RULES,
@@ -91,7 +96,7 @@ export function manageResearch(input: ManagerInput): ResearchPlan {
   if (!isOff(memory, 'training') && soldierCount(input) < opening) waiting = 'army';
   // With nothing queued, `readyAt` is when the last one finished.
   else if (done.length > 0 && knowledge.tick < readyAt + pause) waiting = 'pause';
-  else if (!affords(input.budget, cost) || !sparing(input, cost, { study: false })) {
+  else if (!affords(input.budget, cost) || !sparing(input, cost)) {
     waiting = 'resources';
   }
   const study: AiStudy = { tech, waiting };

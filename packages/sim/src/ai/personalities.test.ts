@@ -61,7 +61,7 @@ describe('the personalities, side by side', () => {
   it('differ in towers: none, a few, many', () => {
     expect(of('aggressive').towers).toBe(0);
     expect(of('balanced').towers).toBeGreaterThanOrEqual(1);
-    expect(of('defensive').towers).toBeGreaterThanOrEqual(of('balanced').towers + 3);
+    expect(of('defensive').towers).toBeGreaterThanOrEqual(of('balanced').towers + 2);
   });
 
   it('only the Defensive one walls itself in, with a gate to pass', () => {

@@ -26,28 +26,26 @@ export function spend(budget: Budget, cost: ResourceCost): void {
 const savedForBuilding = ({ memory }: ManagerInput): ResourceCost =>
   memory.goal ? BUILDINGS[memory.goal.building].cost : {};
 
-/** What the technology it is saving up for costs (not while something else holds it back). */
+/**
+ * What the technology it wants next costs, while only the price holds it back. Serfs
+ * gather toward it; no spending leaves it in the stock (see `ai/research.ts`).
+ */
 export const savedForStudy = ({ memory }: ManagerInput): ResourceCost =>
   memory.study && memory.study.waiting === 'resources' ? TECHNOLOGIES[memory.study.tech].cost : {};
 
 /**
  * Whether the budget pays for `cost` on top of what is being saved up or held back: its
- * next building, the technology it saves for (unless `study` is false: the research
- * itself) and food for training and mines. With `opening`, nothing saved up counts.
+ * next building, and food for training and mines. With `opening`, nothing saved up
+ * counts.
  */
-export function sparing(
-  input: ManagerInput,
-  cost: ResourceCost,
-  { opening = false, study = true } = {},
-): boolean {
-  const saved = opening ? [] : [savedForBuilding(input), ...(study ? [savedForStudy(input)] : [])];
+export function sparing(input: ManagerInput, cost: ResourceCost, opening = false): boolean {
+  const saved: ResourceCost = opening ? {} : savedForBuilding(input);
   const miners = input.knowledge.buildings.some((b) => depositOf(b.type) !== undefined);
   const food = AI_RULES.trainFoodReserve + (miners ? AI_RULES.mineFoodReserve : 0);
   return RESOURCE_IDS.every((id) => {
     const needed = cost[id] ?? 0;
     if (needed === 0) return true;
-    const reserve =
-      saved.reduce((sum, held) => sum + (held[id] ?? 0), 0) + (id === 'food' ? food : 0);
+    const reserve = (saved[id] ?? 0) + (id === 'food' ? food : 0);
     return input.budget[id] - needed >= reserve;
   });
 }
