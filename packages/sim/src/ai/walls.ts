@@ -9,6 +9,7 @@ import {
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { affords, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
+import { canBuild } from './unlocked.js';
 import { isDangerous } from './memory.js';
 import { distanceSq, within } from './strength.js';
 
@@ -87,7 +88,7 @@ export function manageWalls(input: ManagerInput): {
   const wall = personality.wall;
   const hall = knowledge.townHall;
   const unchanged = { proposals: [], checkedAt: memory.wallCheckedAt };
-  if (!wall || !hall) return unchanged;
+  if (!wall || !hall || !canBuild(knowledge, wall.building)) return unchanged;
   const every = AI_RULES.wallCheckSeconds * SIMULATION_TICK_RATE;
   if (memory.wallCheckedAt !== null && knowledge.tick < memory.wallCheckedAt + every) {
     return unchanged;

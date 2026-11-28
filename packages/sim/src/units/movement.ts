@@ -120,7 +120,7 @@ function walk(unit: UnitInstance, m: UnitMovement, distance: number): UnitMoveme
   if (next >= waypoints.length) return null;
 
   const remaining = remainingLength(unit.x, unit.z, waypoints, next);
-  if (remaining < m.bestDistance - MOVEMENT_RULES.minProgress) {
+  if (m.bestDistance === null || remaining < m.bestDistance - MOVEMENT_RULES.minProgress) {
     return { ...m, next, bestDistance: remaining, stuckTicks: 0 };
   }
   const stuckTicks = m.stuckTicks + 1;
@@ -133,7 +133,7 @@ function walk(unit: UnitInstance, m: UnitMovement, distance: number): UnitMoveme
     waypoints: null,
     next: 0,
     stuckTicks: 0,
-    bestDistance: Infinity,
+    bestDistance: null,
     replans: m.replans + 1,
   };
 }

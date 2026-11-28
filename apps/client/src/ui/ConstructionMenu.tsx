@@ -1,8 +1,10 @@
 import {
   BUILDINGS,
+  buildingRequirementOf,
   depositOf,
   isWall,
   RESOURCES,
+  TECHNOLOGIES,
   type BuildingDefinition,
   type BuildingId,
   type ResourceAmounts,
@@ -14,6 +16,8 @@ import { usePlacementStore } from '../state/placementStore';
 import { WallHint } from './WallHint';
 import { CostList } from './CostList';
 import { PLACEMENT_MESSAGES } from './placementMessages';
+import { LockNote } from './research/LockNote';
+import { missingTech, useResearched } from './research/useResearch';
 
 const BUILDABLE = Object.values(BUILDINGS).filter((b) => b.buildable) as (BuildingDefinition & {
   id: BuildingId;
@@ -36,6 +40,8 @@ function shortageMessage(building: BuildingId, stock: Readonly<ResourceAmounts>)
 
 function issueMessage(issue: CommandIssue, building: BuildingId, stock: Readonly<ResourceAmounts>) {
   if (issue === 'notEnoughResources') return shortageMessage(building, stock);
+  const requires = buildingRequirementOf(building);
+  if (issue === 'locked' && requires) return `Requires ${TECHNOLOGIES[requires].name}`;
   if (issue === 'limitReached') return `You already have a ${BUILDINGS[building].name}`;
   const deposit = depositOf(building);
   if (issue === 'deposit' && deposit) {
@@ -55,6 +61,7 @@ export function ConstructionMenu() {
   const feedback = usePlacementStore((s) => s.feedback);
   const select = usePlacementStore((s) => s.select);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
+  const done = useResearched();
 
   // Escape leaves placement mode from anywhere in the page.
   useEffect(() => {
@@ -80,17 +87,23 @@ export function ConstructionMenu() {
       <ul className="construction-list" style={{ '--columns': COLUMNS } as CSSProperties}>
         {BUILDABLE.map((building) => {
           const affordable = missingResources(stock, building.cost).length === 0;
+          const locked = missingTech(done, buildingRequirementOf(building.id));
           return (
             <li key={building.id}>
               <button
                 type="button"
-                className={`construction-item ${selected === building.id ? 'is-selected' : ''} ${affordable ? '' : 'is-unaffordable'}`}
+                className={`construction-item ${selected === building.id ? 'is-selected' : ''} ${affordable ? '' : 'is-unaffordable'} ${locked ? 'is-locked' : ''}`}
                 aria-pressed={selected === building.id}
+                disabled={locked !== null}
                 title={building.description}
                 onClick={() => select(selected === building.id ? null : building.id)}
               >
                 <span className="construction-name">{building.name}</span>
-                <CostList cost={building.cost} stock={stock} />
+                {locked ? (
+                  <LockNote tech={locked} compact />
+                ) : (
+                  <CostList cost={building.cost} stock={stock} />
+                )}
               </button>
             </li>
           );

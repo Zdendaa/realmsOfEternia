@@ -122,6 +122,7 @@ export const UNITS = {
   // Siege engines (built at the Siege Workshop). Large and slow; infantry's blows hit them double.
   ram: {
     id: 'ram',
+    requires: 'engineering',
     experience: 30,
     sight: 10,
     name: 'Battering Ram',
@@ -154,6 +155,7 @@ export const UNITS = {
   },
   catapult: {
     id: 'catapult',
+    requires: 'ballistics',
     experience: 35,
     // It sees farther than it shoots, so it needs no spotter.
     sight: 18,

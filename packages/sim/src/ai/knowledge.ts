@@ -11,6 +11,7 @@ import { areAllies, areEnemies } from '../combat/hostility.js';
 import { ensureVision, type SimContext } from '../context/simContext.js';
 import { populationOf, type Population } from '../economy/population.js';
 import { stockOf } from '../economy/stock.js';
+import { researchOf, type PlayerResearch } from '../research/research.js';
 import { cellCenterOf, nearestWalkableCell } from '../nav/navGrid.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../state/resourceNodes.js';
@@ -55,6 +56,8 @@ export interface AiKnowledge {
   readonly mapSize: number;
   /** The map's start positions (map knowledge: who holds them is not). */
   readonly startSlots: readonly Vec2[];
+  /** What it has researched and has queued. */
+  readonly research: PlayerResearch;
   /** Its training queues and tower upgrades. */
   readonly training: GameState['training'];
   readonly upgrades: GameState['upgrades'];
@@ -149,6 +152,7 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     deposits: ctx.world.deposits,
     mapSize: ctx.world.map.size,
     startSlots: startSlotsOf(ctx.world.map),
+    research: researchOf(view.research, player),
     training: view.training,
     upgrades: pickOwn(view.upgrades, buildings),
     wallRoom: (building, from, to) => {

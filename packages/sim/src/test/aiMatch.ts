@@ -5,6 +5,7 @@ import {
   type AiDifficultyId,
   type AiPersonalityId,
   type UnitKind,
+  type TechId,
 } from '@roe/game-data';
 import type { PlayerId, Vec2 } from '@roe/shared';
 import { thinkInterval } from '../ai/schedule.js';
@@ -36,9 +37,15 @@ export const setupOf = (
   ],
 });
 
-export function play(setup: MatchSetup, options: { dev?: boolean } = {}) {
-  const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup);
-  const ctx = createSimContext(world, first, options);
+/** `research`: what every player starts with already researched. */
+export function play(
+  setup: MatchSetup,
+  options: { dev?: boolean; research?: readonly TechId[] } = {},
+) {
+  const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup, {
+    research: options.research,
+  });
+  const ctx = createSimContext(world, first, { dev: options.dev });
   let state = first;
   const refused: string[] = [];
   const given: { tick: number; player: PlayerId; command: Command }[] = [];

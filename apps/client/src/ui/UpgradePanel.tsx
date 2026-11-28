@@ -1,15 +1,18 @@
-import { BUILDINGS, upgradesOf, type BuildingId } from '@roe/game-data';
+import { BUILDINGS, buildingRequirementOf, upgradesOf, type BuildingId } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { CostList } from './CostList';
+import { LockNote } from './research/LockNote';
+import { missingTech, useResearched } from './research/useResearch';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
 const PROGRESS_STEPS = 40;
 
 const MESSAGES: Partial<Record<CommandIssue, string>> = {
   upgrading: 'The tower is already being upgraded.',
+  locked: 'Research it at a Library first.',
   notEnoughResources: 'Not enough resources.',
   gameOver: 'The game is over.',
 };
@@ -34,6 +37,7 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
   const dispatch = useGameStore((s) => s.dispatch);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const summary = useUpgradeSummary(buildingId);
+  const done = useResearched();
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
 
   if (summary) {
@@ -64,13 +68,14 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
       <p className="selection-meta">Upgrade</p>
       {choices.map((to) => {
         const definition = BUILDINGS[to];
+        const locked = missingTech(done, buildingRequirementOf(to));
         return (
           <div key={to} className="upgrade-choice">
             <div className="selection-action-row">
               <button
                 type="button"
                 className="selection-action"
-                disabled={missingResources(stock, definition.cost).length > 0}
+                disabled={locked !== null || missingResources(stock, definition.cost).length > 0}
                 onClick={() => {
                   const check = dispatch({ type: 'upgradeTower', buildingId, to });
                   setRejected(check.ok ? null : (check.issues[0] ?? null));
@@ -78,8 +83,14 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
               >
                 {definition.name}
               </button>
-              <CostList cost={definition.cost} stock={stock} />
-              <span className="training-time">{definition.buildTime} s</span>
+              {locked ? (
+                <LockNote tech={locked} />
+              ) : (
+                <>
+                  <CostList cost={definition.cost} stock={stock} />
+                  <span className="training-time">{definition.buildTime} s</span>
+                </>
+              )}
             </div>
             <p className="upgrade-description">{definition.description}</p>
           </div>

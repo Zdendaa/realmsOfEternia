@@ -13,6 +13,8 @@ import {
   isHeroId,
   abilityOf,
   maxPerPlayerOf,
+  buildingRequirementOf,
+  unitRequirementOf,
   researchesAt,
   TECHNOLOGIES,
 } from '@roe/game-data';
@@ -53,6 +55,7 @@ import { approachPoint } from '../combat/buildings.js';
 import {
   cancelResearchAt,
   enqueueResearch,
+  isUnlocked,
   researchIssues,
   researchOf,
   type ResearchIssue,
@@ -88,6 +91,8 @@ import type {
 export type CommandIssue =
   | PlacementIssue
   | ResearchIssue
+  /** It needs a technology the issuer hasn't researched yet. */
+  | 'locked'
   /** Technologies are researched only at a Library. */
   | 'notLibrary'
   /** The issuer already has as many of that building as one player may. */
@@ -289,6 +294,7 @@ function checkTrain(state: GameState, issuer: PlayerId, command: TrainUnitComman
   const building = findBuilding(state, command.buildingId) as BuildingInstance;
   if (!trainsOf(building.type).includes(command.unit)) return fail('cannotTrain');
   const issues: CommandIssue[] = [];
+  if (!isUnlocked(state.research, issuer, unitRequirementOf(command.unit))) issues.push('locked');
   const queued = state.training[building.id]?.queue.length ?? 0;
   if (queued >= TRAINING_QUEUE_LIMIT) issues.push('queueFull');
   if (!canAfford(stockOf(state, issuer), UNITS[command.unit].cost)) {
@@ -308,6 +314,10 @@ function checkDebugSpawn(ctx: SimContext, command: DebugSpawnCommand | DebugFort
   if (!ctx.dev) return fail('devOnly');
   return isInPlayableArea(ctx.world.map, command.x, command.z) ? OK : fail('outOfBounds');
 }
+
+/** Whether `issuer` has researched what a building of `type` needs. */
+const buildingUnlocked = (state: GameState, issuer: PlayerId, type: BuildingId) =>
+  isUnlocked(state.research, issuer, buildingRequirementOf(type));
 
 /** Whether `issuer` already has as many buildings of `type` as one player may (sites count). */
 function atLimit(state: GameState, issuer: PlayerId, type: BuildingId): boolean {
@@ -378,6 +388,7 @@ function checkPlace(
 ): CommandCheck {
   const issues: CommandIssue[] = [...checkPlacement(ctx.world, state, command, ctx.heights).issues];
   const known = isBuildingId(command.building);
+  if (known && !buildingUnlocked(state, issuer, command.building)) issues.push('locked');
   if (known && atLimit(state, issuer, command.building)) issues.push('limitReached');
   if (known && !canAfford(stockOf(state, issuer), BUILDINGS[command.building].cost)) {
     issues.push('notEnoughResources');
@@ -393,6 +404,7 @@ function checkWall(
   command: PlaceWallCommand,
 ): CommandCheck {
   const { building, from, to } = command;
+  if (isBuildingId(building) && !buildingUnlocked(state, issuer, building)) return fail('locked');
   const plan = planWall(ctx.world, state, building, from, to, ctx.heights);
   if (plan.issue) return fail(plan.issue);
   if (!plan.segments.some((s) => s.status === 'ok')) {
@@ -408,6 +420,7 @@ function checkUpgrade(state: GameState, issuer: PlayerId, command: UpgradeTowerC
   const tower = findBuilding(state, command.buildingId) as BuildingInstance;
   if (!upgradesOf(tower.type).includes(command.to)) return fail('noUpgrade');
   if (state.upgrades[tower.id]) return fail('upgrading');
+  if (!buildingUnlocked(state, issuer, command.to)) return fail('locked');
   return canAfford(stockOf(state, issuer), BUILDINGS[command.to].cost)
     ? OK
     : fail('notEnoughResources');
@@ -457,6 +470,7 @@ function checkMakeGate(state: GameState, issuer: PlayerId, command: MakeGateComm
   if (segment.ownerId !== issuer) return fail('notOwner');
   const gate = gateFor(segment.type);
   if (!gate) return fail('notWallSegment');
+  if (!buildingUnlocked(state, issuer, gate)) return fail('locked');
   if ((state.buildingDamage[segment.id] ?? 0) > 0) return fail('damaged');
   return stockAfterGate(state, issuer, segment, gate) ? OK : fail('notEnoughResources');
 }

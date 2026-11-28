@@ -18,6 +18,7 @@ import { affords, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { isEndgame } from './timing.js';
 import { isSoldier, within } from './strength.js';
+import { canBuild, canTrain } from './unlocked.js';
 
 /** The most soldiers and siege engines it keeps now. */
 export function armyCap({ difficulty, personality, knowledge }: ManagerInput): number {
@@ -110,7 +111,8 @@ function training(input: ManagerInput): AiProposal[] {
     for (const kind of trainsOf(building.type)) {
       const level = filled(kind);
       const opening = total < AI_RULES.openingArmy;
-      if (level === null || !sparing(input, UNITS[kind].cost, opening)) continue;
+      if (level === null || !canTrain(knowledge, kind)) continue;
+      if (!sparing(input, UNITS[kind].cost, opening)) continue;
       if (!best || level < best.level) best = { kind, level };
     }
     if (!best) return [];
@@ -130,7 +132,7 @@ function training(input: ManagerInput): AiProposal[] {
 function upgrades(input: ManagerInput): AiProposal[] {
   const { knowledge, personality } = input;
   const to = personality.towerUpgrade;
-  if (!to) return [];
+  if (!to || !canBuild(knowledge, to)) return [];
   const done =
     knowledge.buildings.filter((b) => b.type === to).length +
     Object.keys(knowledge.upgrades).length;

@@ -5,6 +5,7 @@ import {
   productionOf,
   RESOURCE_NODES,
   RESOURCES,
+  researchesAt,
   trainsOf,
   UNITS,
   type ProductionDefinition,
@@ -30,6 +31,7 @@ import { useSelectionStore } from '../state/selectionStore';
 import { CostList } from './CostList';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
+import { LibraryPanel } from './research/LibraryPanel';
 import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
 import { UpgradePanel } from './UpgradePanel';
@@ -399,6 +401,9 @@ function BuildingSelection() {
       )}
       {own && building.status === 'complete' && trainsOf(building.type).length > 0 && (
         <TrainingPanel key={building.id} buildingId={building.id} type={building.type} />
+      )}
+      {own && building.status === 'complete' && researchesAt(building.type) && (
+        <LibraryPanel key={building.id} buildingId={building.id} />
       )}
     </section>
   );

@@ -12,6 +12,7 @@ import {
   type ResourceAmounts,
   type TowerDefinition,
   type UnitKind,
+  TECH_IDS,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
@@ -49,7 +50,11 @@ const wall = (
 /** A game on the flat map: "alice" defends, "bob" besieges. Dev commands allowed. */
 function game() {
   const world = createWorld(FLAT_MAP, { ...TOWN, startingSerfs: 0 });
-  const initial = createInitialState(world, { owner: 'alice', resources: RICH });
+  const initial = createInitialState(world, {
+    owner: 'alice',
+    resources: RICH,
+    research: TECH_IDS,
+  });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
   const g = {

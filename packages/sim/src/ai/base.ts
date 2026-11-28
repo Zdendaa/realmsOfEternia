@@ -19,6 +19,7 @@ import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { isDangerous } from './memory.js';
 import { siteFor } from './siting.js';
+import { canBuild } from './unlocked.js';
 import type { AiGoal, AiState } from './state.js';
 
 const distanceSq = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -151,6 +152,8 @@ export function nextInBuildOrder(input: ManagerInput): BuildingId | null {
     const wanted = (listed.get(building) ?? 0) + 1;
     listed.set(building, wanted);
     if ((owned.get(building) ?? 0) >= wanted) continue;
+    // Locked until researched (its research manager sees to that).
+    if (!canBuild(knowledge, building)) continue;
     if ((memory.noRoom[building] ?? 0) > knowledge.tick) continue;
     if (depositOf(building) && !hasOpenDeposit(input, building)) continue;
     // Saving up for what it has no way to come by would stop everything behind it.

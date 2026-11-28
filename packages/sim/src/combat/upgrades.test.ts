@@ -5,6 +5,7 @@ import {
   RESOURCE_IDS,
   towerOf,
   upgradesOf,
+  TECH_IDS,
 } from '@roe/game-data';
 import type { BuildingId, ResourceAmounts, SettlementLayout, UnitKind } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
@@ -30,7 +31,11 @@ const SPOT = { x: 0, z: 25 };
 /** Alice with a finished tower of `type` at `SPOT`. */
 function game(type: BuildingId = 'woodenTower', resources: ResourceAmounts = RICH) {
   const world = createWorld(FLAT_MAP, LAYOUT);
-  const initial = createInitialState(world, { owner: 'alice', resources: RICH });
+  const initial = createInitialState(world, {
+    owner: 'alice',
+    resources: RICH,
+    research: TECH_IDS,
+  });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
   const g = {

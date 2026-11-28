@@ -114,8 +114,11 @@ export interface UnitMovement {
   next: number;
   /** Ticks without getting closer to the goal. */
   stuckTicks: number;
-  /** Closest distance to the goal so far (for stuck detection). */
-  bestDistance: number;
+  /**
+   * Closest distance to the goal so far (for stuck detection); null before the first
+   * step of a route. (Not Infinity: state must survive JSON, as in a save or over the network.)
+   */
+  bestDistance: number | null;
   /** How often the route was re-planned because the unit got stuck. */
   replans: number;
 }

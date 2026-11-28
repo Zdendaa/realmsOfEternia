@@ -10,6 +10,7 @@ import {
   type AiPersonalityId,
   type PlayerColorId,
   type SettlementLayout,
+  type TechId,
 } from '@roe/game-data';
 import { MAX_PLAYERS, startSlotsOf, type MapDefinition, type PlayerId } from '@roe/shared';
 import { mixSeed } from '../ai/schedule.js';
@@ -132,6 +133,7 @@ export function createMatch(
   map: MapDefinition,
   settlement: SettlementLayout,
   setup: MatchSetup,
+  options: { research?: readonly TechId[] } = {},
 ): Match {
   const issue = matchSetupIssue(map, setup);
   if (issue) throw new Error(`Bad match setup: ${issue}`);
@@ -140,5 +142,5 @@ export function createMatch(
     settlement,
     setup.seats.map((seat) => seat.slot),
   );
-  return { world, state: createInitialState(world, { setup }) };
+  return { world, state: createInitialState(world, { setup, research: options.research }) };
 }

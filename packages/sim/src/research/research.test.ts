@@ -4,9 +4,11 @@ import {
   TECHNOLOGIES,
   TECH_IDS,
   prerequisitesOf,
+  type BuildingId,
   type ResourceAmounts,
   type SettlementLayout,
   type TechId,
+  unlocksOf,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type MapDefinition } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
@@ -52,19 +54,22 @@ function game({ library = true, research = [] as TechId[] } = {}) {
       g.step({ type: 'startResearch', buildingId: g.libraryId, tech })[0] ?? [],
     cancel: (index: number) =>
       g.step({ type: 'cancelResearch', buildingId: g.libraryId, index })[0] ?? [],
+    /** Places a building of `type` and finishes it at once; returns its id (0: refused). */
+    built(type: BuildingId, x: number, z: number) {
+      if ((g.step(place(type, x, z))[0] ?? []).length > 0) return 0;
+      const id = state.buildings.at(-1)?.id ?? 0;
+      g.set((s) => ({
+        ...s,
+        stocks: { alice: { ...RICH } },
+        construction: {},
+        buildings: s.buildings.map((b) => (b.id === id ? { ...b, status: 'complete' } : b)),
+      }));
+      return id;
+    },
     mine: () => researchOf(state.research, 'alice'),
     stock: () => state.stocks.alice as ResourceAmounts,
   };
-  if (library) {
-    g.step(place('library', SPOT.x, SPOT.z));
-    g.libraryId = state.buildings.at(-1)?.id ?? 0;
-    g.set((s) => ({
-      ...s,
-      stocks: { alice: { ...RICH } },
-      construction: {},
-      buildings: s.buildings.map((b) => (b.id === g.libraryId ? { ...b, status: 'complete' } : b)),
-    }));
-  }
+  if (library) g.libraryId = g.built('library', SPOT.x, SPOT.z);
   return g;
 }
 
@@ -225,5 +230,52 @@ describe('research', () => {
       return JSON.stringify([g.state.research, g.state.stocks]);
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('locks', () => {
+  it('keep locked buildings from being placed until researched', () => {
+    const g = game();
+    expect(g.step(place('siegeWorkshop', -20, 25))[0]).toEqual(['locked']);
+    g.queue('engineering');
+    g.run(researchTicks('engineering'));
+    expect(g.built('siegeWorkshop', -20, 25)).toBeGreaterThan(0);
+  });
+
+  it('keep stone walls from being drawn, palisades not', () => {
+    const g = game();
+    const line = { from: { x: -10, z: 40 }, to: { x: 10, z: 40 } };
+    expect(g.step({ type: 'placeWall', building: 'stoneWall', ...line })[0]).toEqual(['locked']);
+    expect(g.step({ type: 'placeWall', building: 'palisade', ...line })[0]).toEqual([]);
+  });
+
+  it('keep locked units from being trained', () => {
+    const g = game({ library: false, research: ['engineering'] });
+    const workshop = g.built('siegeWorkshop', -20, 25);
+    const train = (unit: 'ram' | 'catapult') =>
+      g.step({ type: 'trainUnit', buildingId: workshop, unit })[0];
+    expect(train('ram')).toEqual([]);
+    expect(train('catapult')).toEqual(['locked']);
+  });
+
+  it('keep locked tower upgrades from being started', () => {
+    const g = game({ library: false, research: ['masonry'] });
+    const tower = g.built('woodenTower', -20, 25);
+    const upgrade = (to: BuildingId) => g.step({ type: 'upgradeTower', buildingId: tower, to })[0];
+    expect(upgrade('stoneTower')).toEqual([]);
+    g.set((s) => ({
+      ...s,
+      upgrades: {},
+      buildings: s.buildings.map((b) => (b.id === tower ? { ...b, type: 'stoneTower' } : b)),
+    }));
+    expect(upgrade('crossbowTower')).toEqual(['locked']);
+  });
+
+  it('name only technologies that exist, and every one unlocks or leads to something', () => {
+    const leadsOn = new Set(TECH_IDS.flatMap((t) => prerequisitesOf(t)));
+    for (const tech of TECH_IDS) {
+      const { buildings, units } = unlocksOf(tech);
+      expect(buildings.length + units.length > 0 || leadsOn.has(tech)).toBe(true);
+    }
   });
 });

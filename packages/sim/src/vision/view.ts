@@ -32,6 +32,8 @@ export interface PlayerView {
   readonly buildingDamage: GameState['buildingDamage'];
   /** The player's own stock only. */
   readonly stocks: GameState['stocks'];
+  /** The player's own research only. */
+  readonly research: GameState['research'];
   /** Arrows whose shooter or target is in sight. */
   readonly projectiles: readonly Projectile[];
   /** Ruins on explored ground. */
@@ -105,6 +107,7 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
       (id) => alliedIds.has(id) || visibleBuildings.has(id),
     ),
     stocks: stock ? { [player]: stock } : {},
+    research: state.research[player] ? { [player]: state.research[player] } : {},
     projectiles: state.projectiles.filter(
       (p) =>
         p.ownerId === player ||

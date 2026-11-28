@@ -369,6 +369,7 @@ export const BUILDINGS = {
   },
   siegeWorkshop: {
     id: 'siegeWorkshop',
+    requires: 'engineering',
     name: 'Siege Workshop',
     description: 'Builds battering rams and catapults.',
     modelPath: SIEGE_WORKSHOP_PARTS[0].modelPath,
@@ -426,6 +427,7 @@ export const BUILDINGS = {
   },
   stoneWall: {
     id: 'stoneWall',
+    requires: 'masonry',
     name: 'Stone Wall',
     description: 'Strong wall of stone: slow to build and hard to break.',
     modelPath: hexagonModel('wall_straight'),
@@ -481,6 +483,7 @@ export const BUILDINGS = {
   },
   stoneGate: {
     id: 'stoneGate',
+    requires: 'masonry',
     name: 'Stone Gate',
     description: 'A gate in a stone wall: your people pass, enemies must break it.',
     modelPath: hexagonModel('wall_straight_gate'),
@@ -545,6 +548,7 @@ export const BUILDINGS = {
   },
   stoneTower: {
     id: 'stoneTower',
+    requires: 'masonry',
     name: 'Stone Tower',
     description: 'Sturdy walls and better archers. Can be specialized.',
     modelPath: hexagonModel('building_tower_A'),
@@ -574,6 +578,7 @@ export const BUILDINGS = {
   },
   crossbowTower: {
     id: 'crossbowTower',
+    requires: 'mechanics',
     name: 'Crossbow Tower',
     description: 'Slow, heavy bolts that go through armor. Longest reach.',
     modelPath: hexagonModel('building_tower_B'),
@@ -606,6 +611,7 @@ export const BUILDINGS = {
   },
   magicTower: {
     id: 'magicTower',
+    requires: 'arcaneStudies',
     name: 'Magic Tower',
     description: 'Bolts of magic that slow whoever they hit.',
     modelPath: hexagonModel('building_tower_B'),
@@ -638,6 +644,7 @@ export const BUILDINGS = {
   },
   fireTower: {
     id: 'fireTower',
+    requires: 'alchemy',
     name: 'Fire Tower',
     description: 'Fire that bursts among enemies and keeps burning.',
     modelPath: hexagonModel('building_tower_B'),

@@ -13,7 +13,7 @@ export function moveTo(goal: Vec2): UnitMovement {
     waypoints: null,
     next: 0,
     stuckTicks: 0,
-    bestDistance: Infinity,
+    bestDistance: null,
     replans: 0,
   };
 }

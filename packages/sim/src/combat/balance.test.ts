@@ -12,6 +12,7 @@ import {
   type ResourceAmounts,
   type SettlementLayout,
   type UnitKind,
+  TECH_IDS,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId, type MapDefinition } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
@@ -35,7 +36,11 @@ function game(map: MapDefinition, layout: SettlementLayout) {
     { ...map, startSlots: [{ x: 0, z: 0, quarterTurns: 0 as const }] },
     layout,
   );
-  const initial = createInitialState(world, { owner: 'alice', resources: RICH });
+  const initial = createInitialState(world, {
+    owner: 'alice',
+    resources: RICH,
+    research: TECH_IDS,
+  });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
   const g = {
@@ -89,7 +94,7 @@ function duel(type: TowerId, army: Army) {
   });
   // An attack-move onto the tower, as a wave marches (monsters take no player orders).
   const goal = { x: 0, z: 25 };
-  const march = { goal, waypoints: null, next: 0, stuckTicks: 0, bestDistance: Infinity };
+  const march = { goal, waypoints: null, next: 0, stuckTicks: 0, bestDistance: null };
   g.set({
     ...g.state,
     units: g.state.units.map((u) =>

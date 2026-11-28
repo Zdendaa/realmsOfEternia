@@ -1,4 +1,10 @@
-import { BUILDINGS, RESOURCE_IDS, WALL_RULES, type ResourceAmounts } from '@roe/game-data';
+import {
+  BUILDINGS,
+  RESOURCE_IDS,
+  WALL_RULES,
+  TECH_IDS,
+  type ResourceAmounts,
+} from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { parseCommand, type Command, type PlaceWallCommand } from '../commands/types.js';
@@ -27,7 +33,7 @@ const wall = (
 
 function game(resources: ResourceAmounts = RICH) {
   const world = createWorld(FLAT_MAP, TOWN);
-  const initial = createInitialState(world, { owner: 'alice', resources });
+  const initial = createInitialState(world, { owner: 'alice', resources, research: TECH_IDS });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
   const g = {

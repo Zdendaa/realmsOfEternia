@@ -10,6 +10,8 @@ import {
   type AiPersonalityId,
   type BuildingId,
   type ResourceAmounts,
+  TECH_IDS,
+  type TechId,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { describe, expect, it, vi } from 'vitest';
@@ -239,8 +241,9 @@ describe('against walls', () => {
 
 describe('training', () => {
   /** A rich computer player with a barracks, a range and a workshop already standing. */
-  function trainer(personality: AiPersonalityId) {
-    const match = play(setupOf([['normal', personality]]));
+  function trainer(personality: AiPersonalityId, research: readonly TechId[] = TECH_IDS) {
+    // Siege engines and tower upgrades are researched first: by default they already are.
+    const match = play(setupOf([['normal', personality]]), { research });
     const hall = match.hall('ai-1');
     const buildings = (['barracks', 'archeryRange', 'siegeWorkshop'] as BuildingId[]).map(
       (type, i): BuildingInstance => ({
@@ -293,6 +296,29 @@ describe('training', () => {
     match.add('ai-1', 'archer', AI_DIFFICULTIES.normal.maxSoldiers, rallyPoint(match.hall('ai-1')));
     // At its very next decision (later, some may have fallen and made room).
     expect(match.ordersOf('ai-1').filter((c) => c.command.type === 'trainUnit')).toEqual([]);
+  });
+
+  it('trains no siege engines and upgrades no towers before researching them', () => {
+    const match = trainer('defensive', []);
+    const hall = match.hall('ai-1');
+    const enemy = match.hall('human');
+    match.remember('ai-1', {
+      sightings: [{ id: enemy.id, owner: 'human', type: 'townHall', x: enemy.x, z: enemy.z }],
+    });
+    const tower: BuildingInstance = {
+      id: 6100,
+      type: 'woodenTower',
+      x: hall.x - 26,
+      z: hall.z - 26,
+      rotation: 0,
+      ownerId: 'ai-1',
+      status: 'complete',
+    };
+    match.state = { ...match.state, buildings: [...match.state.buildings, tower] };
+    match.run(minutes(3));
+    expect(trained(match).filter((k) => k === 'ram' || k === 'catapult')).toEqual([]);
+    expect(match.given.some((g) => g.command.type === 'upgradeTower')).toBe(false);
+    expect(match.refused).toEqual([]);
   });
 
   it('upgrades its towers when it is the defensive kind', () => {
