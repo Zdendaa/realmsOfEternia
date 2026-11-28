@@ -21,7 +21,16 @@ function useHeroes() {
     const alive = state.units
       .filter((u) => u.hero && u.ownerId === LOCAL_PLAYER && isAlive(u))
       .map((u) =>
-        [u.id, u.type, u.hero?.level, u.hero?.experience, u.health, maxHealthOf(u), '', 0].join(),
+        [
+          u.id,
+          u.type,
+          u.hero?.level,
+          u.hero?.experience,
+          u.health,
+          maxHealthOf(state.research, u),
+          '',
+          0,
+        ].join(),
       );
     const fallen = state.graves
       .filter((g) => g.ownerId === LOCAL_PLAYER)

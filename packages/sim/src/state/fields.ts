@@ -16,13 +16,25 @@ export interface FieldState {
   plotsDone: number;
   /** Tick at which the crop is ripe (meaningful while growing). */
   ripeAt: number;
+  /** Tick it started growing: how long it grows is fixed then (for the crop's look). */
+  sownAt: number;
 }
 
 /** A field nobody has worked yet: bare soil, ready for sowing. */
-export const FRESH_FIELD: FieldState = Object.freeze({ phase: 'sowing', plotsDone: 0, ripeAt: 0 });
+export const FRESH_FIELD: FieldState = Object.freeze({
+  phase: 'sowing',
+  plotsDone: 0,
+  ripeAt: 0,
+  sownAt: 0,
+});
 
 /** A starting field: fully grown, ready for harvest from the first tick. */
-export const RIPE_FIELD: FieldState = Object.freeze({ phase: 'growing', plotsDone: 0, ripeAt: 0 });
+export const RIPE_FIELD: FieldState = Object.freeze({
+  phase: 'growing',
+  plotsDone: 0,
+  ripeAt: 0,
+  sownAt: 0,
+});
 
 /** The state of field `id` (fields that have no record yet are fresh). */
 export const fieldOf = (fields: Readonly<Record<EntityId, FieldState>>, id: EntityId): FieldState =>

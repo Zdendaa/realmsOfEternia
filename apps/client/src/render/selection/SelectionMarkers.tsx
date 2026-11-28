@@ -1,5 +1,4 @@
-import { towerOf } from '@roe/game-data';
-import { footprintOf } from '@roe/sim';
+import { footprintOf, buildingStats } from '@roe/sim';
 import { TowerRange } from '../combat/TowerRange';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, MeshBasicMaterial, Path, Shape, ShapeGeometry } from 'three';
@@ -36,6 +35,12 @@ function frameGeometry(w: number, d: number): ShapeGeometry {
 function BuildingMarker({ buildingId }: { buildingId: number }) {
   const building = useGameStore((s) => s.state.buildings.find((b) => b.id === buildingId));
   const heights = useGameStore((s) => s.heights);
+  // The player's own towers also show how far they shoot (research may lengthen it).
+  const range = useGameStore((s) =>
+    building?.ownerId === LOCAL_PLAYER
+      ? buildingStats(s.state.research, LOCAL_PLAYER, building.type).tower?.attack.range
+      : undefined,
+  );
   const material = useMemo(
     () =>
       new MeshBasicMaterial({
@@ -59,8 +64,7 @@ function BuildingMarker({ buildingId }: { buildingId: number }) {
   useEffect(() => () => geometry?.dispose(), [geometry]);
 
   if (!building || !geometry) return null;
-  // The player's own towers also show how far they shoot.
-  const tower = building.ownerId === LOCAL_PLAYER ? towerOf(building.type) : undefined;
+
   return (
     <>
       <mesh
@@ -70,8 +74,8 @@ function BuildingMarker({ buildingId }: { buildingId: number }) {
         rotation={[0, building.rotation, 0]}
         renderOrder={2}
       />
-      {tower && (
-        <TowerRange x={building.x} z={building.z} radius={tower.attack.range} heights={heights} />
+      {range !== undefined && (
+        <TowerRange x={building.x} z={building.z} radius={range} heights={heights} />
       )}
     </>
   );

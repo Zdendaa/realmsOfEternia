@@ -1,10 +1,11 @@
-import { UNITS } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { createRoutePlanner } from '../combat/breaching.js';
 import type { SimContext } from '../context/simContext.js';
 import { boostOf, isStunned } from '../heroes/status.js';
 import { hasLineOfSight } from '../nav/smoothPath.js';
 import type { UnitInstance, UnitMovement } from '../state/units.js';
+import { unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 
 export const MOVEMENT_RULES = {
   /** Most path searches per tick; further requests wait for the next tick (oldest units first). */
@@ -86,12 +87,13 @@ export function invalidateBlockedRoutes(ctx: SimContext, units: UnitInstance[]):
 }
 
 /** Advances every unit with a route by one tick of walking. */
-export function advanceUnits(units: UnitInstance[], tick: number): void {
+export function advanceUnits(units: UnitInstance[], tick: number, research: ResearchState): void {
   for (const unit of units) {
     const m = unit.movement;
     if (!m?.waypoints || isStunned(unit, tick)) continue;
     const slow = unit.slowed && tick < unit.slowed.until ? unit.slowed.factor : 1;
-    const speed = UNITS[unit.type].speed * slow * boostOf(unit, 'speed', tick);
+    const { speed: base } = unitStats(research, unit.ownerId, unit.type);
+    const speed = base * slow * boostOf(unit, 'speed', tick);
     unit.movement = walk(unit, m, speed * TICK_SECONDS);
   }
 }

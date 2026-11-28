@@ -1,7 +1,5 @@
 import {
-  attackOf,
   BUILDING_COMBAT,
-  combatOf,
   damageAgainst,
   towerOf,
   UNITS,
@@ -17,6 +15,8 @@ import { isAlive, type UnitInstance } from '../state/units.js';
 import { buildingReach } from './buildings.js';
 import type { Hits } from './damage.js';
 import { areEnemies, type Teams } from './hostility.js';
+import { unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 import type { Projectile } from './projectiles.js';
 import type { UnitGrid } from './targeting.js';
 
@@ -127,9 +127,11 @@ export function applySplashImpacts(
   grid: () => UnitGrid,
   buildings: readonly BuildingInstance[],
   hits: Hits,
+  research: ResearchState,
 ): void {
   for (const p of landed) {
-    const attack = p.weapon === undefined ? undefined : attackOf(p.weapon);
+    const attack =
+      p.weapon === undefined ? undefined : unitStats(research, p.ownerId, p.weapon).combat.attack;
     if (!attack?.splash || !p.aim) continue;
     const { x, z } = p.aim;
     const { radius } = attack.splash;
@@ -141,7 +143,10 @@ export function applySplashImpacts(
     })) {
       if (!isAlive(unit) || !areEnemies(teams, p.ownerId, unit.ownerId)) continue;
       if ((unit.x - x) ** 2 + (unit.z - z) ** 2 > radius * radius) continue;
-      const damage = scaled(damageAgainst(attack, combatOf(unit.type)), p.boost ?? 1);
+      const damage = scaled(
+        damageAgainst(attack, unitStats(research, unit.ownerId, unit.type).combat),
+        p.boost ?? 1,
+      );
       hits.add(unit.id, damage, p.ownerId, p.attackerId);
     }
     for (const building of buildings) {

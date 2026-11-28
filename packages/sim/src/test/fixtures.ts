@@ -1,3 +1,4 @@
+import { TECH_IDS, TECHNOLOGIES, type TechId, type TechnologyDefinition } from '@roe/game-data';
 import type { BuildingId, SettlementLayout } from '@roe/game-data';
 import type { MapDefinition, TriggerAction, TriggerDefinition } from '@roe/shared';
 import type { PlaceBuildingCommand } from '../commands/types.js';
@@ -91,3 +92,11 @@ export const RESOURCE_MAP: MapDefinition = {
     { kind: 'rock', placement: 'scatter', count: 30, minSpacing: 4, minScale: 0.8, maxScale: 1.4 },
   ],
 };
+
+/**
+ * The technologies that only unlock things: for tests that need locked content without
+ * changing any numbers.
+ */
+export const UNLOCKS: readonly TechId[] = TECH_IDS.filter(
+  (tech) => (TECHNOLOGIES[tech] as TechnologyDefinition).effects === undefined,
+);

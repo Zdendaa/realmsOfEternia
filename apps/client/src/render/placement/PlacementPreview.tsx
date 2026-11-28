@@ -14,6 +14,7 @@ import {
   quarterTurnsToRadians,
   validateCommand,
   type PlaceBuildingCommand,
+  buildingStats,
 } from '@roe/sim';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import {
@@ -160,7 +161,9 @@ function Ghost({ building, quarterTurns }: GhostProps) {
   const lastStock = useRef<unknown>(null);
   const lastNodes = useRef<unknown>(null);
   // A tower's ghost shows its range.
-  const range = definition.tower?.attack.range;
+  const range = useGameStore(
+    (s) => buildingStats(s.state.research, LOCAL_PLAYER, building).tower?.attack.range,
+  );
   const ring = useMemo(() => createRangeRing(), []);
   useEffect(() => () => ring.dispose(), [ring]);
 

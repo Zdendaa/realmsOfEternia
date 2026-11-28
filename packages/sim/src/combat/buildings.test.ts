@@ -93,11 +93,11 @@ describe('building health', () => {
 
   it('grows with construction for sites', () => {
     const full = buildingHealthOf('barracks');
-    const site = { type: 'barracks' as const, status: 'construction' as const };
+    const site = { type: 'barracks' as const, status: 'construction' as const, ownerId: null };
     const progress = (workDone: number) => ({ workDone, workRequired: 100, delivered: {} });
-    expect(buildingMaxHealth(site, progress(0))).toBe(Math.round(full * 0.1));
-    expect(buildingMaxHealth(site, progress(50))).toBe(Math.round(full * 0.55));
-    expect(buildingMaxHealth({ ...site, status: 'complete' }, undefined)).toBe(full);
+    expect(buildingMaxHealth({}, site, progress(0))).toBe(Math.round(full * 0.1));
+    expect(buildingMaxHealth({}, site, progress(50))).toBe(Math.round(full * 0.55));
+    expect(buildingMaxHealth({}, { ...site, status: 'complete' }, undefined)).toBe(full);
   });
 
   it('spearmen break buildings; arrows barely scratch them', () => {

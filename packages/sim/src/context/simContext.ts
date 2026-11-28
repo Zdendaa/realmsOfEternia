@@ -14,6 +14,7 @@ import {
 import { createRegionCache, type Regions } from '../nav/regions.js';
 import type { Teams } from '../combat/hostility.js';
 import { toPlacedFootprint, type BuildingInstance, type GameState } from '../state/gameState.js';
+import type { ResearchState } from '../research/research.js';
 import type { NodeAmounts } from '../state/resourceNodes.js';
 import { createStateHeights, flattens } from '../state/stateHeights.js';
 import type { SimWorld } from '../world/createWorld.js';
@@ -36,6 +37,8 @@ export interface SimContext {
   readonly regions: (passer: Passer) => Regions;
   /** The teams of the synced state. */
   teams: Teams;
+  /** What each player has researched, in the synced state. */
+  research: ResearchState;
   /** The buildings array the context was last synced with. */
   buildings: readonly BuildingInstance[];
   /** The resource node amounts the context was last synced with. */
@@ -123,6 +126,7 @@ export function createSimContext(
     paths: createPathFinder(nav),
     regions: createRegionCache(nav),
     teams: state.teams,
+    research: state.research,
     buildings: state.buildings,
     resourceNodes: state.resourceNodes,
     depleted,
@@ -170,6 +174,7 @@ function syncResourceNodes(ctx: SimContext, state: GameState): void {
  * Returns true if the buildings changed.
  */
 export function syncContext(ctx: SimContext, state: GameState): boolean {
+  ctx.research = state.research;
   if (ctx.teams !== state.teams) {
     ctx.teams = state.teams;
     ctx.nav.teams = state.teams;

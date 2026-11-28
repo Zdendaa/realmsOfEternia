@@ -1,10 +1,11 @@
-import { attackOf } from '@roe/game-data';
 import type { EntityId, Vec2 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import type { PathResult } from '../nav/astar.js';
 import { cellIndexAt, isWalkableCell, nearestWalkableCell } from '../nav/navGrid.js';
 import type { UnitInstance } from '../state/units.js';
 import { SIEGE_RULES } from './siege.js';
+import { unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 
 export const BREACH_PLANNING = {
   /** Most new breach searches per tick (they cover the whole map); others wait a tick. */
@@ -34,8 +35,8 @@ function fallsShort(unit: Vec2, goal: Vec2, route: PathResult): boolean {
  * whatever is in between: only for units with a minimum range (catapults), which are
  * built to fire over walls. 0 for everyone else.
  */
-function standOff(unit: UnitInstance): number {
-  const attack = attackOf(unit.type);
+function standOff(unit: UnitInstance, research: ResearchState): number {
+  const attack = unitStats(research, unit.ownerId, unit.type).combat.attack;
   if (attack?.minRange === undefined || (unit.combat?.targetId ?? null) === null) return 0;
   return attack.range - SIEGE_RULES.overshootMargin;
 }
@@ -91,7 +92,7 @@ export function createRoutePlanner(ctx: SimContext) {
     if (!breaches(unit)) return { route: walk() };
 
     let route: PathResult | null = null;
-    const shotFrom = standOff(unit);
+    const shotFrom = standOff(unit, ctx.research);
     if (shotFrom > 0) {
       route = walk();
       const end = route.waypoints.at(-1) ?? unit;

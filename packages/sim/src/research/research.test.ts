@@ -2,6 +2,7 @@ import {
   RESEARCH_RULES,
   RESOURCE_IDS,
   TECHNOLOGIES,
+  type TechnologyDefinition,
   TECH_IDS,
   prerequisitesOf,
   type BuildingId,
@@ -271,11 +272,12 @@ describe('locks', () => {
     expect(upgrade('crossbowTower')).toEqual(['locked']);
   });
 
-  it('name only technologies that exist, and every one unlocks or leads to something', () => {
+  it('name only technologies that exist, and every one unlocks, improves or leads to something', () => {
     const leadsOn = new Set(TECH_IDS.flatMap((t) => prerequisitesOf(t)));
     for (const tech of TECH_IDS) {
       const { buildings, units } = unlocksOf(tech);
-      expect(buildings.length + units.length > 0 || leadsOn.has(tech)).toBe(true);
+      const improves = (TECHNOLOGIES[tech] as TechnologyDefinition).effects ?? [];
+      expect(buildings.length + units.length + improves.length > 0 || leadsOn.has(tech)).toBe(true);
     }
   });
 });

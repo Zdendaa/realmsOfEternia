@@ -20,6 +20,7 @@ import {
   setPhase,
   workerDoor,
 } from './common.js';
+import { economyStats } from '../../research/stats.js';
 
 const ticks = (seconds: number) => Math.round(seconds * SIMULATION_TICK_RATE);
 
@@ -55,7 +56,7 @@ function nextStep(
   }
   if (field.phase === 'growing') {
     if (!isRipe(field, tick)) return waitAtField(unit, task, building);
-    setField(economy, building.id, { phase: 'harvesting', plotsDone: 0, ripeAt: field.ripeAt });
+    setField(economy, building.id, { ...field, phase: 'harvesting', plotsDone: 0 });
     return goToPlot(unit, task, building, 0);
   }
   goToPlot(unit, task, building, field.plotsDone);
@@ -119,7 +120,10 @@ export function updateFarmer(
       setField(economy, building.id, {
         phase: 'growing',
         plotsDone: 0,
-        ripeAt: tick + ticks(production.growSeconds),
+        sownAt: tick,
+        ripeAt:
+          tick +
+          ticks(production.growSeconds * economyStats(economy.research, unit.ownerId).growTime),
       });
       waitAtField(unit, task, building, true);
       return;

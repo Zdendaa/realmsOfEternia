@@ -178,11 +178,15 @@ describe('levels', () => {
 
   it('raise health and damage in whole numbers', () => {
     for (const hero of HERO_IDS) {
-      const unit = { type: hero, hero: { level: 5, experience: 700, cooldowns: {}, hurtAt: null } };
+      const unit = {
+        type: hero,
+        ownerId: 'alice',
+        hero: { level: 5, experience: 700, cooldowns: {}, hurtAt: null },
+      };
       const { healthPerLevel, damagePerLevel } = HEROES[hero];
-      expect(maxHealthOf(unit)).toBe(combatOf(hero).health + 4 * healthPerLevel);
-      expect(unitAttack(unit)?.damage).toBe(must(attackOf(hero)).damage + 4 * damagePerLevel);
-      expect(Number.isInteger(maxHealthOf(unit))).toBe(true);
+      expect(maxHealthOf({}, unit)).toBe(combatOf(hero).health + 4 * healthPerLevel);
+      expect(unitAttack({}, unit)?.damage).toBe(must(attackOf(hero)).damage + 4 * damagePerLevel);
+      expect(Number.isInteger(maxHealthOf({}, unit))).toBe(true);
     }
   });
 

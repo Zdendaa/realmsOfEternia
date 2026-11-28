@@ -1,5 +1,4 @@
 import {
-  buildingHealthOf,
   BUILDINGS,
   REPAIR_RULES,
   RESOURCE_IDS,
@@ -12,15 +11,17 @@ import { canAfford, EMPTY_STOCK, pay } from '../economy/stock.js';
 import type { GameState } from '../state/gameState.js';
 import type { UnitInstance } from '../state/units.js';
 import { withoutKey } from '../training/training.js';
+import { buildingStats } from '../research/stats.js';
 
 /**
  * What repairing `damage` points of a complete building of `type` costs: its share of
- * the build cost (`REPAIR_RULES.costShare`), each resource rounded to the nearest unit.
- * Resources that round to 0 are left out.
+ * the build cost (`REPAIR_RULES.costShare`) by the part of its full `health` (its
+ * owner's, `buildingStats`), each resource rounded to the nearest unit. Resources that
+ * round to 0 are left out.
  */
-export function repairCost(type: BuildingId, damage: number): ResourceCost {
+export function repairCost(type: BuildingId, damage: number, health: number): ResourceCost {
   const cost: ResourceCost = BUILDINGS[type].cost;
-  const share = (REPAIR_RULES.costShare * damage) / buildingHealthOf(type);
+  const share = (REPAIR_RULES.costShare * damage) / health;
   const result: Partial<ResourceAmounts> = {};
   for (const id of RESOURCE_IDS) {
     const amount = Math.round((cost[id] ?? 0) * share);
@@ -30,9 +31,9 @@ export function repairCost(type: BuildingId, damage: number): ResourceCost {
 }
 
 /** What is paid for bringing a building's damage from `from` down to `to`. */
-function chargeFor(type: BuildingId, from: number, to: number): ResourceCost {
-  const before = repairCost(type, from);
-  const after = repairCost(type, to);
+function chargeFor(type: BuildingId, health: number, from: number, to: number): ResourceCost {
+  const before = repairCost(type, from, health);
+  const after = repairCost(type, to, health);
   const charge: Partial<ResourceAmounts> = {};
   for (const id of RESOURCE_IDS) charge[id] = (before[id] ?? 0) - (after[id] ?? 0);
   return charge;
@@ -52,7 +53,7 @@ const healthOnTick = (tick: number) =>
  */
 export function progressRepairs(
   tick: number,
-  state: Pick<GameState, 'buildings' | 'buildingDamage' | 'stocks'>,
+  state: Pick<GameState, 'buildings' | 'buildingDamage' | 'stocks' | 'research'>,
   units: readonly UnitInstance[],
 ): Pick<GameState, 'buildingDamage' | 'stocks'> {
   const crews = new Map<EntityId, UnitInstance[]>();
@@ -76,13 +77,14 @@ export function progressRepairs(
     // Judged on at least 1 point each, so a waiting crew doesn't flicker on ticks that
     // restore nothing.
     const next = Math.max(0, damage - Math.max(healed, crew.length));
-    if (!canAfford(stock, chargeFor(building.type, damage, next))) {
+    const { health } = buildingStats(state.research, owner, building.type);
+    if (!canAfford(stock, chargeFor(building.type, health, damage, next))) {
       for (const unit of crew) unit.activity = 'idle';
       continue;
     }
     if (healed === 0) continue;
     const left = damage - healed;
-    const charge = chargeFor(building.type, damage, left);
+    const charge = chargeFor(building.type, health, damage, left);
     if (RESOURCE_IDS.some((r) => (charge[r] ?? 0) > 0)) {
       stocks = { ...stocks, [owner]: pay(stock, charge) };
     }

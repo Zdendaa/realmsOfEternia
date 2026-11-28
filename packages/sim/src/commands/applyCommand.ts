@@ -32,7 +32,14 @@ import {
 import type { SimContext } from '../context/simContext.js';
 import { hasFreeHousing, populationOf } from '../economy/population.js';
 import { canAfford, pay, refund, stockOf, withStock } from '../economy/stock.js';
-import { dequeue, enqueue, TRAINING_QUEUE_LIMIT, withoutKey } from '../training/training.js';
+import {
+  dequeue,
+  enqueue,
+  TRAINING_QUEUE_LIMIT,
+  trainTicks,
+  withoutKey,
+} from '../training/training.js';
+import { atFullHealth } from '../research/stats.js';
 import { checkPlacement, quarterTurnsToRadians, type PlacementIssue } from '../rules/placement.js';
 import { budgetWall, planWall, wallCost, type WallIssue } from '../rules/walls.js';
 import { toPlacedFootprint, type BuildingInstance, type GameState } from '../state/gameState.js';
@@ -654,7 +661,7 @@ function placeWall(
 function recruitSerf(state: GameState, issuer: PlayerId, command: RecruitSerfCommand): GameState {
   const townHall = findBuilding(state, command.buildingId) as BuildingInstance;
   const at = spawnPoint(townHall, state.nextEntityId);
-  const serf = createUnit(state.nextEntityId, 'serf', issuer, at);
+  const serf = atFullHealth(state.research, createUnit(state.nextEntityId, 'serf', issuer, at));
   const paid = withStock(state, issuer, pay(stockOf(state, issuer), UNITS.serf.cost));
   return { ...paid, units: [...state.units, serf], nextEntityId: state.nextEntityId + 1 };
 }
@@ -802,7 +809,9 @@ function stop(state: GameState, issuer: PlayerId, command: StopCommand): GameSta
 
 function trainUnit(state: GameState, issuer: PlayerId, command: TrainUnitCommand): GameState {
   const paid = withStock(state, issuer, pay(stockOf(state, issuer), UNITS[command.unit].cost));
-  const queue = enqueue(state.training[command.buildingId], command.unit, state.tick);
+  const queue = enqueue(state.training[command.buildingId], command.unit, state.tick, (kind) =>
+    trainTicks(kind, state.research, issuer),
+  );
   return { ...paid, training: { ...state.training, [command.buildingId]: queue } };
 }
 
@@ -815,7 +824,9 @@ function cancelTraining(
   const kind = current?.queue[command.index];
   if (!current || kind === undefined) return state;
   const refunded = withStock(state, issuer, refund(stockOf(state, issuer), UNITS[kind].cost));
-  const rest = dequeue(current, command.index, state.tick);
+  const rest = dequeue(current, command.index, state.tick, (next) =>
+    trainTicks(next, state.research, issuer),
+  );
   const training = rest
     ? { ...state.training, [command.buildingId]: rest }
     : withoutKey(state.training, command.buildingId);
@@ -865,10 +876,13 @@ function debugSpawn(state: GameState, issuer: PlayerId, command: DebugSpawnComma
     return owner === null ? state : spawnHero(state, command.unit, owner, command).state;
   }
   const spawned = formationOffsets(command.count).map((offset, i) =>
-    createUnit(state.nextEntityId + i, command.unit, owner, {
-      x: command.x + offset.x,
-      z: command.z + offset.z,
-    }),
+    atFullHealth(
+      state.research,
+      createUnit(state.nextEntityId + i, command.unit, owner, {
+        x: command.x + offset.x,
+        z: command.z + offset.z,
+      }),
+    ),
   );
   return {
     ...state,

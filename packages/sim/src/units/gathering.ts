@@ -4,6 +4,7 @@ import {
   entrancePoint,
   SIMULATION_TICK_RATE,
   type Decoration,
+  type DecorationKind,
   type PlayerId,
   type Vec2,
 } from '@roe/shared';
@@ -12,6 +13,7 @@ import { toPlacedFootprint, type BuildingInstance } from '../state/gameState.js'
 import { findNearestNode, gatherReach, nodeById } from '../state/resourceNodes.js';
 import { IDLE, type GatherPhase, type UnitInstance, type UnitTask } from '../state/units.js';
 import { moveTo } from './orders.js';
+import { economyStats } from '../research/stats.js';
 
 export const STORAGE_RULES = {
   /** A carrier counts as at a storage within this distance of its footprint. */
@@ -24,6 +26,13 @@ const isStorageType = (type: BuildingInstance['type']) =>
   (STORAGE_BUILDINGS as readonly string[]).includes(type);
 
 /** The owner's nearest complete storage building (ties by id), or null. */
+/** Ticks of work for one unit of a tree or rock (felling trees can be researched). */
+export function workTicks(economy: EconomyDraft, unit: UnitInstance, kind: DecorationKind) {
+  const factor = kind === 'tree' ? economyStats(economy.research, unit.ownerId).chopTime : 1;
+  // Whole ticks (3 s × 0.8 would otherwise come to a hair over 24).
+  return Math.round(RESOURCE_NODES[kind].workSeconds * factor * SIMULATION_TICK_RATE);
+}
+
 export function nearestStorage(
   buildings: readonly BuildingInstance[],
   owner: PlayerId | null,
@@ -119,7 +128,7 @@ export function updateGatherer(
     case 'working': {
       if (remaining(economy, node.id) <= 0) return moveOn(unit, node, economy);
       const progress = task.progress + 1;
-      if (progress < rule.workSeconds * SIMULATION_TICK_RATE) {
+      if (progress < workTicks(economy, unit, node.kind)) {
         unit.task = { ...task, progress };
         return;
       }

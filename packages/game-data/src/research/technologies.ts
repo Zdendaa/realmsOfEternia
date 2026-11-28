@@ -1,7 +1,42 @@
 import type { ResourceCost } from '../resources/definitions.js';
+import type { ArmorClass } from '../units/combat.js';
 
 /** How the Library panel groups technologies. */
 export type TechBranch = 'military' | 'defense' | 'economy';
+
+/** A unit number a technology can change. */
+export type UnitStat = 'health' | 'damage' | 'armor' | 'range' | 'cooldown' | 'speed' | 'trainTime';
+
+/** A tower number a technology can change (every tower type of the researcher). */
+export type TowerStat = 'towerDamage' | 'towerRange';
+
+/**
+ * An economy time a technology can change: felling and chopping a tree (serfs and
+ * woodcutters), and a sown field growing ripe.
+ */
+export type EconomyStat = 'chopTime' | 'growTime';
+
+/**
+ * Which units an effect changes: all of them, the kinds named (unit ids, checked by a
+ * test: typing them would make units and technologies depend on each other), or an
+ * armor class.
+ */
+export type UnitTarget = 'all' | { kinds: readonly string[] } | { armorClass: ArmorClass };
+
+/** How an effect changes a number: `add` first, then `mul` (a factor). */
+interface Change {
+  op: 'add' | 'mul';
+  amount: number;
+}
+
+export type StatEffect = Change &
+  (
+    | { stat: UnitStat; target: UnitTarget }
+    /** `wall`: wall segments and gates; `building`: everything else, towers included. */
+    | { stat: 'buildingHealth'; target: 'building' | 'wall' }
+    | { stat: TowerStat }
+    | { stat: EconomyStat }
+  );
 
 export interface TechnologyDefinition {
   id: string;
@@ -14,6 +49,10 @@ export interface TechnologyDefinition {
   researchTime: number;
   /** Technologies that must be researched first (all of them). */
   requires?: readonly string[];
+  /** Numbers it improves for its researcher. (What it unlocks is not listed here.) */
+  effects?: readonly StatEffect[];
+  /** One of a series of upgrades (the Library shows a series as one row). */
+  series?: { id: string; tier: number };
 }
 
 /**
@@ -73,6 +112,175 @@ export const TECHNOLOGIES = {
     cost: { wood: 6, iron: 3, gold: 4 },
     researchTime: 45,
     requires: ['masonry'],
+  },
+  forgedBlades1: {
+    id: 'forgedBlades1',
+    name: 'Forged Blades I',
+    description: 'Swordsmen and spearmen hit harder (+1 damage).',
+    branch: 'military',
+    cost: { iron: 3, gold: 2 },
+    researchTime: 40,
+    effects: [
+      { stat: 'damage', op: 'add', amount: 1, target: { kinds: ['swordsman', 'spearman'] } },
+    ],
+    series: { id: 'forgedBlades', tier: 1 },
+  },
+  forgedBlades2: {
+    id: 'forgedBlades2',
+    name: 'Forged Blades II',
+    description: 'Swordsmen and spearmen hit harder (+1 more damage).',
+    branch: 'military',
+    cost: { iron: 4, gold: 4 },
+    researchTime: 50,
+    requires: ['forgedBlades1', 'engineering'],
+    effects: [
+      { stat: 'damage', op: 'add', amount: 1, target: { kinds: ['swordsman', 'spearman'] } },
+    ],
+    series: { id: 'forgedBlades', tier: 2 },
+  },
+  forgedBlades3: {
+    id: 'forgedBlades3',
+    name: 'Forged Blades III',
+    description: 'Swordsmen and spearmen hit harder (+1 more damage).',
+    branch: 'military',
+    cost: { iron: 6, gold: 6 },
+    researchTime: 60,
+    requires: ['forgedBlades2'],
+    effects: [
+      { stat: 'damage', op: 'add', amount: 1, target: { kinds: ['swordsman', 'spearman'] } },
+    ],
+    series: { id: 'forgedBlades', tier: 3 },
+  },
+  chainMail1: {
+    id: 'chainMail1',
+    name: 'Chain Mail I',
+    description: 'Infantry, the Commander too, takes less damage (+1 armor).',
+    branch: 'military',
+    cost: { iron: 4, gold: 2 },
+    researchTime: 40,
+    effects: [{ stat: 'armor', op: 'add', amount: 1, target: { armorClass: 'infantry' } }],
+    series: { id: 'chainMail', tier: 1 },
+  },
+  chainMail2: {
+    id: 'chainMail2',
+    name: 'Chain Mail II',
+    description: 'Infantry takes less damage (+1 more armor).',
+    branch: 'military',
+    cost: { iron: 5, gold: 4 },
+    researchTime: 50,
+    requires: ['chainMail1', 'engineering'],
+    effects: [{ stat: 'armor', op: 'add', amount: 1, target: { armorClass: 'infantry' } }],
+    series: { id: 'chainMail', tier: 2 },
+  },
+  chainMail3: {
+    id: 'chainMail3',
+    name: 'Chain Mail III',
+    description: 'Infantry takes less damage (+1 more armor).',
+    branch: 'military',
+    cost: { iron: 6, gold: 6 },
+    researchTime: 60,
+    requires: ['chainMail2'],
+    effects: [{ stat: 'armor', op: 'add', amount: 1, target: { armorClass: 'infantry' } }],
+    series: { id: 'chainMail', tier: 3 },
+  },
+  fletching1: {
+    id: 'fletching1',
+    name: 'Fletching I',
+    description: 'Better arrows: archers hit harder (+1 damage).',
+    branch: 'military',
+    cost: { wood: 8, gold: 2 },
+    researchTime: 40,
+    effects: [{ stat: 'damage', op: 'add', amount: 1, target: { kinds: ['archer'] } }],
+    series: { id: 'fletching', tier: 1 },
+  },
+  fletching2: {
+    id: 'fletching2',
+    name: 'Fletching II',
+    description: 'Archers hit harder and shoot farther (+1 damage, +1 range).',
+    branch: 'military',
+    cost: { wood: 10, gold: 5 },
+    researchTime: 50,
+    requires: ['fletching1', 'engineering'],
+    effects: [
+      { stat: 'damage', op: 'add', amount: 1, target: { kinds: ['archer'] } },
+      { stat: 'range', op: 'add', amount: 1, target: { kinds: ['archer'] } },
+    ],
+    series: { id: 'fletching', tier: 2 },
+  },
+  drill: {
+    id: 'drill',
+    name: 'Drill',
+    description: 'Training soldiers and siege engines takes 15% less time.',
+    branch: 'military',
+    cost: { food: 10, gold: 4 },
+    researchTime: 45,
+    effects: [{ stat: 'trainTime', op: 'mul', amount: 0.85, target: 'all' }],
+  },
+  reinforcedMasonry1: {
+    id: 'reinforcedMasonry1',
+    name: 'Reinforced Masonry I',
+    description: 'Buildings get 15% more health, walls and gates 25%.',
+    branch: 'defense',
+    cost: { wood: 4, stone: 10 },
+    researchTime: 40,
+    effects: [
+      { stat: 'buildingHealth', op: 'mul', amount: 1.15, target: 'building' },
+      { stat: 'buildingHealth', op: 'mul', amount: 1.25, target: 'wall' },
+    ],
+    series: { id: 'reinforcedMasonry', tier: 1 },
+  },
+  reinforcedMasonry2: {
+    id: 'reinforcedMasonry2',
+    name: 'Reinforced Masonry II',
+    description: 'Buildings get 15% more health again, walls and gates 25%.',
+    branch: 'defense',
+    cost: { stone: 14, iron: 3 },
+    researchTime: 50,
+    requires: ['reinforcedMasonry1', 'masonry'],
+    effects: [
+      { stat: 'buildingHealth', op: 'mul', amount: 1.15, target: 'building' },
+      { stat: 'buildingHealth', op: 'mul', amount: 1.25, target: 'wall' },
+    ],
+    series: { id: 'reinforcedMasonry', tier: 2 },
+  },
+  towerGarrison1: {
+    id: 'towerGarrison1',
+    name: 'Tower Garrison I',
+    description: 'Towers do 15% more damage.',
+    branch: 'defense',
+    cost: { wood: 6, gold: 3 },
+    researchTime: 40,
+    effects: [{ stat: 'towerDamage', op: 'mul', amount: 1.15 }],
+    series: { id: 'towerGarrison', tier: 1 },
+  },
+  towerGarrison2: {
+    id: 'towerGarrison2',
+    name: 'Tower Garrison II',
+    description: 'Towers do 15% more damage again.',
+    branch: 'defense',
+    cost: { iron: 3, gold: 6 },
+    researchTime: 50,
+    requires: ['towerGarrison1', 'masonry'],
+    effects: [{ stat: 'towerDamage', op: 'mul', amount: 1.15 }],
+    series: { id: 'towerGarrison', tier: 2 },
+  },
+  sharpAxes: {
+    id: 'sharpAxes',
+    name: 'Sharp Axes',
+    description: 'Serfs and woodcutters fell trees in 20% less time.',
+    branch: 'economy',
+    cost: { wood: 6, iron: 2 },
+    researchTime: 35,
+    effects: [{ stat: 'chopTime', op: 'mul', amount: 0.8 }],
+  },
+  cropRotation: {
+    id: 'cropRotation',
+    name: 'Crop Rotation',
+    description: 'Sown fields ripen in 20% less time.',
+    branch: 'economy',
+    cost: { wood: 6, food: 6 },
+    researchTime: 35,
+    effects: [{ stat: 'growTime', op: 'mul', amount: 0.8 }],
   },
 } as const satisfies Record<string, TechnologyDefinition>;
 

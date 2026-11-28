@@ -16,6 +16,7 @@ import { progressConstruction } from '../construction/construction.js';
 import { progressRepairs } from '../construction/repair.js';
 import { progressTraining } from '../training/training.js';
 import { progressResearch } from '../research/research.js';
+import { raiseHealth } from '../research/stats.js';
 import { syncContext, type SimContext } from '../context/simContext.js';
 import { commitEconomy, createEconomyDraft } from '../economy/draft.js';
 import type { GameState } from '../state/gameState.js';
@@ -94,6 +95,7 @@ export function stepGame(
       () => (impactGrid ??= createUnitGrid(units)),
       hits,
       current.tick,
+      current.research,
     );
     applySplashImpacts(
       current.teams,
@@ -101,6 +103,7 @@ export function stepGame(
       () => (impactGrid ??= createUnitGrid(units)),
       current.buildings,
       hits,
+      current.research,
     );
   }
   updateEffects(units, hits, current.tick);
@@ -114,8 +117,18 @@ export function stepGame(
     current.buildings,
     hits,
     current,
+    current.research,
   );
-  updateFighters(ctx, current.tick, units, current.buildings, hits, released, current.projectiles);
+  updateFighters(
+    ctx,
+    current.tick,
+    units,
+    current.buildings,
+    hits,
+    released,
+    current.projectiles,
+    current.research,
+  );
   // Towers shoot after the units have moved on this tick's orders (the grid is built only
   // when a tower is ready to look).
   let unitGrid: UnitGrid | null = null;
@@ -127,14 +140,15 @@ export function stepGame(
     current.towerCooldowns,
     released,
     current.upgrades,
+    current.research,
   );
   const deaths = applyHits(units, hits, current.tick);
   payBounties(economy, deaths, (player) => current.stocks[player] !== undefined);
   grantExperience(current.teams, units, deaths);
-  regenerateHeroes(units, current.tick);
+  regenerateHeroes(units, current.tick, current.research);
   if (ctx.nav.version !== navVersion) invalidateBlockedRoutes(ctx, units);
   planPaths(ctx, units);
-  advanceUnits(units, current.tick);
+  advanceUnits(units, current.tick, current.research);
   separateUnits(ctx, units);
   const economic = commitEconomy(economy);
   // Buildings hit hard enough fall (with their workers) and leave ruins.
@@ -149,6 +163,7 @@ export function stepGame(
     units,
     hits,
     current.tick,
+    current.research,
   );
   const built = progressConstruction(
     { buildings: standing.buildings, construction: standing.construction },
@@ -162,17 +177,37 @@ export function stepGame(
       buildings: standing.buildings,
       buildingDamage: standing.buildingDamage,
       stocks: economic.stocks,
+      research: current.research,
     },
     units,
   );
   const { buildings, upgrades } = progressUpgrades(built.buildings, current.upgrades, current.tick);
 
   // Production buildings without a worker get one while their owner has free housing.
-  const hired = hireWorkers(current.teams, buildings, units, current.nextEntityId);
+  const hired = hireWorkers(
+    current.teams,
+    buildings,
+    units,
+    current.nextEntityId,
+    current.research,
+  );
   // Trained units leave their building (housing permitting, after this tick's workers).
-  const trained = progressTraining(buildings, current.training, units, current.tick, hired);
+  const trained = progressTraining(
+    buildings,
+    current.training,
+    units,
+    current.tick,
+    hired,
+    current.research,
+  );
   // Research that is due finishes; a player whose Library fell loses its queue.
   const studied = progressResearch(buildings, current.research, current.tick);
+  raiseHealth(
+    current.research,
+    studied.research,
+    studied.finished.map((f) => f.player),
+    units,
+  );
   // Mission triggers that are due fire (monster waves march in).
   const fired = runTriggers(triggersOf(ctx.world.map), current.mission, current.tick, {
     buildings,

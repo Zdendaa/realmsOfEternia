@@ -4,6 +4,7 @@ import {
   isAlive,
   missingResources,
   repairCost,
+  buildingStats,
   type BuildingInstance,
   type GameState,
 } from '@roe/sim';
@@ -48,7 +49,12 @@ export function RepairPanel({ building }: { building: BuildingInstance }) {
 
   const { maxBuilders } = BUILDINGS[building.type];
   const free = Math.max(0, maxBuilders - repairers);
-  const cost = repairCost(building.type, damage);
+  const { health } = buildingStats(
+    useGameStore.getState().state.research,
+    building.ownerId,
+    building.type,
+  );
+  const cost = repairCost(building.type, damage, health);
   const gratis = Object.keys(cost).length === 0;
 
   const send = () => {

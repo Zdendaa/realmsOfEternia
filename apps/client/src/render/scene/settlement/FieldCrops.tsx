@@ -1,13 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import {
-  BUILDINGS,
-  productionOf,
-  tileOffsets,
-  type BuildingDefinition,
-  type BuildingId,
-} from '@roe/game-data';
-import { SIMULATION_TICK_RATE } from '@roe/shared';
+import { BUILDINGS, tileOffsets, type BuildingDefinition, type BuildingId } from '@roe/game-data';
 import { fieldOf, type BuildingInstance, type FieldState } from '@roe/sim';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
@@ -60,14 +53,16 @@ function heightOf(stage: number, level: number): number {
   return SPROUT_HEIGHT + (RIPE_CROP_HEIGHT - SPROUT_HEIGHT) * level;
 }
 
-function stageOf(field: FieldState, plot: number, tick: number, growTicks: number): number {
+function stageOf(field: FieldState, plot: number, tick: number): number {
   switch (field.phase) {
     case 'sowing':
       return plot < field.plotsDone ? SPROUT : BARE;
     case 'harvesting':
       return plot < field.plotsDone ? STUBBLE : RIPE;
     case 'growing': {
-      const grown = 1 - Math.max(0, field.ripeAt - tick) / growTicks;
+      // How long this crop grows was fixed when it was sown (1: the starting fields).
+      const total = Math.max(1, field.ripeAt - field.sownAt);
+      const grown = 1 - Math.max(0, field.ripeAt - tick) / total;
       return SPROUT + Math.min(GROWTH_LEVELS - 1, Math.floor(grown * (GROWTH_LEVELS - 1)));
     }
   }
@@ -116,9 +111,6 @@ interface CropLayerProps {
 function CropLayer({ type, fields }: CropLayerProps) {
   const definition = BUILDINGS[type] as BuildingDefinition;
   const crop = useCropMesh(definition.modelPath, definition.cropMesh as string);
-  const production = productionOf(type);
-  const growTicks =
-    (production?.kind === 'farm' ? production.growSeconds : 1) * SIMULATION_TICK_RATE;
   const offsets = useMemo(() => tileOffsets(definition), [definition]);
   const count = fields.length * offsets.length;
   const ref = useRef<InstancedMesh>(null);
@@ -156,7 +148,7 @@ function CropLayer({ type, fields }: CropLayerProps) {
       const field = fieldOf(state.fields, building.id);
       for (let p = 0; p < offsets.length; p++) {
         const i = f * offsets.length + p;
-        const stage = stageOf(field, p, state.tick, growTicks);
+        const stage = stageOf(field, p, state.tick);
         if (stages.current[i] === stage) continue;
         stages.current[i] = stage;
         changed = true;

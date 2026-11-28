@@ -10,7 +10,6 @@ import {
   type AiPersonalityId,
   type BuildingId,
   type ResourceAmounts,
-  TECH_IDS,
   type TechId,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
@@ -26,6 +25,7 @@ import { marchLegs } from './route.js';
 import type { AiMission, AiState } from './state.js';
 import { totalStrength } from './strength.js';
 import { army, play, setupOf, type Play } from '../test/aiMatch.js';
+import { UNLOCKS } from '../test/fixtures.js';
 import { rallyPoint } from './targets.js';
 
 // Whole matches are played headless here.
@@ -241,7 +241,7 @@ describe('against walls', () => {
 
 describe('training', () => {
   /** A rich computer player with a barracks, a range and a workshop already standing. */
-  function trainer(personality: AiPersonalityId, research: readonly TechId[] = TECH_IDS) {
+  function trainer(personality: AiPersonalityId, research: readonly TechId[] = UNLOCKS) {
     // Siege engines and tower upgrades are researched first: by default they already are.
     const match = play(setupOf([['normal', personality]]), { research });
     const hall = match.hall('ai-1');

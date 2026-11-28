@@ -12,7 +12,6 @@ import {
   type ResourceAmounts,
   type TowerDefinition,
   type UnitKind,
-  TECH_IDS,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +21,7 @@ import { createSimContext } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
 import { report } from '../test/bench.js';
-import { FLAT_MAP, place, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, place, TOWN, UNLOCKS } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 
@@ -53,7 +52,7 @@ function game() {
   const initial = createInitialState(world, {
     owner: 'alice',
     resources: RICH,
-    research: TECH_IDS,
+    research: UNLOCKS,
   });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;

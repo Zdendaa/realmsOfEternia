@@ -15,6 +15,8 @@ import { EMPTY_STOCK } from './stock.js';
  */
 export interface EconomyDraft {
   readonly world: SimWorld;
+  /** Who has researched what (faster chopping and growing). */
+  readonly research: GameState['research'];
   /** Read through `remaining`; written by `take`. */
   nodes: Readonly<Record<number, number>>;
   stocks: Readonly<Record<PlayerId, Readonly<ResourceAmounts>>>;
@@ -28,10 +30,11 @@ export interface EconomyDraft {
 
 export function createEconomyDraft(
   world: SimWorld,
-  state: Pick<GameState, 'resourceNodes' | 'stocks' | 'construction' | 'fields'>,
+  state: Pick<GameState, 'resourceNodes' | 'stocks' | 'construction' | 'fields' | 'research'>,
 ): EconomyDraft {
   return {
     world,
+    research: state.research,
     nodes: state.resourceNodes,
     stocks: state.stocks,
     construction: state.construction,

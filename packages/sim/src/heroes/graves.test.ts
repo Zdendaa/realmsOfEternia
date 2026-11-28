@@ -160,7 +160,7 @@ describe('revival', () => {
     expect(Math.abs(ticks - REVIVE_TICKS)).toBeLessThanOrEqual(2);
     const hero = must(g.unit(g.hero));
     expect(isAlive(hero)).toBe(true);
-    expect(hero.health).toBe(Math.floor(maxHealthOf(hero) / 2));
+    expect(hero.health).toBe(Math.floor(maxHealthOf({}, hero) / 2));
     expect(Math.hypot(hero.x - SPOT.x, hero.z - SPOT.z)).toBeLessThan(2);
   });
 

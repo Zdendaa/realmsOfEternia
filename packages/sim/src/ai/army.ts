@@ -1,17 +1,10 @@
-import {
-  AI_RULES,
-  attackOf,
-  buildingHealthOf,
-  depositOf,
-  isWall,
-  towerOf,
-  type AiRecallRule,
-} from '@roe/game-data';
+import { AI_RULES, attackOf, depositOf, isWall, towerOf, type AiRecallRule } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { UnitInstance } from '../state/units.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
+import { buildingStats } from '../research/stats.js';
 import { marchLegs } from './route.js';
 import { isOff } from './style.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
@@ -78,7 +71,8 @@ export function mustRecall(
     case 'nearlyLost': {
       const hall = knowledge.townHall;
       if (!hall) return false;
-      const left = 1 - (knowledge.buildingDamage[hall.id] ?? 0) / buildingHealthOf(hall.type);
+      const full = buildingStats(knowledge.researchState, hall.ownerId, hall.type).health;
+      const left = 1 - (knowledge.buildingDamage[hall.id] ?? 0) / full;
       return (
         left < recall.townHallShare && threats.some((u) => within(u, hall, AI_RULES.defendRadius))
       );

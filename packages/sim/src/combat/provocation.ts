@@ -78,10 +78,9 @@ export function createReachCheck(ctx: SimContext) {
 }
 
 /** Whether the unit is already walking to a spot out of this tower's range. */
-export function isRetreating(unit: UnitInstance, tower: BuildingInstance): boolean {
+export function isRetreating(unit: UnitInstance, tower: BuildingInstance, range: number): boolean {
   const anchor = unit.combat?.anchor;
   const goal = unit.movement?.goal;
-  const range = towerOf(tower.type)?.attack.range ?? 0;
   return (
     unit.task.kind === 'idle' &&
     unit.combat?.targetId === null &&
@@ -94,8 +93,12 @@ export function isRetreating(unit: UnitInstance, tower: BuildingInstance): boole
 }
 
 /** Straight away from the tower, to a spot a little beyond its range. */
-export function retreatPoint(ctx: SimContext, unit: Vec2, tower: BuildingInstance): Vec2 {
-  const range = towerOf(tower.type)?.attack.range ?? 0;
+export function retreatPoint(
+  ctx: SimContext,
+  unit: Vec2,
+  tower: BuildingInstance,
+  range: number,
+): Vec2 {
   const dx = unit.x - tower.x;
   const dz = unit.z - tower.z;
   const length = Math.sqrt(dx * dx + dz * dz);
@@ -112,6 +115,5 @@ export function retreatPoint(ctx: SimContext, unit: Vec2, tower: BuildingInstanc
  * Whether a unit fighting back against `tower` is still on that business: within the
  * tower's range and a bit. Farther off, the usual leash applies again.
  */
-export const nearShooter = (unit: Vec2, tower: BuildingInstance) =>
-  Math.hypot(unit.x - tower.x, unit.z - tower.z) <=
-  (towerOf(tower.type)?.attack.range ?? 0) + COMBAT_RULES.retreatMargin;
+export const nearShooter = (unit: Vec2, tower: BuildingInstance, range: number) =>
+  Math.hypot(unit.x - tower.x, unit.z - tower.z) <= range + COMBAT_RULES.retreatMargin;

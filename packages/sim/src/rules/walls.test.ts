@@ -1,10 +1,4 @@
-import {
-  BUILDINGS,
-  RESOURCE_IDS,
-  WALL_RULES,
-  TECH_IDS,
-  type ResourceAmounts,
-} from '@roe/game-data';
+import { BUILDINGS, RESOURCE_IDS, WALL_RULES, type ResourceAmounts } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { parseCommand, type Command, type PlaceWallCommand } from '../commands/types.js';
@@ -12,7 +6,7 @@ import { createSimContext } from '../context/simContext.js';
 import { isWalkable } from '../nav/navGrid.js';
 import { createInitialState, footprintOf, type GameState } from '../state/gameState.js';
 import { now, report } from '../test/bench.js';
-import { FLAT_MAP, place, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, place, TOWN, UNLOCKS } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 import { findCutOff } from './enclosure.js';
@@ -33,7 +27,7 @@ const wall = (
 
 function game(resources: ResourceAmounts = RICH) {
   const world = createWorld(FLAT_MAP, TOWN);
-  const initial = createInitialState(world, { owner: 'alice', resources, research: TECH_IDS });
+  const initial = createInitialState(world, { owner: 'alice', resources, research: UNLOCKS });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
   const g = {

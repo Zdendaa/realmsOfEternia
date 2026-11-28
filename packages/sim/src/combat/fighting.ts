@@ -24,6 +24,8 @@ import { moveTo } from '../units/orders.js';
 import { approachPoint, buildingReach, findBuildingTarget } from './buildings.js';
 import type { Hits } from './damage.js';
 import { areEnemies, type Teams } from './hostility.js';
+import { buildingStats, unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 import { fireProjectile, type Projectile } from './projectiles.js';
 import {
   createReachCheck,
@@ -114,7 +116,8 @@ export function updateFighters(
   hits: Hits,
   projectiles: Projectile[],
   /** Shots in flight as the tick began: those from towers provoke their targets. */
-  incoming: readonly Projectile[] = [],
+  incoming: readonly Projectile[],
+  research: ResearchState,
 ): void {
   if (!units.some(isFighter)) return;
   const grid: UnitGrid = createUnitGrid(units);
@@ -124,6 +127,9 @@ export function updateFighters(
   const find = (id: EntityId | null) => lookup(id, byId, buildingsById);
   const underFire = unitsUnderFire(incoming, byId, buildingsById, grid);
   const canGetAt = createReachCheck(ctx);
+  /** How far `tower` shoots now (its owner's research counts). */
+  const rangeOf = (tower: BuildingInstance) =>
+    buildingStats(research, tower.ownerId, tower.type).tower?.attack.range ?? 0;
   /** An enemy unit in sight that can be walked straight up to, on the unit's scan tick. */
   const attackerAtHand = (unit: UnitInstance): UnitInstance | null => {
     if ((tick + unit.id) % COMBAT_RULES.scanEvery !== 0) return null;
@@ -145,7 +151,7 @@ export function updateFighters(
       unit.activity = 'idle';
       continue;
     }
-    const attack = unitAttack(unit) as AttackDefinition;
+    const attack = unitAttack(research, unit) as AttackDefinition;
     const combat = { ...(unit.combat as UnitCombat) };
     unit.combat = combat;
     const task = unit.task;
@@ -154,7 +160,7 @@ export function updateFighters(
     // A strike in progress lands (or misses) first, whatever happens to the target next.
     if (combat.strikeAt !== null && tick >= combat.strikeAt) {
       const target = find(combat.targetId);
-      if (target) strike(unit, attack, target, tick, hits, projectiles);
+      if (target) strike(unit, attack, target, tick, hits, projectiles, research);
       combat.strikeAt = null;
     }
 
@@ -188,7 +194,13 @@ export function updateFighters(
     // (Having spotted that very tower itself doesn't count as something else to fight.)
     const unoccupied = !target || target.building?.id === shotBy;
     const provoker = shotBy === undefined ? undefined : find(shotBy)?.building;
-    if (!shooter && provoker && free && unoccupied && !isRetreating(unit, provoker)) {
+    if (
+      !shooter &&
+      provoker &&
+      free &&
+      unoccupied &&
+      !isRetreating(unit, provoker, rangeOf(provoker))
+    ) {
       const tower = provoker;
       if (canGetAt(unit, tower, attack)) {
         shooter = tower;
@@ -196,7 +208,7 @@ export function updateFighters(
       } else if (unit.task.kind === 'idle') {
         // Retreating is walking back to a spot out of range: like any walk back, it
         // pays no attention to what it sees on the way.
-        const away = retreatPoint(ctx, unit, tower);
+        const away = retreatPoint(ctx, unit, tower, rangeOf(tower));
         combat.anchor = away;
         combat.targetId = null;
         combat.breachId = null;
@@ -230,7 +242,7 @@ export function updateFighters(
       kind === 'idle' &&
       combat.anchor !== null &&
       distance(unit, combat.anchor) > COMBAT_RULES.leash &&
-      !(shooter && nearShooter(unit, shooter));
+      !(shooter && nearShooter(unit, shooter, rangeOf(shooter)));
     if (leashed) {
       target = null;
       combat.provokedBy = null;
@@ -348,10 +360,16 @@ function strike(
   tick: number,
   hits: Hits,
   projectiles: Projectile[],
+  research: ResearchState,
 ): void {
   const boost = boostOf(unit, 'damage', tick);
   const damage = scaled(
-    damageAgainst(attack, target.unit ? combatOf(target.unit.type) : BUILDING_COMBAT),
+    damageAgainst(
+      attack,
+      target.unit
+        ? unitStats(research, target.unit.ownerId, target.unit.type).combat
+        : BUILDING_COMBAT,
+    ),
     boost,
   );
   if (reachTo(unit, target) > attack.range + COMBAT_RULES.strikeTolerance) return; // a miss

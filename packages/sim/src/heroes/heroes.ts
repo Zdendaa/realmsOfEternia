@@ -1,6 +1,4 @@
 import {
-  attackOf,
-  combatOf,
   HERO_RULES,
   HEROES,
   isHeroId,
@@ -13,6 +11,8 @@ import {
 import { SIMULATION_TICK_RATE, type EntityId, type PlayerId, type Vec2 } from '@roe/shared';
 import type { GameState } from '../state/gameState.js';
 import { createUnit, isAlive, type HeroState, type UnitInstance } from '../state/units.js';
+import { atFullHealth, unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 import { areEnemies, type Teams } from '../combat/hostility.js';
 
 /**
@@ -49,7 +49,7 @@ export function spawnHero(
   if (!isHeroId(hero)) return { ok: false, state, issue: 'unknownHero' };
   if (hasHero(state, owner, hero)) return { ok: false, state, issue: 'heroExists' };
   const unitId = state.nextEntityId;
-  const unit = createUnit(unitId, hero, owner, at);
+  const unit = atFullHealth(state.research, createUnit(unitId, hero, owner, at));
   return {
     ok: true,
     unitId,
@@ -74,18 +74,29 @@ const gainedLevels = (unit: { hero: HeroState | null }) => (unit.hero?.level ?? 
 
 const perLevel = (kind: UnitKind) => (isHeroId(kind) ? HEROES[kind] : null);
 
-/** A unit's full health: its kind's, plus a hero's growth with its level. */
-export function maxHealthOf(unit: Pick<UnitInstance, 'type' | 'hero'>): number {
+/**
+ * A unit's full health: its kind's (with its owner's research), plus a hero's growth
+ * with its level.
+ */
+export function maxHealthOf(
+  research: ResearchState,
+  unit: Pick<UnitInstance, 'type' | 'hero' | 'ownerId'>,
+): number {
   return (
-    combatOf(unit.type).health + gainedLevels(unit) * (perLevel(unit.type)?.healthPerLevel ?? 0)
+    unitStats(research, unit.ownerId, unit.type).combat.health +
+    gainedLevels(unit) * (perLevel(unit.type)?.healthPerLevel ?? 0)
   );
 }
 
-/** A unit's attack, a hero's damage grown with its level; undefined for villagers. */
+/**
+ * A unit's attack with its owner's research, a hero's damage grown with its level;
+ * undefined for villagers.
+ */
 export function unitAttack(
-  unit: Pick<UnitInstance, 'type' | 'hero'>,
+  research: ResearchState,
+  unit: Pick<UnitInstance, 'type' | 'hero' | 'ownerId'>,
 ): AttackDefinition | undefined {
-  const attack = attackOf(unit.type);
+  const { attack } = unitStats(research, unit.ownerId, unit.type).combat;
   const bonus = gainedLevels(unit) * (perLevel(unit.type)?.damagePerLevel ?? 0);
   return attack && bonus > 0 ? { ...attack, damage: attack.damage + bonus } : attack;
 }
@@ -99,10 +110,11 @@ export const experienceWorth = (kind: UnitKind) => (UNITS[kind] as UnitDefinitio
  */
 export function gainExperience(unit: UnitInstance, amount: number): void {
   if (!unit.hero || amount <= 0) return;
-  const before = maxHealthOf(unit);
+  // Only the level's growth differs, so research doesn't matter here.
+  const before = maxHealthOf({}, unit);
   const experience = unit.hero.experience + amount;
   unit.hero = { ...unit.hero, experience, level: levelFor(experience) };
-  unit.health += maxHealthOf(unit) - before;
+  unit.health += maxHealthOf({}, unit) - before;
 }
 
 const REGEN_DELAY = HERO_RULES.regenDelaySeconds * SIMULATION_TICK_RATE;
@@ -111,11 +123,15 @@ const REGEN_DELAY = HERO_RULES.regenDelaySeconds * SIMULATION_TICK_RATE;
  * Once a second (staggered by id), every living hero that hasn't been hit for a while
  * regains some health. Mutates the working copies.
  */
-export function regenerateHeroes(units: UnitInstance[], tick: number): void {
+export function regenerateHeroes(
+  units: UnitInstance[],
+  tick: number,
+  research: ResearchState,
+): void {
   for (const unit of units) {
     if (!unit.hero || !isAlive(unit) || (tick + unit.id) % SIMULATION_TICK_RATE !== 0) continue;
     if (unit.hero.hurtAt !== null && tick - unit.hero.hurtAt < REGEN_DELAY) continue;
-    const full = maxHealthOf(unit);
+    const full = maxHealthOf(research, unit);
     if (unit.health >= full) continue;
     const gain = Math.max(1, Math.floor((full * HERO_RULES.regenPercent) / 100));
     unit.health = Math.min(full, unit.health + gain);

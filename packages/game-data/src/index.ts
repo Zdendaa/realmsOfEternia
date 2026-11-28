@@ -40,7 +40,12 @@ export {
   RESEARCH_RULES,
   TECH_IDS,
   TECHNOLOGIES,
+  type EconomyStat,
+  type StatEffect,
   type TechBranch,
+  type TowerStat,
+  type UnitStat,
+  type UnitTarget,
   type TechId,
   type TechnologyDefinition,
 } from './research/technologies.js';

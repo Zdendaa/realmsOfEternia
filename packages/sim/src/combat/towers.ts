@@ -6,6 +6,8 @@ import { areEnemies, type Teams } from './hostility.js';
 import { arrowFlight, type Projectile } from './projectiles.js';
 import type { UnitGrid } from './targeting.js';
 import { towerDamage } from './towerImpacts.js';
+import { buildingStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 
 /** The tick each tower may shoot again, by building id; absent = ready. */
 export type TowerCooldowns = Readonly<Record<EntityId, number>>;
@@ -62,11 +64,13 @@ export function updateTowers(
   cooldowns: TowerCooldowns,
   projectiles: Projectile[],
   /** Towers being upgraded don't shoot. */
-  upgrades: Readonly<Record<EntityId, unknown>> = {},
+  upgrades: Readonly<Record<EntityId, unknown>>,
+  research: ResearchState,
 ): TowerCooldowns {
   let next: Record<EntityId, number> | null = null;
   for (const tower of buildings) {
-    const definition = towerOf(tower.type);
+    if (!towerOf(tower.type)) continue;
+    const definition = buildingStats(research, tower.ownerId, tower.type).tower;
     if (!definition || tower.status !== 'complete' || upgrades[tower.id]) continue;
     if (tick < (cooldowns[tower.id] ?? 0) || (tick + tower.id) % COMBAT_RULES.scanEvery !== 0) {
       continue;
@@ -81,7 +85,7 @@ export function updateTowers(
       attackerId: tower.id,
       ownerId: tower.ownerId,
       targetId: target.id,
-      damage: definition.splash ? 0 : towerDamage(attack, target),
+      damage: definition.splash ? 0 : towerDamage(attack, target, research),
       fromHeight: definition.launchHeight,
       source: tower.type,
       aim: { x: target.x, z: target.z },

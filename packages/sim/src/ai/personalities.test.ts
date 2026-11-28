@@ -4,7 +4,6 @@ import {
   AI_RULES,
   isGate,
   isWall,
-  TECH_IDS,
   towerOf,
   type AiDifficultyId,
   type AiPersonalityId,
@@ -14,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSimContext } from '../context/simContext.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { play, setupOf, type Play } from '../test/aiMatch.js';
+import { UNLOCKS } from '../test/fixtures.js';
 import type { AiMission, AiState } from './state.js';
 import { totalStrength } from './strength.js';
 import type { ManagerInput } from './manager.js';
@@ -30,7 +30,7 @@ describe('the personalities, side by side', () => {
   // The same Normal match: balanced, aggressive and defensive from three corners.
   // Until computer players research (9.4), they start with everything researched, so the
   // personalities play as they were tuned.
-  const match = play(setupOf(ids.map((p) => ['normal', p] as const)), { research: TECH_IDS });
+  const match = play(setupOf(ids.map((p) => ['normal', p] as const)), { research: UNLOCKS });
   const players = { balanced: 'ai-1', aggressive: 'ai-2', defensive: 'ai-3' } as const;
   const started = ids.map(() => ({ towers: new Set<number>(), walls: new Set<number>() }));
   let armyAt10: number[] = [];

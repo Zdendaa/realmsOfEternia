@@ -1,4 +1,4 @@
-import { buildingHealthOf, COMBAT_RULES, isWall } from '@roe/game-data';
+import { COMBAT_RULES, isWall } from '@roe/game-data';
 import { distanceToFootprint, type EntityId, type Vec2 } from '@roe/shared';
 import {
   toPlacedFootprint,
@@ -9,6 +9,8 @@ import {
 } from '../state/gameState.js';
 import { IDLE, isAlive, type UnitInstance } from '../state/units.js';
 import type { Hits } from './damage.js';
+import { buildingStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 import { areEnemies, type Teams } from './hostility.js';
 
 /** How far beyond a building's edge a unit stands when it walks up to attack. */
@@ -19,10 +21,11 @@ const APPROACH_GAP = 0.6;
  * has `siteHealthShare` of it when started, growing with the work done.
  */
 export function buildingMaxHealth(
-  building: Pick<BuildingInstance, 'type' | 'status'>,
+  research: ResearchState,
+  building: Pick<BuildingInstance, 'type' | 'status' | 'ownerId'>,
   progress: ConstructionProgress | undefined,
 ): number {
-  const full = buildingHealthOf(building.type);
+  const full = buildingStats(research, building.ownerId, building.type).health;
   if (building.status === 'complete' || !progress) return full;
   const share = COMBAT_RULES.siteHealthShare;
   const done = progress.workRequired > 0 ? progress.workDone / progress.workRequired : 0;
@@ -106,6 +109,7 @@ export function applyBuildingHits(
   units: UnitInstance[],
   hits: Hits,
   tick: number,
+  research: ResearchState,
 ): Destruction {
   if (hits.size === 0) return current;
   let damage: Record<EntityId, number> | null = null;
@@ -116,7 +120,7 @@ export function applyBuildingHits(
     damage ??= { ...current.buildingDamage };
     const taken = (damage[building.id] ?? 0) + hit;
     damage[building.id] = taken;
-    if (taken >= buildingMaxHealth(building, current.construction[building.id])) {
+    if (taken >= buildingMaxHealth(research, building, current.construction[building.id])) {
       fallen.add(building.id);
     }
   }

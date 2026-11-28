@@ -1,4 +1,5 @@
 import {
+  buildingHealthOf,
   BUILDINGS,
   gateFor,
   towerOf,
@@ -15,6 +16,7 @@ import { SIMULATION_TICK_RATE } from '@roe/shared';
 import {
   awaitsWorker,
   buildingMaxHealth,
+  buildingStats,
   EMPTY_STOCK,
   fieldOf,
   isRipe,
@@ -32,6 +34,7 @@ import { CostList } from './CostList';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
 import { LibraryPanel } from './research/LibraryPanel';
+import { Upgraded } from './research/Upgraded';
 import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
 import { UpgradePanel } from './UpgradePanel';
@@ -277,16 +280,23 @@ export function SelectionPanel() {
   return <BuildingSelection />;
 }
 
-/** A damaged building's health (hidden while unhurt). */
+/**
+ * A building's health, once it is damaged or its owner's research has made it sturdier
+ * ("+70 from research", on the finished building's health).
+ */
 function BuildingHealth({ building }: { building: BuildingInstance }) {
   const summary = useGameStore((s) => {
+    const { research, construction } = s.state;
     const damage = s.state.buildingDamage[building.id] ?? 0;
-    if (damage === 0) return '';
-    const max = buildingMaxHealth(building, s.state.construction[building.id]);
-    return `${Math.max(0, max - damage)}/${max}`;
+    const bonus =
+      buildingStats(research, building.ownerId, building.type).health -
+      buildingHealthOf(building.type);
+    if (damage === 0 && bonus === 0) return '';
+    const max = buildingMaxHealth(research, building, construction[building.id]);
+    return `${Math.max(0, max - damage)}/${max}/${bonus}`;
   });
   if (!summary) return null;
-  const [left = 0, max = 1] = summary.split('/').map(Number);
+  const [left = 0, max = 1, bonus = 0] = summary.split('/').map(Number);
   return (
     <>
       <div className="unit-health" title={`Health ${left} / ${max}`}>
@@ -294,6 +304,7 @@ function BuildingHealth({ building }: { building: BuildingInstance }) {
       </div>
       <p className="selection-meta">
         Health {left} / {max}
+        {bonus > 0 && <span className="stat-bonus"> (+{bonus} from research)</span>}
       </p>
     </>
   );
@@ -333,10 +344,13 @@ function GateAction({ building }: { building: BuildingInstance }) {
   );
 }
 
-/** How a tower fights (from game-data). */
-function TowerStats({ type }: { type: BuildingInstance['type'] }) {
-  const tower = towerOf(type);
-  if (!tower) return null;
+/** How a tower fights, with what its owner's research adds. */
+function TowerStats({ building }: { building: BuildingInstance }) {
+  const { type, ownerId } = building;
+  // The same object until research finishes (the lookup is cached).
+  const tower = useGameStore((s) => buildingStats(s.state.research, ownerId, type).tower);
+  const base = towerOf(type);
+  if (!tower || !base) return null;
   const { attack, splash, slow, burn } = tower;
   const special = [
     attack.ignoresArmor && 'Goes through armor',
@@ -347,11 +361,15 @@ function TowerStats({ type }: { type: BuildingInstance['type'] }) {
   return (
     <dl className="unit-stats">
       <dt>Damage</dt>
-      <dd>{attack.damage}</dd>
+      <dd>
+        <Upgraded base={base.attack.damage} value={attack.damage} />
+      </dd>
       <dt>Shot every</dt>
       <dd>{attack.cooldown} s</dd>
       <dt>Range</dt>
-      <dd>{attack.range}</dd>
+      <dd>
+        <Upgraded base={base.attack.range} value={attack.range} />
+      </dd>
       {special.length > 0 && (
         <>
           <dt>Special</dt>
@@ -391,7 +409,7 @@ function BuildingSelection() {
         </>
       )}
       {own && building.status === 'complete' && <RepairPanel building={building} />}
-      {towerOf(building.type) && <TowerStats type={building.type} />}
+      {towerOf(building.type) && <TowerStats building={building} />}
       {own && towerOf(building.type) && building.status === 'complete' && (
         <UpgradePanel key={building.id} buildingId={building.id} type={building.type} />
       )}

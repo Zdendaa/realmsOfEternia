@@ -46,7 +46,7 @@ function addHero(match: Play, type: HeroId, at: Vec2, level = 1) {
   const experience = HERO_RULES.levelExperience[level - 1] ?? 0;
   const hero = { level: levelFor(experience), experience, cooldowns: {}, hurtAt: null };
   patch(match, id, { hero });
-  patch(match, id, { health: maxHealthOf(unit(match, id)) });
+  patch(match, id, { health: maxHealthOf({}, unit(match, id)) });
   return id;
 }
 
@@ -135,7 +135,7 @@ describe('falling back when hurt', () => {
   function hurt(difficulty: AiDifficultyId, share: number) {
     const match = game(difficulty);
     const hero = addHero(match, 'commander', FIELD);
-    patch(match, hero, { health: Math.floor(maxHealthOf(unit(match, hero)) * share) });
+    patch(match, hero, { health: Math.floor(maxHealthOf({}, unit(match, hero)) * share) });
     return { match, hero };
   }
   const falls = (match: Play, hero: EntityId) =>
@@ -167,7 +167,7 @@ describe('falling back when hurt', () => {
     match.run(seconds(120), (s) => s.ai['ai-1']?.army.resting.length === 0);
     expect(match.state.ai['ai-1']?.army.resting).toEqual([]);
     expect(unit(match, hero).health).toBeGreaterThanOrEqual(
-      maxHealthOf(unit(match, hero)) * AI_RULES.heroReturnShare,
+      maxHealthOf({}, unit(match, hero)) * AI_RULES.heroReturnShare,
     );
     expect(match.refused).toEqual([]);
   });

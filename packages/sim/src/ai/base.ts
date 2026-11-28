@@ -1,6 +1,5 @@
 import {
   AI_RULES,
-  buildingHealthOf,
   BUILDINGS,
   depositOf,
   housingOf,
@@ -12,6 +11,7 @@ import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { repairCost } from '../construction/repair.js';
 import { canAfford } from '../economy/stock.js';
 import type { BuildingInstance } from '../state/gameState.js';
+import { buildingStats } from '../research/stats.js';
 import type { UnitInstance } from '../state/units.js';
 import { affords, spend } from './budget.js';
 import { depositAt, lacksSource } from './deposits.js';
@@ -57,12 +57,13 @@ function repairs(input: ManagerInput): AiProposal[] {
   return knowledge.buildings.flatMap((building): AiProposal[] => {
     const damage = knowledge.buildingDamage[building.id] ?? 0;
     if (building.status !== 'complete' || isWall(building.type)) return [];
-    if (damage < buildingHealthOf(building.type) * AI_RULES.repairAtShare) return [];
+    const { health } = buildingStats(knowledge.researchState, building.ownerId, building.type);
+    if (damage < health * AI_RULES.repairAtShare) return [];
     const busy = knowledge.units.some(
       (u) => u.task.kind === 'repair' && u.task.buildingId === building.id,
     );
     if (busy || underThreat(input, building)) return [];
-    if (!canAfford(knowledge.stock, repairCost(building.type, damage))) return [];
+    if (!canAfford(knowledge.stock, repairCost(building.type, damage, health))) return [];
     const unitIds = takeSerfs(input, building, AI_RULES.repairers);
     if (unitIds.length === 0) return [];
     return [

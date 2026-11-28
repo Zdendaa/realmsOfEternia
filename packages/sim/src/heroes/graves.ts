@@ -67,7 +67,10 @@ function risen(ctx: SimContext, grave: Grave): UnitInstance {
   const at = nearestWalkablePoint(ctx.nav, grave.x, grave.z, grave.ownerId) ?? grave;
   const unit = createUnit(grave.id, grave.hero, grave.ownerId, at);
   unit.hero = grave.state;
-  unit.health = Math.max(1, Math.floor((maxHealthOf(unit) * HERO_RULES.reviveHealthPercent) / 100));
+  unit.health = Math.max(
+    1,
+    Math.floor((maxHealthOf(ctx.research, unit) * HERO_RULES.reviveHealthPercent) / 100),
+  );
   return unit;
 }
 

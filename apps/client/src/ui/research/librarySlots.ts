@@ -1,0 +1,26 @@
+import { TECH_IDS, TECHNOLOGIES, type TechId, type TechnologyDefinition } from '@roe/game-data';
+
+/** One row of the Library: a technology, or a series of upgrades shown as its next tier. */
+export type LibrarySlot = readonly TechId[];
+
+const definitionOf = (tech: TechId): TechnologyDefinition => TECHNOLOGIES[tech];
+
+/** The rows in table order; a series takes one, where its first tier stands. */
+export const LIBRARY_SLOTS: readonly LibrarySlot[] = TECH_IDS.flatMap((tech) => {
+  const series = definitionOf(tech).series;
+  if (!series) return [[tech]];
+  if (series.tier !== 1) return [];
+  return [TECH_IDS.filter((other) => definitionOf(other).series?.id === series.id)];
+});
+
+/**
+ * What a row shows: its first technology that is neither researched nor queued, or when
+ * there is none its last one (queued or researched). `have`: the last researched one.
+ */
+export function slotState(slot: LibrarySlot, done: readonly TechId[], queue: readonly TechId[]) {
+  const open = slot.find((t) => !done.includes(t) && !queue.includes(t));
+  return {
+    tech: open ?? (slot.at(-1) as TechId),
+    have: [...slot].reverse().find((t) => done.includes(t)),
+  };
+}

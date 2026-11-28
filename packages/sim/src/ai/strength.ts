@@ -9,7 +9,9 @@ export const within = (a: Vec2, b: Vec2, radius: number) => distanceSq(a, b) <= 
 
 /** What a unit is worth in a fight now: its kind's strength, less what it has lost. */
 export const strengthOf = (unit: UnitInstance) =>
-  (AI_UNIT_STRENGTH[unit.type] * unit.health) / maxHealthOf(unit);
+  // Health as a share of the kind's own: what others have researched isn't known, so an
+  // upgraded unit counts as whole at most.
+  AI_UNIT_STRENGTH[unit.type] * Math.min(1, unit.health / maxHealthOf({}, unit));
 
 export const totalStrength = (units: readonly UnitInstance[]) =>
   units.reduce((sum, unit) => sum + strengthOf(unit), 0);

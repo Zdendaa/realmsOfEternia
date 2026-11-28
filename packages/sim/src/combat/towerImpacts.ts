@@ -1,4 +1,4 @@
-import { combatOf, damageAgainst, towerOf, type TowerDefinition } from '@roe/game-data';
+import { damageAgainst, type TowerDefinition } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { applySlow, expireStatus } from '../heroes/status.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
@@ -6,10 +6,16 @@ import type { Hits } from './damage.js';
 import { areEnemies, type Teams } from './hostility.js';
 import type { Projectile } from './projectiles.js';
 import type { UnitGrid } from './targeting.js';
+import { buildingStats, unitStats } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 
 /** Damage of one tower hit on `unit` (bonuses and armor, unless the shot ignores armor). */
-export function towerDamage(attack: TowerDefinition['attack'], unit: UnitInstance): number {
-  const stats = combatOf(unit.type);
+export function towerDamage(
+  attack: TowerDefinition['attack'],
+  unit: UnitInstance,
+  research: ResearchState,
+): number {
+  const stats = unitStats(research, unit.ownerId, unit.type).combat;
   return damageAgainst(attack, attack.ignoresArmor ? { ...stats, armor: 0 } : stats);
 }
 
@@ -29,9 +35,11 @@ export function applyTowerImpacts(
   grid: () => UnitGrid,
   hits: Hits,
   tick: number,
+  research: ResearchState,
 ): void {
   for (const p of landed) {
-    const tower = p.source === undefined ? undefined : towerOf(p.source);
+    const tower =
+      p.source === undefined ? undefined : buildingStats(research, p.ownerId, p.source).tower;
     if (!tower || (!tower.splash && !tower.slow)) continue;
     const target = byId().get(p.targetId);
     if (tower.slow && target && isAlive(target)) {
@@ -50,7 +58,7 @@ export function applyTowerImpacts(
     })) {
       if (!isAlive(unit) || !areEnemies(teams, p.ownerId, unit.ownerId)) continue;
       if ((unit.x - center.x) ** 2 + (unit.z - center.z) ** 2 > radius * radius) continue;
-      hits.add(unit.id, towerDamage(tower.attack, unit), p.ownerId, p.attackerId);
+      hits.add(unit.id, towerDamage(tower.attack, unit, research), p.ownerId, p.attackerId);
       if (tower.burn) {
         // A new hit starts the fire over; fires don't stack.
         unit.burning = {

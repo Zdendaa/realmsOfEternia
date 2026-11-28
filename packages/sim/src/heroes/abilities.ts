@@ -15,6 +15,7 @@ import type { BuildingInstance } from '../state/gameState.js';
 import { IDLE, isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
 import { moveTo } from '../units/orders.js';
 import { maxHealthOf } from './heroes.js';
+import type { ResearchState } from '../research/research.js';
 import { applyBoost, applySlow, applyStun, isStunned } from './status.js';
 
 /** Heroes using their abilities: who may, walking into range, casting, and the effects. */
@@ -116,6 +117,7 @@ function takeEffect(
   units: UnitInstance[],
   hits: Hits,
   tick: number,
+  research: ResearchState,
 ): Reveal | null {
   const { radius } = definition;
   const inArea = units.filter(
@@ -131,7 +133,8 @@ function takeEffect(
         else for (const u of enemies) hits.add(u.id, effect.amount, caster.ownerId, caster.id);
         break;
       case 'heal':
-        for (const u of allies) u.health = Math.min(maxHealthOf(u), u.health + effect.amount);
+        for (const u of allies)
+          u.health = Math.min(maxHealthOf(research, u), u.health + effect.amount);
         break;
       case 'boost':
         for (const u of allies) {
@@ -178,6 +181,7 @@ export function updateAbilities(
   buildings: readonly BuildingInstance[],
   hits: Hits,
   current: Magic,
+  research: ResearchState,
 ): Magic {
   const casts: Cast[] = [];
   const reveals: Reveal[] = [];
@@ -219,7 +223,17 @@ export function updateAbilities(
     }
     unit.activity = 'casting';
     if (tick < task.castAt) continue;
-    const reveal = takeEffect(teams, unit, definition, at.center, at.building, units, hits, tick);
+    const reveal = takeEffect(
+      teams,
+      unit,
+      definition,
+      at.center,
+      at.building,
+      units,
+      hits,
+      tick,
+      research,
+    );
     if (reveal) reveals.push(reveal);
     casts.push({
       tick,

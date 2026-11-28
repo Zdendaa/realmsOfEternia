@@ -62,7 +62,7 @@ function armyLine(state: GameState, player: PlayerId): string {
     kinds.set(UNITS[unit.type].name, (kinds.get(UNITS[unit.type].name) ?? 0) + 1);
   }
   const strength = soldiers.reduce(
-    (sum, u) => sum + (AI_UNIT_STRENGTH[u.type] * u.health) / maxHealthOf(u),
+    (sum, u) => sum + (AI_UNIT_STRENGTH[u.type] * u.health) / maxHealthOf(state.research, u),
     0,
   );
   const parts = [...kinds].map(([name, n]) => `${n} ${name.toLowerCase()}`);
@@ -74,7 +74,7 @@ function heroLine(state: GameState, player: PlayerId, ai: AiState): string {
   const standing = state.units
     .filter((u) => u.ownerId === player && u.hero && isAlive(u))
     .map((u) => {
-      const percent = Math.round((100 * u.health) / maxHealthOf(u));
+      const percent = Math.round((100 * u.health) / maxHealthOf(state.research, u));
       const doing = ai.army.resting.includes(u.id)
         ? ', falling back'
         : u.task.kind === 'cast'

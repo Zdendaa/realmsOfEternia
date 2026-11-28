@@ -4,6 +4,7 @@ import { remaining, take, type EconomyDraft } from '../../economy/draft.js';
 import type { BuildingInstance } from '../../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../../state/resourceNodes.js';
 import type { UnitInstance, WorkTask } from '../../state/units.js';
+import { workTicks } from '../gathering.js';
 import { moveTo } from '../orders.js';
 import {
   depositAtStorage,
@@ -86,7 +87,7 @@ export function updateHarvester(
         return goToNextNode(unit, task, building, production, economy);
       const rule = RESOURCE_NODES[node.kind];
       const progress = task.progress + 1;
-      if (progress < rule.workSeconds * SIMULATION_TICK_RATE) {
+      if (progress < workTicks(economy, unit, node.kind)) {
         unit.task = { ...task, progress };
         return;
       }

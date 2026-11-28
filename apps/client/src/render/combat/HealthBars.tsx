@@ -152,10 +152,10 @@ function createHealthBars() {
 
   /** Hurt and selected units (every living one with `all`). */
   function writeUnits(all: boolean) {
-    const units = useGameStore.getState().state.units;
+    const { units, research } = useGameStore.getState().state;
     if (unitsRef !== units) {
       unitsRef = units;
-      health = new Map(units.map((u) => [u.id, [u.health, maxHealthOf(u)] as const]));
+      health = new Map(units.map((u) => [u.id, [u.health, maxHealthOf(research, u)] as const]));
     }
     const selection = useSelectionStore.getState().units;
     if (selectionRef !== selection) {
@@ -178,7 +178,7 @@ function createHealthBars() {
       if (!shownAt(building.ownerId, building.x, building.z)) continue;
       const damage = state.buildingDamage[building.id] ?? 0;
       if (damage === 0 && !(all && building.ownerId !== null)) continue;
-      const max = buildingMaxHealth(building, state.construction[building.id]);
+      const max = buildingMaxHealth(state.research, building, state.construction[building.id]);
       const { w, d } = footprintOf(building.type, building.rotation);
       // Wall segments are short and stand side by side: a narrow bar just above them.
       const wall = isWall(building.type);

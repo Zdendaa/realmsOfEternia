@@ -10,7 +10,7 @@ const gain = (full: number) => Math.max(1, Math.floor((full * HERO_RULES.regenPe
 
 /** Runs the recovery rule alone over the ticks [from, to). */
 function recover(units: ReturnType<typeof createUnit>[], from: number, to: number) {
-  for (let tick = from; tick < to; tick++) regenerateHeroes(units, tick);
+  for (let tick = from; tick < to; tick++) regenerateHeroes(units, tick, {});
 }
 
 const hero = () => createUnit(7, 'commander', 'alice', { x: 0, z: 0 });
@@ -26,12 +26,12 @@ describe('hero recovery', () => {
     recover([unit], 1000, 1000 + delay);
     expect(unit.health).toBe(hurt);
     recover([unit], 1000 + delay, 1000 + delay + SIMULATION_TICK_RATE);
-    expect(unit.health).toBe(hurt + gain(maxHealthOf(unit)));
+    expect(unit.health).toBe(hurt + gain(maxHealthOf({}, unit)));
   });
 
   it('restores a share of full health each second, in whole points, up to full', () => {
     const unit = hero();
-    const full = maxHealthOf(unit);
+    const full = maxHealthOf({}, unit);
     unit.health = full - 3 * gain(full) - 1;
     const before = unit.health;
     recover([unit], 0, 3 * SIMULATION_TICK_RATE);

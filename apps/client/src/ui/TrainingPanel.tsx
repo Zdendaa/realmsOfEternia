@@ -12,6 +12,7 @@ import {
   populationOf,
   TRAINING_QUEUE_LIMIT,
   trainingProgress,
+  unitStats,
   type CommandIssue,
 } from '@roe/sim';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { CostList } from './CostList';
 import { LockNote } from './research/LockNote';
 import { missingTech, useResearched } from './research/useResearch';
+import { rounded } from './research/rounded';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
 const PROGRESS_STEPS = 40;
@@ -57,6 +59,7 @@ export function TrainingPanel({ buildingId, type }: { buildingId: number; type: 
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const summary = useQueueSummary(buildingId);
   const done = useResearched();
+  const research = useGameStore((s) => s.state.research);
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
 
   const [units = '', step = '0', waiting = ''] = summary.split(';');
@@ -95,7 +98,9 @@ export function TrainingPanel({ buildingId, type }: { buildingId: number; type: 
             ) : (
               <>
                 <CostList cost={definition.cost} stock={stock} />
-                <span className="training-time">{definition.trainTime ?? 0} s</span>
+                <span className="training-time">
+                  {rounded(unitStats(research, LOCAL_PLAYER, unit).trainTime)} s
+                </span>
               </>
             )}
           </div>

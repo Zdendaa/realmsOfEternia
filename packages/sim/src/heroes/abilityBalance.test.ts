@@ -176,7 +176,7 @@ function heal() {
   g.cast('massHeal');
   const full = 6 * combatOf('swordsman').health;
   const hero = g.state.units.find((u) => u.id === g.hero);
-  return { restored: percent(g.healthSum(ids) - 60, full), hero: hero ? maxHealthOf(hero) : 0 };
+  return { restored: percent(g.healthSum(ids) - 60, full), hero: hero ? maxHealthOf({}, hero) : 0 };
 }
 
 const sapper = () => {

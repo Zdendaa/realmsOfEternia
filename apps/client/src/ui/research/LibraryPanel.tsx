@@ -2,7 +2,6 @@ import {
   BUILDINGS,
   prerequisitesOf,
   RESEARCH_RULES,
-  TECH_IDS,
   TECHNOLOGIES,
   UNITS,
   unlocksOf,
@@ -20,6 +19,7 @@ import {
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { CostList } from '../CostList';
+import { LIBRARY_SLOTS, slotState, type LibrarySlot } from './librarySlots';
 import { LockNote } from './LockNote';
 import { useResearched } from './useResearch';
 
@@ -58,8 +58,9 @@ function useQueueSummary() {
 }
 
 /**
- * Research at the player's own Library: every technology by branch (researched, in the
- * queue, available with its cost and time, or what it still needs), and the queue with
+ * Research at the player's own Library: every technology by branch, an upgrade series as
+ * its next tier (researched, in the queue, available with its cost and time, or what it
+ * still needs), and the queue with
  * the first one's progress. Clicking a queued one cancels it, and what needs it.
  */
 export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
@@ -80,26 +81,29 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
     setRejected(null);
   };
 
-  const row = (tech: TechId) => {
+  const row = (slot: LibrarySlot) => {
+    const { tech, have } = slotState(slot, done, queue);
     const definition = TECHNOLOGIES[tech];
     const known = (t: TechId) => done.includes(t) || queue.includes(t);
     const missing = prerequisitesOf(tech).find((t) => !known(t));
     const unlocks = unlockList(tech);
+    const researched = done.includes(tech);
+    const queued = queue.includes(tech);
     let action;
-    if (done.includes(tech)) action = <span className="research-state">Researched</span>;
-    else if (queue.includes(tech)) action = <span className="research-state">In the queue</span>;
+    if (researched) action = <span className="research-state">Researched</span>;
+    else if (queued) action = <span className="research-state">In the queue</span>;
     else if (missing) action = <LockNote tech={missing} />;
     else {
       action = (
-        <>
+        <span className="research-price">
           <CostList cost={definition.cost} stock={stock} />
           <span className="training-time">{definition.researchTime} s</span>
-        </>
+        </span>
       );
     }
-    const available = !done.includes(tech) && !queue.includes(tech) && !missing;
+    const available = !researched && !queued && !missing;
     return (
-      <div key={tech} className={`research-row ${done.includes(tech) ? 'is-done' : ''}`}>
+      <div key={slot[0]} className={`research-row ${researched ? 'is-done' : ''}`}>
         <div className="selection-action-row">
           <button
             type="button"
@@ -112,8 +116,11 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
           </button>
           {action}
         </div>
-        {unlocks && !done.includes(tech) && !queue.includes(tech) && (
-          <p className="upgrade-description">Unlocks: {unlocks}</p>
+        {!researched && !queued && (
+          <p className="upgrade-description">
+            {unlocks ? `Unlocks: ${unlocks}` : definition.description}
+            {have && ` You have ${TECHNOLOGIES[have].name}.`}
+          </p>
         )}
       </div>
     );
@@ -146,12 +153,14 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
         </>
       )}
       {BRANCHES.map(([branch, title]) => {
-        const techs = TECH_IDS.filter((t) => TECHNOLOGIES[t].branch === branch);
-        if (techs.length === 0) return null;
+        const slots = LIBRARY_SLOTS.filter(
+          (slot) => TECHNOLOGIES[slot[0] as TechId].branch === branch,
+        );
+        if (slots.length === 0) return null;
         return (
           <section key={branch} className="research-branch" aria-label={title}>
             <p className="selection-meta">{title}</p>
-            {techs.map(row)}
+            {slots.map(row)}
           </section>
         );
       })}

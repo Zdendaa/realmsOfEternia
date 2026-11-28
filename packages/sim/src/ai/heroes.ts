@@ -21,7 +21,8 @@ const seconds = (s: number) => s * SIMULATION_TICK_RATE;
 
 const heroesOf = ({ knowledge }: ManagerInput) => knowledge.units.filter((u) => u.hero);
 
-const healthShare = (unit: UnitInstance) => unit.health / maxHealthOf(unit);
+const healthShare = ({ knowledge }: ManagerInput, unit: UnitInstance) =>
+  unit.health / maxHealthOf(knowledge.researchState, unit);
 
 /**
  * The heroes that are resting: one that falls below the difficulty's share of its health
@@ -32,7 +33,7 @@ function resting(input: ManagerInput): readonly EntityId[] {
   const was = new Set(memory.army.resting);
   return heroesOf(input)
     .filter((hero) => {
-      const share = healthShare(hero);
+      const share = healthShare(input, hero);
       if (was.has(hero.id)) return share < AI_RULES.heroReturnShare;
       return share < difficulty.heroRetreatShare;
     })
@@ -114,7 +115,10 @@ function worthCasting(
   }
   if (has('heal')) {
     const amount = effects.reduce((sum, e) => sum + (e.kind === 'heal' ? e.amount : 0), 0);
-    const missing = around.reduce((sum, u) => sum + Math.min(amount, maxHealthOf(u) - u.health), 0);
+    // (An ally's research isn't known: its health counts against the kind's own.)
+    const hurt = (u: UnitInstance) =>
+      Math.max(0, maxHealthOf(knowledge.researchState, u) - u.health);
+    const missing = around.reduce((sum, u) => sum + Math.min(amount, hurt(u)), 0);
     return missing >= amount ? {} : null;
   }
   if (has('boost')) {

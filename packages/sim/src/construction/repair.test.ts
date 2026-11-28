@@ -80,14 +80,20 @@ function game(type: BuildingId = 'barracks', damage = 600, stock = 50) {
 describe('repair cost', () => {
   it('is a share of the build cost, by the damage, rounded per resource', () => {
     const full = buildingHealthOf('barracks'); // costs 8 wood, 6 stone
-    expect(repairCost('barracks', full)).toEqual({ wood: 2, stone: 2 });
-    expect(repairCost('barracks', full / 2)).toEqual({ wood: 1, stone: 1 });
-    expect(repairCost('barracks', 20)).toEqual({});
+    expect(repairCost('barracks', full, buildingHealthOf('barracks'))).toEqual({
+      wood: 2,
+      stone: 2,
+    });
+    expect(repairCost('barracks', full / 2, buildingHealthOf('barracks'))).toEqual({
+      wood: 1,
+      stone: 1,
+    });
+    expect(repairCost('barracks', 20, buildingHealthOf('barracks'))).toEqual({});
   });
 
   it('is nothing for wall segments and the Town Hall', () => {
     for (const type of ['palisade', 'stoneWall', 'townHall'] as const) {
-      expect(repairCost(type, buildingHealthOf(type) - 1)).toEqual({});
+      expect(repairCost(type, buildingHealthOf(type) - 1, buildingHealthOf(type))).toEqual({});
     }
   });
 });
@@ -102,7 +108,7 @@ describe('repairing', () => {
     g.run(seconds(120), () => g.damage() === 0);
     expect(g.damage()).toBe(0);
     expect(g.state.buildingDamage).toEqual({});
-    const cost = repairCost('barracks', 1000);
+    const cost = repairCost('barracks', 1000, buildingHealthOf('barracks'));
     expect(g.state.stocks.alice).toMatchObject({
       wood: 50 - (cost.wood ?? 0),
       stone: 50 - (cost.stone ?? 0),

@@ -52,6 +52,14 @@ export {
   type ResearchIssue,
   type ResearchState,
 } from './research/research.js';
+export {
+  buildingStats,
+  economyStats,
+  unitStats,
+  type BuildingStats,
+  type EconomyStats,
+  type UnitStats,
+} from './research/stats.js';
 export { approachPoint, buildingMaxHealth } from './combat/buildings.js';
 export { combatTicks } from './combat/fighting.js';
 export { areAllies, areEnemies, MONSTER_PLAYER, type Teams } from './combat/hostility.js';

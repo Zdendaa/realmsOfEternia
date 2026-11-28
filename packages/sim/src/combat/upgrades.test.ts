@@ -5,7 +5,6 @@ import {
   RESOURCE_IDS,
   towerOf,
   upgradesOf,
-  TECH_IDS,
 } from '@roe/game-data';
 import type { BuildingId, ResourceAmounts, SettlementLayout, UnitKind } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
@@ -15,7 +14,7 @@ import { createSimContext, ensureVision } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { createUnit, isAlive } from '../state/units.js';
 import { report } from '../test/bench.js';
-import { FLAT_MAP, place, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, place, TOWN, UNLOCKS } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { isVisible } from '../vision/vision.js';
 import { createWorld } from '../world/createWorld.js';
@@ -34,7 +33,7 @@ function game(type: BuildingId = 'woodenTower', resources: ResourceAmounts = RIC
   const initial = createInitialState(world, {
     owner: 'alice',
     resources: RICH,
-    research: TECH_IDS,
+    research: UNLOCKS,
   });
   const ctx = createSimContext(world, initial, { dev: true });
   let state: GameState = initial;
@@ -183,8 +182,8 @@ describe('special shots', () => {
   it('crossbow bolts go through armor', () => {
     const swordsman = createUnit(1, 'swordsman', 'enemy', { x: 0, z: 0 });
     const attack = BUILDINGS.crossbowTower.tower.attack;
-    expect(towerDamage(attack, swordsman)).toBe(attack.damage);
-    expect(towerDamage(BUILDINGS.stoneTower.tower.attack, swordsman)).toBe(
+    expect(towerDamage(attack, swordsman, {})).toBe(attack.damage);
+    expect(towerDamage(BUILDINGS.stoneTower.tower.attack, swordsman, {})).toBe(
       BUILDINGS.stoneTower.tower.attack.damage - combatOf('swordsman').armor,
     );
   });

@@ -357,7 +357,7 @@ describe('the Archmage', () => {
     expect(health(g, hurt)).toBe(Math.min(combatOf('swordsman').health, 1 + amount));
     expect(health(g, scratched)).toBe(combatOf('swordsman').health);
     expect(health(g, g.hero)).toBe(20 + amount);
-    expect(maxHealthOf(g.me())).toBeGreaterThan(20 + amount);
+    expect(maxHealthOf({}, g.me())).toBeGreaterThan(20 + amount);
     expect(health(g, foe)).toBe(100);
   });
 });

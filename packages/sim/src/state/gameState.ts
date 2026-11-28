@@ -33,6 +33,7 @@ import type { Cast, Reveal } from '../heroes/abilities.js';
 import type { Grave } from '../heroes/graves.js';
 import { spawnHero } from '../heroes/heroes.js';
 import { createUnit, type UnitInstance } from './units.js';
+import { atFullHealth } from '../research/stats.js';
 import { hireWorkers } from '../units/workers.js';
 import { spawnPoint } from './spawn.js';
 import { spawnCamps } from '../combat/camps.js';
@@ -194,6 +195,8 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     };
   });
 
+  const stockHolders = holders.filter((p): p is PlayerId => typeof p === 'string');
+  const research = startingResearch(world, holders, stockHolders, options.research ?? []);
   let nextEntityId = buildings.length + 1;
   const units: UnitInstance[] = [];
   for (const slot of world.slots) {
@@ -202,23 +205,22 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     );
     if (!townHall) continue;
     for (let i = 0; i < world.startingSerfs; i++) {
-      units.push(createUnit(nextEntityId++, 'serf', townHall.ownerId, spawnPoint(townHall, i)));
+      const at = spawnPoint(townHall, i);
+      units.push(atFullHealth(research, createUnit(nextEntityId++, 'serf', townHall.ownerId, at)));
     }
   }
   const teams = setup ? teamsOf(setup) : {};
   const ai = setup ? aiPlayersOf(setup) : {};
   // Production buildings of an owned starting settlement come with their workers
   // (housing permitting, like any other).
-  nextEntityId = hireWorkers(teams, buildings, units, nextEntityId);
+  nextEntityId = hireWorkers(teams, buildings, units, nextEntityId, research);
   // Monster camps guard their spots from the start.
   const camps = spawnCamps(world.map.camps ?? [], nextEntityId);
   units.push(...camps.units);
   nextEntityId = camps.nextEntityId;
 
   const resources = options.resources ?? STARTING_RESOURCES;
-  const stockHolders = holders.filter((p): p is PlayerId => typeof p === 'string');
   const stocks = Object.fromEntries(stockHolders.map((player) => [player, { ...resources }]));
-  const research = startingResearch(world, holders, stockHolders, options.research ?? []);
   const fields = Object.fromEntries(
     buildings.filter((b) => productionOf(b.type)?.kind === 'farm').map((b) => [b.id, RIPE_FIELD]),
   );

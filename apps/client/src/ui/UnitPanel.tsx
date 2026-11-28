@@ -5,9 +5,12 @@ import {
   type AttackDefinition,
   type UnitKind,
 } from '@roe/game-data';
-import { isAlive, maxHealthOf, unitAttack, type UnitActivity } from '@roe/sim';
+import { isAlive, maxHealthOf, unitAttack, unitStats, type UnitActivity } from '@roe/sim';
+import type { PlayerId } from '@roe/shared';
 import { useEffect } from 'react';
 import { AbilityBar } from './AbilityBar';
+import { rounded } from './research/rounded';
+import { Upgraded } from './research/Upgraded';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { useGameStore } from '../state/gameStore';
 import { useSelectionStore } from '../state/selectionStore';
@@ -69,8 +72,8 @@ function usePruneSelection() {
 function useSelectionSummary(ids: readonly number[]) {
   return useGameStore((s) => {
     const wanted = new Set(ids);
-    /** Per kind: count, health, full health, and for a hero its level and damage. */
-    const kinds = new Map<UnitKind, [number, number, number, number, number]>();
+    /** Per kind: count, health, full health, a hero's level and damage, and the owner. */
+    const kinds = new Map<UnitKind, [number, number, number, number, number, string]>();
     const activity: Record<UnitActivity, number> = {
       idle: 0,
       walking: 0,
@@ -81,13 +84,13 @@ function useSelectionSummary(ids: readonly number[]) {
     };
     for (const u of s.state.units) {
       if (!wanted.has(u.id) || !isAlive(u)) continue;
-      const entry = kinds.get(u.type) ?? [0, 0, 0, 0, 0];
+      const entry = kinds.get(u.type) ?? [0, 0, 0, 0, 0, u.ownerId ?? ''];
       entry[0]++;
       entry[1] += u.health;
-      entry[2] += maxHealthOf(u);
+      entry[2] += maxHealthOf(s.state.research, u);
       if (u.hero) {
         entry[3] = u.hero.level;
-        entry[4] = unitAttack(u)?.damage ?? 0;
+        entry[4] = unitAttack(s.state.research, u)?.damage ?? 0;
       }
       kinds.set(u.type, entry);
       activity[u.activity]++;
@@ -106,18 +109,26 @@ function UnitStats({
   max,
   level,
   damage,
+  owner,
 }: {
   kind: UnitKind;
   health: number;
   max: number;
   /** 0 for units that aren't heroes. */
   level: number;
-  /** A hero's damage at its level. */
+  /** A hero's damage at its level (research included). */
   damage: number;
+  /** Whose it is: its research improves the numbers. */
+  owner: PlayerId | null;
 }) {
   const definition = UNITS[kind];
-  const combat = combatOf(kind);
+  const base = combatOf(kind);
+  // The same object until research finishes (the lookup is cached).
+  const stats = useGameStore((s) => unitStats(s.state.research, owner, kind));
+  const { combat } = stats;
   const attack = combat.attack;
+  /** A hero's damage without research: its level's growth stays in the base number. */
+  const unimproved = damage - ((attack?.damage ?? 0) - (base.attack?.damage ?? 0));
   const lines = attack ? counters(attack) : null;
   return (
     <>
@@ -144,16 +155,30 @@ function UnitStats({
           <>
             <dt>Attack</dt>
             <dd>
-              {level > 0 ? damage : attack.damage} every {attack.cooldown} s
+              <Upgraded
+                base={level > 0 ? unimproved : (base.attack?.damage ?? 0)}
+                value={level > 0 ? damage : attack.damage}
+              />{' '}
+              every {rounded(attack.cooldown)} s
             </dd>
             <dt>Range</dt>
-            <dd>{attack.kind === 'melee' ? 'melee' : attack.range}</dd>
+            <dd>
+              {attack.kind === 'melee' ? (
+                'melee'
+              ) : (
+                <Upgraded base={base.attack?.range ?? 0} value={attack.range} />
+              )}
+            </dd>
           </>
         )}
         <dt>Armor</dt>
-        <dd>{combat.armor}</dd>
+        <dd>
+          <Upgraded base={base.armor} value={combat.armor} />
+        </dd>
         <dt>Speed</dt>
-        <dd>{definition.speed}</dd>
+        <dd>
+          <Upgraded base={definition.speed} value={stats.speed} />
+        </dd>
       </dl>
       {attack &&
         limits(attack).map((line) => (
@@ -205,8 +230,9 @@ export function UnitPanel({ ids }: { ids: readonly number[] }) {
   const [groupText = '', actText = ''] = summary.split(';');
   const groups = groupText
     ? groupText.split('|').map((g) => {
-        const [kind, n, hp, max, level, damage] = g.split(':');
+        const [kind, n, hp, max, level, damage, owner] = g.split(':');
         return {
+          owner: owner || null,
           kind: kind as UnitKind,
           n: Number(n),
           hp: Number(hp),
@@ -234,6 +260,7 @@ export function UnitPanel({ ids }: { ids: readonly number[] }) {
           max={single.max}
           level={single.level}
           damage={single.damage}
+          owner={single.owner}
         />
       ) : (
         <ul className="unit-groups">

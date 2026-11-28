@@ -4,6 +4,8 @@ import type { EconomyDraft } from '../economy/draft.js';
 import { housingCapacity, populationUsed } from '../economy/population.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { createUnit, IDLE, isAlive, type UnitInstance, type WorkPhase } from '../state/units.js';
+import { atFullHealth } from '../research/stats.js';
+import type { ResearchState } from '../research/research.js';
 import { areEnemies, type Teams } from '../combat/hostility.js';
 import { workerDoor } from './production/common.js';
 import { updateFarmer } from './production/farm.js';
@@ -40,6 +42,7 @@ export function hireWorkers(
   buildings: readonly BuildingInstance[],
   units: UnitInstance[],
   nextEntityId: EntityId,
+  research: ResearchState,
 ): EntityId {
   let employing = 0;
   for (const building of buildings) if (employsWorker(building)) employing++;
@@ -63,7 +66,7 @@ export function hireWorkers(
       freeHousing.set(owner, 0);
       continue;
     }
-    units.push(createWorker(building, next++));
+    units.push(atFullHealth(research, createWorker(building, next++)));
     freeHousing.set(owner, free - 1);
   }
   return next;

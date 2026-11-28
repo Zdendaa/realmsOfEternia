@@ -67,7 +67,7 @@ function pickCast(
         if (near(hero, 5, foes).length >= 3) return cast(ability);
         break;
       case 'massHeal':
-        if (allies.reduce((sum, u) => sum + maxHealthOf(u) - u.health, 0) >= 150) {
+        if (allies.reduce((sum, u) => sum + maxHealthOf(state.research, u) - u.health, 0) >= 150) {
           return cast(ability);
         }
         break;

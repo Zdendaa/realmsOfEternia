@@ -21,8 +21,8 @@ The roadmap entry for Phase 9 also asks for "three upgrade levels with visual ar
 | #   | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | 9.1 | **Research in the sim:** `TECHNOLOGIES` data in game-data, `GameState.research` per player, `startResearch` / `cancelResearch` commands (parsed, validated, issuer attached), progress per tick, the Library building (data and a placeholder look), `startingResearch` in map/mission data. Unit tests (rules, cancel, Library lost, determinism)                                                                                                                                    | ✅ Done   |
-| 9.2 | **Locks and the Library UI:** `requires` enforced for placement, training and tower upgrades. The existing content is locked behind the first technologies. The Library model (church) is packed and in use. Library panel (list grouped by branch: done / available / locked with reason / progress bar with Cancel). Locked entries in the build menu, training buttons and tower panel are greyed out with "Requires Engineering". A "Research complete" toast. **Browser review** | In review |
-| 9.3 | **Stat upgrades:** a modifier system (decision 6), hooked into health, damage, armor, range, cooldown, speed, building/tower health and tower attack, plus a few economy timings. About 12 tiered technologies. Panels show base and bonus ("Damage 12 +2"). Tests for every hook; tick time measured before and after                                                                                                                                                                | Planned   |
+| 9.2 | **Locks and the Library UI:** `requires` enforced for placement, training and tower upgrades. The existing content is locked behind the first technologies. The Library model (church) is packed and in use. Library panel (list grouped by branch: done / available / locked with reason / progress bar with Cancel). Locked entries in the build menu, training buttons and tower panel are greyed out with "Requires Engineering". A "Research complete" toast. **Browser review** | ✅ Done   |
+| 9.3 | **Stat upgrades:** a modifier system (decision 6), hooked into health, damage, armor, range, cooldown, speed, building/tower health and tower attack, plus a few economy timings. About 12 tiered technologies. Panels show base and bonus ("Damage 12 +2"). Tests for every hook; tick time measured before and after                                                                                                                                                                | In review |
 | 9.4 | **AI research:** a research manager driven by a per-personality research order; the build order, training and tower upgrades respect locks and research what they need. A `research` switch in the AI.7 overrides. The AI inspector shows research. Headless tests: each personality reaches its key technologies by set times                                                                                                                                                        | Planned   |
 | 9.5 | **Balance and performance:** re-run the AI.6 tournaments (also the open Aggressive result), tune costs and times. Check that the prototype map's 8-minute wave can still be beaten, and measure tick time with 3 AIs. **Browser review**                                                                                                                                                                                                                                              | Planned   |
 
@@ -167,6 +167,28 @@ As planned. Research lives in `GameState.research` (per player: `done`, `queue`,
 - Client: `ui/research/` (`LibraryPanel`, `LockNote`, `ResearchToast`, `useResearched`). Locked entries are greyed out with what they need; the placement ghost says "Requires Masonry".
 - **A bug found on the way:** a unit's `movement.bestDistance` was `Infinity`, which JSON turns into `null`, so a state loaded from JSON (a save, or later the network) moved some units differently. It is now `null` until the first step of a route. The AI restart test found it once the war in it changed.
 - Tests: 5 more for the locks, 1 for the AI without research.
+
+### 9.3: stat upgrades
+
+As planned in decision 6, with these details:
+
+- **15 technologies** (the 8 upgrades of the table, tier by tier), each with a `series` for the Library to show as one row. Tier II of the military series needs Engineering, tier II of the defense series needs Masonry; tier III needs only tier II (which already needed Engineering). Chain Mail includes the Commander (infantry).
+- The stat names are `chopTime` and `growTime` for the economy. `health`, `cooldown`, `speed` and `towerRange` are hooked and tested with effects added by the test, though no technology uses them yet.
+- **Timings fixed at the start:** the training queue records `startedAt` and a field `sownAt`, so finishing Drill or Crop Rotation midway doesn't make progress jump backwards.
+- Building health upgrades also make repairs cheaper per point (a repair is priced by the share of full health). Breaching still compares walls by their plain health.
+- **A rounding bug found by a test:** 3 s of chopping × 0.8 came to 24.000000000000004 ticks, so a serf needed 25. Work time now rounds to whole ticks, as training and growing do.
+- Tests that use research only to unlock content now use `UNLOCKS` (test fixtures), so upgrades don't change their balance. 21 new tests cover the data, the lookups and every hook.
+
+**Tick time** (`research/statsPerf.test.ts`, Apple M1 Pro, three runs each, before and after the change):
+
+| Workload                               | Before (mean) | After (mean) |
+| -------------------------------------- | ------------- | ------------ |
+| 150 v 150 with towers, no research     | 0.35–0.36 ms  | 0.33–0.34 ms |
+| 150 v 150 with towers, everything done | (no effects)  | 0.33–0.34 ms |
+| 12 minutes with three computer players | 1.28–1.31 ms  | 1.22–1.23 ms |
+| 120 v 120 with six heroes (heroPerf)   | 0.24–0.26 ms  | 0.23–0.24 ms |
+
+p99 stayed about 1.6–1.7 ms in the big battle. The differences are within run-to-run noise. Without research the battle and the three-player match end in **exactly the same state** as before the change (same fingerprint).
 
 ## Out of scope
 
