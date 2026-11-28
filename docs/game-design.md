@@ -163,7 +163,7 @@ Planned for Phase 9 (Building upgrades and technologies), after military and for
 
 - AI opponents and neutral monsters.
 - Territory expansion.
-- 2–4 player multiplayer: free-for-all, 2v2, possibly co-op missions.
+- 2–4 player multiplayer: free-for-all, 2v2, possibly co-op missions (with the campaign, Phase 12).
 - Custom maps, matchmaking, rankings and statistics.
 
 **Victory conditions:** destroy enemy capitals, control key map locations, or complete special objectives.
@@ -202,8 +202,13 @@ Work proceeds one milestone at a time.
 | –     | Cavalry (6b.7)                     | Deferred     |
 | 8     | AI opponents                       | In progress  |
 | 9     | Building upgrades and technologies | Planned      |
+| 9b    | AI ready for more factions         | Planned      |
+| 9c    | Second faction (Orcs) and dragons  | Planned      |
 | 10    | Multiplayer                        | Planned      |
 | 11    | Polish and release                 | Planned      |
+| 12    | Campaign and missions              | Deferred     |
+
+The campaign and its missions come at the very end (decided 2026-11-28). Phase 8 built only the small mission system the existing skeleton wave and win condition run on, and per-seat AI overrides.
 
 ### Phase 1 – Project foundation ✅
 
@@ -239,11 +244,19 @@ Wall placement and drawing, gates, towers, castle construction, tower targeting 
 
 ### Phase 8 – AI
 
-Computer opponents that build an economy and a base, train soldiers, use heroes and attack in waves, with difficulty levels and personalities; 2–4 player matches with teams, and hooks for missions. Moved ahead of upgrades and technologies on 2026-11-28 (see [phase-ai-plan.md](phase-ai-plan.md)).
+Computer opponents that build an economy and a base, train soldiers, use heroes and attack in waves, with difficulty levels and personalities; 2–4 player matches with teams, and a minimal mission system (timed triggers, objectives, per-seat AI overrides). Moved ahead of upgrades and technologies on 2026-11-28 (see [phase-ai-plan.md](phase-ai-plan.md)).
 
 ### Phase 9 – Building upgrades and technologies
 
 Three upgrade levels with visual architectural changes, the research system, unlockable units and buildings.
+
+### Phase 9b – AI ready for more factions
+
+Audit the computer players (and whatever else needs it) for hardcoding of the human faction: building and unit ids in the managers, build orders, army shares, strength values. What differs by faction becomes data, before a second faction exists.
+
+### Phase 9c – Second faction and dragons
+
+Orcs, with their own buildings, units, heroes and look, played by humans and computer players; dragons as top-tier units.
 
 ### Phase 10 – Multiplayer
 
@@ -252,6 +265,10 @@ Server-authoritative simulation for 2–4 players, matchmaking, synchronization,
 ### Phase 11 – Polish and release
 
 Sound, music, animations, main menu, settings, performance optimization, save/load, tutorial, custom maps, Steam integration.
+
+### Phase 12 – Campaign and missions
+
+Deferred to the very end. Story missions on the mission system of Phase 8, grown as they need: more trigger conditions and actions (areas, destroyed buildings, flags, messages, changing alliances and AI overrides during a match), more objective kinds, a start state per seat, mission screens, and possibly an editor and co-op.
 
 ### Possible later features
 

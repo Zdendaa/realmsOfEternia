@@ -1,3 +1,5 @@
+import type { MissionDefinition } from './mission.js';
+
 export type DecorationKind = 'tree' | 'rock';
 
 export interface DecorationRule {
@@ -108,17 +110,6 @@ export interface CampDefinition {
   units: readonly { unit: string; count: number }[];
 }
 
-/**
- * A scripted attack: at `at` seconds into the match, these monsters appear around
- * (x, z) and attack-move to the nearest player's Town Hall.
- */
-export interface WaveDefinition {
-  at: number;
-  x: number;
-  z: number;
-  units: readonly { unit: string; count: number }[];
-}
-
 export interface WaterSettings {
   lakes: readonly LakeDefinition[];
 }
@@ -170,14 +161,8 @@ export interface MapDefinition {
   levelDeposits?: boolean;
   /** Monster camps (skeletons). */
   camps?: readonly CampDefinition[];
-  /** Scripted monster attacks, in time order. */
-  waves?: readonly WaveDefinition[];
-  /**
-   * How a player wins (besides keeping their Town Hall, which every map requires):
-   * `clearMonsters` = every wave has been sent and no monster (camps, waves) is left.
-   * Absent: no victory, only defeat.
-   */
-  objective?: 'clearMonsters';
+  /** Scripted events and the map's objectives. */
+  mission?: MissionDefinition;
   decorations: readonly DecorationRule[];
   groves?: readonly GroveDefinition[];
 }

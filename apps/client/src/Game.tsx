@@ -10,7 +10,7 @@ import { ResourceBar } from './ui/ResourceBar';
 import { SelectionBox } from './ui/SelectionBox';
 import { SelectionPanel } from './ui/SelectionPanel';
 import { OutcomeOverlay } from './ui/OutcomeOverlay';
-import { WaveAlert } from './ui/WaveAlert';
+import { MissionAlert } from './ui/MissionAlert';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
@@ -25,7 +25,7 @@ export default function Game() {
       <SelectionPanel />
       <SelectionBox />
       <AimHint />
-      <WaveAlert />
+      <MissionAlert />
       <OutcomeOverlay />
       {import.meta.env.DEV && <DevSpawnPanel />}
       {import.meta.env.DEV && <AiInspector />}

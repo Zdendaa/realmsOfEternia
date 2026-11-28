@@ -1,5 +1,5 @@
 import type { BuildingId, SettlementLayout } from '@roe/game-data';
-import type { MapDefinition } from '@roe/shared';
+import type { MapDefinition, TriggerAction, TriggerDefinition } from '@roe/shared';
 import type { PlaceBuildingCommand } from '../commands/types.js';
 
 /**
@@ -19,6 +19,18 @@ export const FLAT_MAP: MapDefinition = {
   water: { lakes: [{ x: 35, z: 35, radius: 8, depth: 2, irregularity: 0 }] },
   decorations: [],
 };
+
+/** A trigger that sends one wave `at` seconds into the match. */
+export const waveTrigger = (
+  id: string,
+  at: number,
+  from: { x: number; z: number },
+  units: TriggerAction['units'],
+): TriggerDefinition => ({
+  id,
+  when: { type: 'time', at },
+  actions: [{ type: 'wave', x: from.x, z: from.z, units }],
+});
 
 /** The same map with forests. */
 export const FOREST_MAP: MapDefinition = {

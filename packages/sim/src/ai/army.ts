@@ -13,6 +13,7 @@ import type { UnitInstance } from '../state/units.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { marchLegs } from './route.js';
+import { isOff } from './style.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
 import { distanceSq, isSoldier, totalStrength, within } from './strength.js';
 import { chooseCamp, chooseTarget, coverOf, rallyPoint, unscouted } from './targets.js';
@@ -337,14 +338,14 @@ function newMission(
     focus: null,
     storm: null,
   });
-  const camp = chooseCamp(input);
+  const camp = isOff(memory, 'camps') ? null : chooseCamp(input);
   const campDue = camp && strength >= camp.need ? mission('camp', camp.at, camp.deposit) : null;
   // One that doesn't clear every camp first still wants the first: it pays for the rest.
   const mining = knowledge.buildings.some((out) => depositOf(out.type) !== undefined);
   const first = personality.campsFirst || !mining;
   if (campDue && first) return campDue;
   const raid = (): AiMission | null => {
-    if (knowledge.tick < firstAttackTick(input)) return null;
+    if (isOff(memory, 'attacks') || knowledge.tick < firstAttackTick(input)) return null;
     const { raidEndedAt } = memory.army;
     const late = isEndgame(knowledge.tick);
     const pause = late ? 0 : seconds(personality.attackPauseSeconds);
@@ -400,7 +401,7 @@ function scouting(
     };
   }
   const idle = { proposals: [], army: { scout, scoutedAt } };
-  if (memory.sightings.length > 0) return idle;
+  if (isOff(memory, 'scouting') || memory.sightings.length > 0) return idle;
   if (tick < firstAttackTick(input) - seconds(SCOUT_AHEAD)) return idle;
   if (scoutedAt !== null && tick < scoutedAt + seconds(AI_RULES.scoutPauseSeconds)) return idle;
   const spare = home.filter((u) => !u.hero && !attackOf(u.type)?.siege);

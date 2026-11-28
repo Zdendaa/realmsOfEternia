@@ -4,6 +4,7 @@ export * from './noise.js';
 export * from './path.js';
 export * from './random.js';
 export * from './types.js';
+export * from './map/mission.js';
 export * from './map/types.js';
 export * from './map/terrain.js';
 export * from './map/water.js';

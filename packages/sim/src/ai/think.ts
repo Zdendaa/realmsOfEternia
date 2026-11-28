@@ -1,4 +1,3 @@
-import { AI_DIFFICULTIES, AI_PERSONALITIES, type AiDifficultyDefinition } from '@roe/game-data';
 import type { PlayerId } from '@roe/shared';
 import type { CommandResult } from '../commands/applyCommand.js';
 import type { IssuedCommand } from '../commands/types.js';
@@ -15,7 +14,7 @@ import { aiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
 import { observe } from './memory.js';
 import { aiRng, isThinkTick } from './schedule.js';
-import { isEndgame } from './timing.js';
+import { isOff, playStyle } from './style.js';
 import { AI_LOG_LENGTH, type AiDecision, type AiPlayers, type AiState } from './state.js';
 
 /** A command a computer player gives this tick, with why it gives it. */
@@ -49,21 +48,11 @@ const unchangedOr = (before: AiState, after: AiState) =>
 /** One computer player's decision: what it learns, plans and orders. */
 function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState) {
   const knowledge = aiKnowledge(ctx, state, player);
-  const own = AI_DIFFICULTIES[ai.difficulty];
-  // In the endgame even the slowest builds at Normal's pace, or its economy starves.
-  const { normal } = AI_DIFFICULTIES;
-  const difficulty: AiDifficultyDefinition = isEndgame(state.tick)
-    ? {
-        ...own,
-        maxSites: Math.max(own.maxSites, normal.maxSites),
-        buildersPerSite: Math.max(own.buildersPerSite, normal.buildersPerSite),
-        buildPauseSeconds: Math.min(own.buildPauseSeconds, normal.buildPauseSeconds),
-      }
-    : own;
+  const { difficulty, personality } = playStyle(ai, state.tick);
   const input: ManagerInput = {
     knowledge,
     memory: observe(ai, knowledge),
-    personality: AI_PERSONALITIES[ai.personality],
+    personality,
     difficulty,
     rng: aiRng(ai, state.tick),
     findSpot: (building, options, from) =>
@@ -74,19 +63,24 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
   // Managers in order of importance, spending from one budget; the base one's plan also
   // guides the gathering and the training. The heroes go first: whom they rest or send
   // to a grave is no longer the army's.
-  const heroes = manageHeroes(input);
+  // A behavior its seat switched off leaves the manager out.
+  const heroes = isOff(ai, 'heroes') ? { care: [], casts: [], army: {} } : manageHeroes(input);
   const cared: AiState = { ...input.memory, army: { ...input.memory.army, ...heroes.army } };
   const army = manageArmy({ ...input, memory: cared });
-  const base = manageBase({ ...input, memory: cared });
-  const walls = manageWalls({ ...input, memory: cared });
+  const base = isOff(ai, 'building')
+    ? { proposals: [], memory: {} }
+    : manageBase({ ...input, memory: cared });
+  const walls = isOff(ai, 'walls')
+    ? { proposals: [], checkedAt: cared.wallCheckedAt }
+    : manageWalls({ ...input, memory: cared });
   const memory: AiState = {
     ...cared,
     ...army.memory,
     ...base.memory,
     wallCheckedAt: walls.checkedAt,
   };
-  const economy = manageEconomy({ ...input, memory });
-  const military = manageMilitary({ ...input, memory });
+  const economy = isOff(ai, 'economy') ? [] : manageEconomy({ ...input, memory });
+  const military = isOff(ai, 'training') ? [] : manageMilitary({ ...input, memory });
   const proposals = [
     ...heroes.care,
     ...army.proposals,

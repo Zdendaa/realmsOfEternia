@@ -14,7 +14,9 @@ const clock = (seconds: number) =>
 export function OutcomeOverlay() {
   const outcome = useGameStore((s) => s.state.outcome[LOCAL_PLAYER]);
   const [dismissed, setDismissed] = useState(false);
-  const cleared = useGameStore((s) => s.world.map.objective === 'clearMonsters');
+  const cleared = useGameStore(
+    (s) => s.world.map.mission?.objectives?.some((o) => o.type === 'clearMonsters') ?? false,
+  );
   // Read once the game is decided; these don't change the panel afterwards.
   const stats = useGameStore((s) => (outcome ? s.state.stats[LOCAL_PLAYER] : undefined));
   if (!outcome) return null;

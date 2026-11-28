@@ -20,7 +20,7 @@ import { createSimContext } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
 import { report } from '../test/bench.js';
-import { FLAT_MAP, place, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, place, TOWN, waveTrigger } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 import { MONSTER_PLAYER } from './hostility.js';
@@ -184,11 +184,21 @@ describe('tower balance', () => {
  * map's own wave is.
  */
 describe('the wave against walls and towers', () => {
-  const MAP = {
+  /** Where and when the map's own wave comes. */
+  const [north] = PROTOTYPE_MAP.mission.triggers;
+  const MAP: MapDefinition = {
     ...PROTOTYPE_MAP,
-    waves: [
-      { ...PROTOTYPE_MAP.waves[0], units: MATCHUPS.wave.map(([unit, count]) => ({ unit, count })) },
-    ],
+    mission: {
+      ...PROTOTYPE_MAP.mission,
+      triggers: [
+        waveTrigger(
+          north.id,
+          north.when.at,
+          north.actions[0],
+          MATCHUPS.wave.map(([unit, count]) => ({ unit, count })),
+        ),
+      ],
+    },
   };
   const HALL_ONLY: SettlementLayout = {
     ...PROTOTYPE_SETTLEMENT,

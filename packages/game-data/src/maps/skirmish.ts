@@ -88,7 +88,7 @@ const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
 /**
  * The map for 2–4 players: a start in each corner with its own iron and gold along the
  * edges (each guarded by a small camp), and a rich, heavily guarded middle to fight over.
- * No scripted waves and no objective: the last side with a Town Hall wins.
+ * No mission: the last side with a Town Hall wins.
  */
 export const SKIRMISH_MAP = {
   id: 'skirmish',

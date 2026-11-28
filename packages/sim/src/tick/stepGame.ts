@@ -5,7 +5,7 @@ import { applyCommand, type CommandResult } from '../commands/applyCommand.js';
 import type { IssuedCommand } from '../commands/types.js';
 import { applyBuildingHits } from '../combat/buildings.js';
 import { payBounties } from '../combat/bounty.js';
-import { sendDueWaves } from '../combat/waves.js';
+import { runTriggers, triggersOf } from '../mission/mission.js';
 import { applyHits, Hits, removeCorpses } from '../combat/damage.js';
 import { updateFighters } from '../combat/fighting.js';
 import { landProjectiles, type Projectile } from '../combat/projectiles.js';
@@ -48,7 +48,7 @@ export interface StepResult {
  * workers: harvesting, farming; fighters: targets, chases, strikes) → the tick's damage
  * and deaths (units; then buildings, which fall into ruins with their workers) → route invalidation → path planning → walking → separation → construction
  * and repair work → workers for production buildings that have none (housing permitting) → trained
- * units leaving their building → scripted waves that are due → removal
+ * units leaving their building → mission triggers that are due → removal
  * of corpses that have lain long enough. `ctx` is synced along the
  * way and left matching the returned state. The given state is never mutated.
  */
@@ -170,16 +170,13 @@ export function stepGame(
   const hired = hireWorkers(current.teams, buildings, units, current.nextEntityId);
   // Trained units leave their building (housing permitting, after this tick's workers).
   const trained = progressTraining(buildings, current.training, units, current.tick, hired);
-  // Scripted monster waves that are due march in.
-  const waves = sendDueWaves(
-    ctx.world.map.waves ?? [],
-    current.wavesSent,
-    current.tick,
+  // Mission triggers that are due fire (monster waves march in).
+  const fired = runTriggers(triggersOf(ctx.world.map), current.mission, current.tick, {
     buildings,
     units,
-    trained.nextEntityId,
-  );
-  const nextEntityId = waves.nextEntityId;
+    nextEntityId: trained.nextEntityId,
+  });
+  const { nextEntityId } = fired;
   const remaining = removeCorpses(units, current.tick);
   // Fallen heroes leave graves; revivals move on.
   const graves = updateGraves(ctx, remaining, current.graves, deaths);
@@ -210,8 +207,7 @@ export function stepGame(
     fields: standing.fields,
     buildingDamage: repaired.buildingDamage,
     ruins: standing.ruins,
-    wavesSent: waves.wavesSent,
-    lastWaveAt: waves.sentNow ? current.tick : current.lastWaveAt,
+    mission: fired.mission,
     stats,
     graves,
     casts: magic.casts,

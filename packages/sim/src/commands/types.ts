@@ -148,7 +148,7 @@ export interface DebugSpawnCommand {
   owner?: PlayerId | null;
 }
 
-/** Development only: the next scripted wave of the map comes now (then the following one). */
+/** Development only: the mission's next wave comes now (then the following one). */
 export interface DebugWaveCommand {
   type: 'debugWave';
 }

@@ -22,6 +22,7 @@ import type { Projectile } from '../combat/projectiles.js';
 import type { TowerCooldowns } from '../combat/towers.js';
 import type { TowerUpgrades } from '../combat/upgrades.js';
 import type { TrainingQueue } from '../training/training.js';
+import { FRESH_MISSION, type MissionState } from '../mission/mission.js';
 import type { Outcome, PlayerStats } from '../rules/outcome.js';
 import type { SimWorld } from '../world/createWorld.js';
 import { RIPE_FIELD, type FieldState } from './fields.js';
@@ -125,10 +126,8 @@ export interface GameState {
   readonly buildingDamage: Readonly<Record<EntityId, number>>;
   /** Destroyed buildings, oldest first. Changes when a building falls. */
   readonly ruins: readonly Ruin[];
-  /** How many of the map's scripted waves have been sent (they go in time order). */
-  readonly wavesSent: number;
-  /** Tick the latest wave set out on, or null before the first. */
-  readonly lastWaveAt: number | null;
+  /** Which of the mission's triggers have fired, and when. */
+  readonly mission: MissionState;
   /** How the game ended, by player; absent while it goes on. Never changes once set. */
   readonly outcome: Readonly<Record<PlayerId, Outcome>>;
   /** Per-player numbers for the end screen (soldiers trained, enemies killed, buildings lost). */
@@ -225,8 +224,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     training: {},
     buildingDamage: {},
     ruins: [],
-    wavesSent: 0,
-    lastWaveAt: null,
+    mission: FRESH_MISSION,
     outcome: {},
     stats: {},
     graves: [],

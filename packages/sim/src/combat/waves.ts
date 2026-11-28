@@ -1,12 +1,14 @@
 import { isUnitKind } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type EntityId, type Vec2, type WaveDefinition } from '@roe/shared';
+import type { EntityId, TriggerAction, Vec2 } from '@roe/shared';
 import type { BuildingInstance } from '../state/gameState.js';
 import { createUnit, type UnitInstance } from '../state/units.js';
 import { formationOffsets, moveTo } from '../units/orders.js';
 import { MONSTER_PLAYER } from './hostility.js';
 
+type Wave = Extract<TriggerAction, { type: 'wave' }>;
+
 /** Where a wave marches: the player Town Hall nearest to its spawn, else the map center. */
-function waveTarget(wave: WaveDefinition, buildings: readonly BuildingInstance[]): Vec2 {
+function waveTarget(wave: Wave, buildings: readonly BuildingInstance[]): Vec2 {
   let best: BuildingInstance | null = null;
   let bestSq = Infinity;
   for (const b of buildings) {
@@ -28,7 +30,7 @@ function waveTarget(wave: WaveDefinition, buildings: readonly BuildingInstance[]
  * `units`; returns the next free entity id.
  */
 export function sendWave(
-  wave: WaveDefinition,
+  wave: Wave,
   buildings: readonly BuildingInstance[],
   units: UnitInstance[],
   nextEntityId: EntityId,
@@ -55,29 +57,4 @@ export function sendWave(
     );
   });
   return next;
-}
-
-/** First tick of a wave. */
-export const waveTick = (wave: WaveDefinition) => Math.round(wave.at * SIMULATION_TICK_RATE);
-
-/**
- * Sends every wave that is due on `tick` (waves are in time order; `wavesSent` counts
- * the ones already sent). Returns the new count, the next free entity id and whether a
- * wave set out now.
- */
-export function sendDueWaves(
-  waves: readonly WaveDefinition[],
-  wavesSent: number,
-  tick: number,
-  buildings: readonly BuildingInstance[],
-  units: UnitInstance[],
-  nextEntityId: EntityId,
-): { wavesSent: number; nextEntityId: EntityId; sentNow: boolean } {
-  let sent = wavesSent;
-  let next = nextEntityId;
-  for (let wave = waves[sent]; wave && waveTick(wave) <= tick; wave = waves[sent]) {
-    next = sendWave(wave, buildings, units, next);
-    sent++;
-  }
-  return { wavesSent: sent, nextEntityId: next, sentNow: sent > wavesSent };
 }

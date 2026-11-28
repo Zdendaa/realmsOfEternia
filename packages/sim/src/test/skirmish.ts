@@ -104,8 +104,9 @@ export function skirmish(
   /** The heroes' experience at the start. */
   experience = 0,
 ): SkirmishResult {
-  const waves = 'wave' in fight ? map.waves : [];
-  const world = createWorld({ ...map, waves: waves ?? [] }, PROTOTYPE_SETTLEMENT);
+  // A fight at a camp has no wave marching into it.
+  const mission = 'wave' in fight ? map.mission : { ...map.mission, triggers: [] };
+  const world = createWorld({ ...map, mission }, PROTOTYPE_SETTLEMENT);
   let state = createInitialState(world, { owner: 'alice' });
   const ctx = createSimContext(world, state, { dev: true });
   const step = (...commands: Command[]) => {

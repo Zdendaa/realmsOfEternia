@@ -4,7 +4,7 @@ import type { Command } from '../commands/types.js';
 import { createSimContext } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
-import { FLAT_MAP, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, TOWN, waveTrigger } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 import { MONSTER_PLAYER } from './hostility.js';
@@ -13,17 +13,14 @@ import { MONSTER_PLAYER } from './hostility.js';
 const WAVE_MAP: MapDefinition = {
   ...FLAT_MAP,
   id: 'test-wave',
-  waves: [
-    {
-      at: 30,
-      x: 0,
-      z: -35,
-      units: [
+  mission: {
+    triggers: [
+      waveTrigger('north', 30, { x: 0, z: -35 }, [
         { unit: 'skeletonWarrior', count: 1 },
         { unit: 'skeletonMinion', count: 3 },
-      ],
-    },
-  ],
+      ]),
+    ],
+  },
 };
 const world = createWorld(WAVE_MAP, TOWN);
 const seconds = (s: number) => Math.round(s * SIMULATION_TICK_RATE);
@@ -71,14 +68,15 @@ describe('scripted waves', () => {
       'skeletonMinion',
       'skeletonWarrior',
     ]);
-    expect(g.state.wavesSent).toBe(1);
+    expect(g.state.mission.fired).toEqual({ north: seconds(30) });
     for (const u of wave) {
       expect(u.task.kind).toBe('attackMove');
       expect(Math.hypot(u.x, u.z + 35)).toBeLessThan(4);
     }
     // It never comes again on its own.
     g.run(seconds(5));
-    expect(g.state.wavesSent).toBe(1);
+    expect(g.state.mission.fired).toEqual({ north: seconds(30) });
+    expect(g.monsters()).toHaveLength(4);
   });
 
   it('break into an undefended village: they hack at the Town Hall', () => {
@@ -93,7 +91,7 @@ describe('scripted waves', () => {
     const g = game();
     g.step('alice', { type: 'debugSpawn', unit: 'swordsman', count: 5, x: 0, z: -10 });
     g.run(seconds(90));
-    expect(g.state.wavesSent).toBe(1);
+    expect(g.state.mission.fired.north).toBeDefined();
     expect(g.monsters()).toHaveLength(0);
     expect(g.state.buildingDamage[1]).toBeUndefined();
   });
@@ -106,10 +104,10 @@ describe('scripted waves', () => {
     const g = game();
     expect(g.step('alice', { type: 'debugWave' })[0]?.ok).toBe(true);
     expect(g.monsters()).toHaveLength(4);
-    expect(g.state.wavesSent).toBe(1);
+    expect(g.state.mission.fired).toEqual({ north: 0 });
     // The called wave doesn't come again at its time.
     g.run(seconds(31));
-    expect(g.state.wavesSent).toBe(1);
+    expect(g.state.mission.fired).toEqual({ north: 0 });
   });
 
   it('are deterministic', () => {

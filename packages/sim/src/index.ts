@@ -77,7 +77,7 @@ export {
   type SeatController,
   type SeatSetup,
 } from './match/setup.js';
-export { waveTick } from './combat/waves.js';
+export { missionIssue, triggersOf, triggerTick, type MissionState } from './mission/mission.js';
 export type { Projectile } from './combat/projectiles.js';
 export { workSlots } from './construction/workSlots.js';
 export { repairCost } from './construction/repair.js';

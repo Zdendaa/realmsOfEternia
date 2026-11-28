@@ -618,8 +618,8 @@ body,
   cursor: pointer;
 }
 
-/* Scripted wave warning, under the resource bar. */
-.wave-alert {
+/* Mission announcements (the wave warning), under the resource bar. */
+.mission-alert {
   top: 64px;
   left: 50%;
   transform: translateX(-50%);
@@ -627,7 +627,7 @@ body,
   letter-spacing: 0.02em;
 }
 
-.wave-alert.is-attack {
+.mission-alert.is-fired {
   border-color: #e0483a;
   color: #ffd2c8;
   font-weight: 600;
@@ -757,7 +757,7 @@ body,
   font-size: 12px;
 }
 
-/* While aiming: under the resource bar, below the wave alert's place. */
+/* While aiming: under the resource bar, below the mission alert's place. */
 .aim-hint {
   top: 100px;
   left: 50%;

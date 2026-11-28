@@ -1,4 +1,4 @@
-import type { AiDifficultyId, AiPersonalityId, BuildingId } from '@roe/game-data';
+import type { AiDifficultyId, AiOverrides, AiPersonalityId, BuildingId } from '@roe/game-data';
 import type { EntityId, PlayerId, Vec2 } from '@roe/shared';
 import type { CommandIssue } from '../commands/applyCommand.js';
 
@@ -105,6 +105,8 @@ export interface AiSearch {
 export interface AiState {
   difficulty: AiDifficultyId;
   personality: AiPersonalityId;
+  /** How its seat changes the two above; absent: not at all. */
+  overrides?: AiOverrides;
   /** Seeds its randomness (from the match seed and its start slot). */
   seed: number;
   /** Its place among the computer players (0…): staggers when they think. */

@@ -34,21 +34,33 @@ export const PROTOTYPE_MAP = {
       ],
     },
   ],
-  // Victory: clear both camps and beat the wave.
-  objective: 'clearMonsters',
-  // After eight minutes a skeleton horde marches down the north road to the Town Hall.
-  waves: [
-    {
-      at: 480,
-      x: 9,
-      z: -80,
-      units: [
-        { unit: 'skeletonWarrior', count: 7 },
-        { unit: 'skeletonMinion', count: 6 },
-        { unit: 'skeletonArcher', count: 6 },
-      ],
-    },
-  ],
+  mission: {
+    // Victory: clear both camps and beat the wave.
+    objectives: [{ type: 'clearMonsters' }],
+    // After eight minutes a skeleton horde marches down the north road to the Town Hall.
+    triggers: [
+      {
+        id: 'northWave',
+        when: { type: 'time', at: 480 },
+        actions: [
+          {
+            type: 'wave',
+            x: 9,
+            z: -80,
+            units: [
+              { unit: 'skeletonWarrior', count: 7 },
+              { unit: 'skeletonMinion', count: 6 },
+              { unit: 'skeletonArcher', count: 6 },
+            ],
+          },
+        ],
+        announce: {
+          countdown: 'Skeletons attack in',
+          fired: 'Skeletons are marching on your village!',
+        },
+      },
+    ],
+  },
   // Skeleton camps on the deposits: the mines can only be built once they are cleared.
   // Neither falls to the starting heroes alone. Iron (guarded less, cleared first) can be
   // taken with the five archers the starting gold pays for; gold needs a larger army.

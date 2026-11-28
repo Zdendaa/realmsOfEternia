@@ -14,7 +14,7 @@ import {
   abilityOf,
 } from '@roe/game-data';
 import { areEnemies } from '../combat/hostility.js';
-import { sendWave } from '../combat/waves.js';
+import { fireTrigger, nextWaveTrigger, triggersOf } from '../mission/mission.js';
 import { startUpgrade } from '../combat/upgrades.js';
 import { buildingSeen, isVisible } from '../vision/vision.js';
 import {
@@ -134,7 +134,7 @@ export type CommandIssue =
   | 'queueFull'
   /** Nothing queued at that place. */
   | 'notQueued'
-  /** The map has no scripted waves. */
+  /** The map's mission sends no waves. */
   | 'noWave'
   /** The attack target isn't in the issuer's sight (fog of war). */
   | 'notVisible'
@@ -482,7 +482,7 @@ export function validateCommand(
       return checkDebugSpawn(ctx, command);
     case 'debugWave':
       if (!ctx.dev) return fail('devOnly');
-      return (ctx.world.map.waves?.length ?? 0) > 0 ? OK : fail('noWave');
+      return nextWaveTrigger(triggersOf(ctx.world.map), state.mission) ? OK : fail('noWave');
   }
 }
 
@@ -732,22 +732,19 @@ function debugResources(state: GameState, issuer: PlayerId): GameState {
 }
 
 /**
- * Dev wave: the map's next wave comes now (cycling through them), counted as sent so it
- * doesn't come again on its own.
+ * Dev wave: the mission's next wave comes now (then round again, `nextWaveTrigger`). Its
+ * trigger counts as fired, so it doesn't fire again on its own.
  */
 function debugWave(ctx: SimContext, state: GameState): GameState {
-  const waves = ctx.world.map.waves ?? [];
-  const wave = waves[state.wavesSent % waves.length];
-  if (!wave) return state;
+  const trigger = nextWaveTrigger(triggersOf(ctx.world.map), state.mission);
+  if (!trigger) return state;
   const units = [...state.units];
-  const nextEntityId = sendWave(wave, state.buildings, units, state.nextEntityId);
-  return {
-    ...state,
+  const fired = fireTrigger(trigger, state.mission, state.tick, {
+    buildings: state.buildings,
     units,
-    nextEntityId,
-    wavesSent: state.wavesSent + 1,
-    lastWaveAt: state.tick,
-  };
+    nextEntityId: state.nextEntityId,
+  });
+  return { ...state, units, ...fired };
 }
 
 /** Dev spawn: `count` fresh units spread around the point, appended in id order. */

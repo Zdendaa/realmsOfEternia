@@ -6,7 +6,7 @@ import { createSimContext } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
 import { now, report } from '../test/bench.js';
-import { FLAT_MAP, TOWN } from '../test/fixtures.js';
+import { FLAT_MAP, TOWN, waveTrigger } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 import { findWayThrough } from './breaching.js';
@@ -44,7 +44,9 @@ const diamond = (h: number) => [
 const SIEGE: MapDefinition = {
   ...FLAT_MAP,
   id: 'test-siege',
-  waves: [{ at: 5, x: 0, z: -40, units: [{ unit: 'skeletonMinion', count: 8 }] }],
+  mission: {
+    triggers: [waveTrigger('north', 5, { x: 0, z: -40 }, [{ unit: 'skeletonMinion', count: 8 }])],
+  },
 };
 
 function game(map: MapDefinition = FLAT_MAP) {

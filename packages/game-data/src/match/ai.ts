@@ -121,6 +121,44 @@ export const AI_DIFFICULTIES = {
 
 export type AiDifficultyId = keyof typeof AI_DIFFICULTIES;
 
+/**
+ * What a seat can switch off in its computer player. Defending its base can't be.
+ *
+ * - `economy`: recruiting serfs and sending them to gather
+ * - `building`: new buildings, builders for its sites and repairs
+ * - `walls`: its personality's wall
+ * - `training`: soldiers, siege engines and tower upgrades
+ * - `heroes`: abilities, falling back and revival (its heroes still march with the army)
+ * - `camps`: expeditions against the guards of a deposit
+ * - `attacks`: expeditions against another player
+ * - `scouting`: sending a soldier to look for the enemy
+ */
+export const AI_BEHAVIORS = [
+  'economy',
+  'building',
+  'walls',
+  'training',
+  'heroes',
+  'camps',
+  'attacks',
+  'scouting',
+] as const;
+
+export type AiBehavior = (typeof AI_BEHAVIORS)[number];
+
+/**
+ * How one seat's computer player departs from its difficulty and personality (for a
+ * mission, say: one that attacks late, keeps a small army or only holds its ground). The
+ * values given replace those of the same name; the rest stay. `AI_RULES` still apply, the
+ * endgame's too. How often it thinks can't be changed: the think intervals are chosen so
+ * that two computer players never think on the same tick.
+ */
+export interface AiOverrides {
+  difficulty?: Partial<Omit<AiDifficultyDefinition, 'name' | 'thinkSeconds'>>;
+  personality?: Partial<Omit<AiPersonalityDefinition, 'name'>>;
+  off?: readonly AiBehavior[];
+}
+
 /** What serfs can gather by hand. */
 export type GatheredResource = Extract<ResourceId, 'wood' | 'stone'>;
 

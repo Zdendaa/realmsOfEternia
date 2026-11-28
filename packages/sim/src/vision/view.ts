@@ -42,9 +42,8 @@ export interface PlayerView {
   readonly graves: GameState['graves'];
   /** The player's own casts, and others' whose area is in sight. */
   readonly casts: GameState['casts'];
-  /** Scenario progress (public: the waves are announced). */
-  readonly wavesSent: number;
-  readonly lastWaveAt: number | null;
+  /** Mission progress (public: the waves are announced). */
+  readonly mission: GameState['mission'];
 }
 
 /**
@@ -126,7 +125,6 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
           : { ...g, state: { ...g.state, experience: 0, cooldowns: {}, hurtAt: null } },
       ),
     casts: state.casts.filter((c) => allied(c.ownerId) || isVisible(vision, c.x, c.z)),
-    wavesSent: state.wavesSent,
-    lastWaveAt: state.lastWaveAt,
+    mission: state.mission,
   };
 }

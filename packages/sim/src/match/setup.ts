@@ -1,8 +1,12 @@
 import {
+  AI_BEHAVIORS,
+  AI_DIFFICULTIES,
+  AI_PERSONALITIES,
   isAiDifficultyId,
   isAiPersonalityId,
   PLAYER_COLORS,
   type AiDifficultyId,
+  type AiOverrides,
   type AiPersonalityId,
   type PlayerColorId,
   type SettlementLayout,
@@ -16,7 +20,14 @@ import { createWorld, type SimWorld } from '../world/createWorld.js';
 
 /** Who plays a seat. */
 export type SeatController =
-  { kind: 'human' } | { kind: 'ai'; difficulty: AiDifficultyId; personality: AiPersonalityId };
+  | { kind: 'human' }
+  | {
+      kind: 'ai';
+      difficulty: AiDifficultyId;
+      personality: AiPersonalityId;
+      /** How it departs from the two above (`AiOverrides`). */
+      overrides?: AiOverrides;
+    };
 
 export interface SeatSetup {
   player: PlayerId;
@@ -36,6 +47,33 @@ export interface MatchSetup {
   /** Seeds the match's randomness (the computer players'). */
   seed: number;
   seats: readonly SeatSetup[];
+}
+
+/**
+ * Why `overrides` can't be used, or null: only behaviors and values that exist, and numbers
+ * where numbers belong. (Values that are lists or objects are taken as they are: setups
+ * come from our own code so far; the server will have to check them when clients send
+ * setups.)
+ */
+function overridesIssue(overrides: AiOverrides): string | null {
+  const unknown = overrides.off?.find((b) => !(AI_BEHAVIORS as readonly string[]).includes(b));
+  if (unknown !== undefined) return `Unknown computer player behavior "${unknown}"`;
+  const sections = [
+    [overrides.difficulty, AI_DIFFICULTIES.normal],
+    [overrides.personality, AI_PERSONALITIES.balanced],
+  ] as const;
+  for (const [values, known] of sections) {
+    for (const [name, value] of Object.entries(values ?? {})) {
+      if (name === 'name' || name === 'thinkSeconds' || !Object.hasOwn(known, name)) {
+        return `A computer player's "${name}" can't be overridden`;
+      }
+      const isNumber = typeof known[name as keyof typeof known] === 'number';
+      if (isNumber && !(typeof value === 'number' && Number.isFinite(value) && value >= 0)) {
+        return `Bad value for a computer player's "${name}"`;
+      }
+    }
+  }
+  return null;
 }
 
 /** Why `setup` can't be played on `map`, or null when it can. */
@@ -60,6 +98,8 @@ export function matchSetupIssue(map: MapDefinition, setup: MatchSetup): string |
     if (controller.kind === 'ai') {
       if (!isAiDifficultyId(controller.difficulty)) return 'Unknown difficulty';
       if (!isAiPersonalityId(controller.personality)) return 'Unknown personality';
+      const refused = overridesIssue(controller.overrides ?? {});
+      if (refused) return refused;
     }
   }
   return null;
@@ -74,9 +114,10 @@ export function aiPlayersOf(setup: MatchSetup): AiPlayers {
   return Object.fromEntries(
     setup.seats.flatMap(({ player, slot, controller }) => {
       if (controller.kind !== 'ai') return [];
-      const { difficulty, personality } = controller;
+      const { difficulty, personality, overrides } = controller;
       const seed = mixSeed(setup.seed, slot);
-      return [[player, freshAiState({ difficulty, personality, seed, order: order++ })]];
+      const ai = freshAiState({ difficulty, personality, seed, order: order++ });
+      return [[player, overrides ? { ...ai, overrides } : ai]];
     }),
   );
 }

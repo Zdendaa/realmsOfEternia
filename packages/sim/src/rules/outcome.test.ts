@@ -11,7 +11,7 @@ import type { Command } from '../commands/types.js';
 import { createSimContext } from '../context/simContext.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
-import { FLAT_MAP } from '../test/fixtures.js';
+import { FLAT_MAP, waveTrigger } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 import { decideOutcomes } from './outcome.js';
@@ -32,9 +32,11 @@ const LAYOUT: SettlementLayout = {
 const SCENARIO: MapDefinition = {
   ...FLAT_MAP,
   id: 'test-scenario',
-  objective: 'clearMonsters',
   camps: [{ x: -30, z: 0, units: [{ unit: 'skeletonMinion', count: 2 }] }],
-  waves: [{ at: 20, x: 0, z: -35, units: [{ unit: 'skeletonMinion', count: 2 }] }],
+  mission: {
+    objectives: [{ type: 'clearMonsters' }],
+    triggers: [waveTrigger('north', 20, { x: 0, z: -35 }, [{ unit: 'skeletonMinion', count: 2 }])],
+  },
 };
 const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 100])) as ResourceAmounts;
 const seconds = (s: number) => Math.round(s * SIMULATION_TICK_RATE);
@@ -101,7 +103,7 @@ describe('win and lose', () => {
     g.run(seconds(18));
     const monsters = g.state.units.filter((u) => u.ownerId === MONSTER_PLAYER && isAlive(u));
     expect(monsters).toHaveLength(0);
-    expect(g.state.wavesSent).toBe(0);
+    expect(g.state.mission.fired).toEqual({});
     expect(g.state.outcome.alice).toBeUndefined();
   });
 
@@ -118,7 +120,11 @@ describe('win and lose', () => {
   });
 
   it('a clearMonsters map with no camps and no waves is not won on the first tick', () => {
-    const g = game({ ...FLAT_MAP, id: 'test-empty', objective: 'clearMonsters' });
+    const g = game({
+      ...FLAT_MAP,
+      id: 'test-empty',
+      mission: { objectives: [{ type: 'clearMonsters' }] },
+    });
     g.step();
     expect(g.state.outcome).toEqual({});
     g.run(seconds(5));
@@ -132,7 +138,7 @@ describe('win and lose', () => {
     const cleared: GameState = {
       ...initial,
       units: [],
-      wavesSent: 1,
+      mission: { fired: { north: 0 } },
       stocks: { ...initial.stocks, bob: RICH },
     };
     const outcome = decideOutcomes(world, initial, cleared);

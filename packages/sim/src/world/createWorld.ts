@@ -19,6 +19,7 @@ import {
   type Vec2,
   type WaterMap,
 } from '@roe/shared';
+import { missionIssue } from '../mission/mission.js';
 import { createPointGrid, type PointGrid } from '../spatial/pointGrid.js';
 
 /** Free space kept between buildings and trees/rocks. */
@@ -107,6 +108,8 @@ export function createWorld(
   settlement: SettlementLayout,
   occupied?: readonly number[],
 ): SimWorld {
+  const issue = missionIssue(map);
+  if (issue) throw new Error(`Bad mission on map "${map.id}": ${issue}`);
   const slots: WorldSlot[] = startSlotsOf(map)
     .map((slot, index) => ({ ...slot, index }))
     .filter((slot) => occupied?.includes(slot.index) ?? true);

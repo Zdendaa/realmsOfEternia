@@ -65,13 +65,16 @@ export { PROTOTYPE_MAP } from './maps/prototype.js';
 export { SKIRMISH_MAP } from './maps/skirmish.js';
 export { PLAYER_COLOR_IDS, PLAYER_COLORS, type PlayerColorId } from './match/colors.js';
 export {
+  AI_BEHAVIORS,
   AI_DIFFICULTIES,
   AI_RULES,
   AI_PERSONALITIES,
   AI_UNIT_STRENGTH,
   isAiDifficultyId,
   isAiPersonalityId,
+  type AiBehavior,
   type AiDifficultyDefinition,
+  type AiOverrides,
   type AiDifficultyId,
   type AiPersonalityDefinition,
   type AiPersonalityId,

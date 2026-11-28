@@ -21,8 +21,8 @@ The goal is a computer player that builds an economy and a base, trains soldiers
 | AI.3 | **Economy and base:** build orders from personality data, serf allocation across wood/stone/food, housing ahead of population, the farm → mill → bakery chain, mines, rebuilding and repairing. Headless tests: economy targets at 5 and 10 minutes                                                                             | ✅ Done   |
 | AI.4 | **Military:** training toward a target composition, base defense (pull back, gather near the threat), attack waves (gather → march → fight → retreat or regroup), scouting, clearing camps for the mines, siege against walls, towers for defensive personalities                                                               | ✅ Done   |
 | AI.5 | **Heroes:** heroes join the army or defense, rule-based ability use (area spells on clusters, buffs before engaging), retreat when low, reviving fallen heroes                                                                                                                                                                  | ✅ Done   |
-| AI.6 | **Difficulty, personalities, balance:** Easy/Normal/Hard, three personalities, headless AI-vs-AI tournaments, performance with 3 AIs, a skirmish setup screen (opponents, teams, colors, difficulty). **Browser review**                                                                                                        | In review |
-| AI.7 | **Mission hooks:** `MissionDefinition` (start state per seat, objectives, triggers, AI overrides), mission state in the sim, on-screen messages. The existing waves and `clearMonsters` are moved onto it unchanged, plus one small sample mission. **Browser review**                                                          | ⬜        |
+| AI.6 | **Difficulty, personalities, balance:** Easy/Normal/Hard, three personalities, headless AI-vs-AI tournaments, performance with 3 AIs, a skirmish setup screen (opponents, teams, colors, difficulty). **Browser review**                                                                                                        | ✅ Done   |
+| AI.7 | **Missions, scaled down** (2026-11-28): a minimal mission, trigger and objective system carrying the existing wave and `clearMonsters`, plus per-AI behavior overrides. No sample mission, campaign or editor; the rest of decision 15 is deferred with the campaign to the end of the roadmap                                  | In review |
 
 AI.1 is a prerequisite and has no AI in it yet. It is kept separate because it changes core rules (hostility, victory, vision) that everything else builds on, and it is also what Phase 10 (multiplayer) needs.
 
@@ -111,6 +111,8 @@ _Balanced_ (the default), _Aggressive_ (early, smaller waves, few towers), _Defe
 `MatchRoom` takes a `MatchSetup` too. AI seats have ids like `ai-1` and no client, and the server runs them in `stepGame`. In this phase the server path is covered by tests, without a lobby. Lobbies and matchmaking stay in Phase 10.
 
 ### 15. Mission hooks (AI.7): declarative data, no scripts ✅ recommended
+
+_Scaled down on 2026-11-28: only a part of this was built (see [As built](#ai7-missions-scaled-down)). The rest waits for the campaign, at the end of the roadmap._
 
 `MissionDefinition` in game-data extends `MatchSetup`:
 
@@ -266,3 +268,13 @@ Personalities, averaged per seat over 12 seeds (48 seats per row):
 **Skirmish setup screen:** shown when the URL names no match; Start opens the match as a URL, which now works in production builds too. It sets map, seed, and per seat team, color, difficulty and personality.
 
 **Not done:** `MatchRoom` still seats no computer players; that moves to the lobby (Phase 10).
+
+### AI.7: missions, scaled down
+
+- **Mission data** (`MapDefinition.mission`, types in shared `map/mission.ts`): triggers (`id`, `when`, `actions`, optional `announce` texts) and objectives, with only the condition `time`, the action `wave` and the objective `clearMonsters`. The decision above had `MissionDefinition` in game-data extending `MatchSetup`; without a start state per seat there was nothing to extend, so it is part of the map and replaces `waves` and `objective`.
+- **Sim** (`mission/mission.ts`): triggers fire once, in the mission's order; `GameState.mission.fired` replaces `wavesSent` and `lastWaveAt`. The Town Hall rules stay core match rules. The wave alert takes its texts from the trigger.
+- **Per-AI overrides** (`AiOverrides`, on a computer player's seat in `MatchSetup`, kept in its `AiState`): any difficulty or personality value except the think interval (and the name), which covers the attack schedule, army size and build order; and behaviors switched off: `economy`, `building`, `walls`, `training`, `heroes`, `camps`, `attacks`, `scouting`. Defense can't be switched off. They override the endgame's faster building too; the other endgame rules (`AI_RULES`) still apply.
+- **Not built** (deferred with the campaign): other conditions and actions (so nothing changes an override during a match), flags, other objective kinds, optional objectives, a start state per seat, messages beyond the trigger's two texts, a fixed attack target or route, a building area, a sample mission.
+- **Behavior unchanged:** before the change, state hashes were recorded from three headless runs: the prototype map for 7,000 ticks (the wave, then the defeat at tick 6,210), the same map with the wave called twice for 3,000 ticks, and 30 minutes of Easy, Normal and Hard computer players (each another personality). All 16 recorded points are identical afterwards, leaving out the replaced state fields. The old wave and outcome tests expect the same things; only how they describe a wave and read what was sent changed. The temporary hashing test isn't committed.
+- **New tests:** trigger order, firing once, calling waves early and mission validation; override validation, overrides in the endgame, no attacks or scouting, a capped army with its own build order, everything off, and going on identically from a saved state.
+- **Browser** (headless Chrome, dev build): the countdown, the arrival banner and its end, the defeat at tick 6,210, "Send next wave now", the skeleton victory text (with a forced win) and a four-seat computer match; no console errors.

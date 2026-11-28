@@ -1,7 +1,6 @@
 import type { PlayerId } from '@roe/shared';
-import { MONSTER_PLAYER } from '../combat/hostility.js';
+import { objectivesMet } from '../mission/mission.js';
 import type { GameState } from '../state/gameState.js';
-import { isAlive } from '../state/units.js';
 import type { SimWorld } from '../world/createWorld.js';
 
 /** How the game ended for a player, and on which tick; absent from `GameState.outcome` while it goes on. */
@@ -53,8 +52,7 @@ function sidesOf(state: GameState): PlayerId[][] {
  * Decides the game for every player with a stock who isn't decided yet, side by side (a
  * team, or a player alone): **lost** when the side had a Town Hall and has none left
  * (checked first); **won** when the side has a Town Hall and either every other side has
- * lost, or the map's objective is met (`clearMonsters`: every wave sent and no living
- * monster, on a map that has camps or waves). A player whose own Town Hall fell plays on
+ * lost, or the mission's objectives are met (`objectivesMet`). A player whose own Town Hall fell plays on
  * while an ally's stands. Outcomes never change once set. Returns the same object when
  * nothing was decided.
  */
@@ -81,13 +79,7 @@ export function decideOutcomes(
     if (hasTownHall(previous, side) && !hasTownHall(next, side)) decide(side, 'lost');
   }
 
-  // A map without camps or waves has nothing to clear, so it can't be won this way.
-  const hasMonsters = (world.map.camps?.length ?? 0) + (world.map.waves?.length ?? 0) > 0;
-  const objectiveMet =
-    world.map.objective === 'clearMonsters' &&
-    hasMonsters &&
-    next.wavesSent >= (world.map.waves?.length ?? 0) &&
-    !next.units.some((u) => u.ownerId === MONSTER_PLAYER && isAlive(u));
+  const objectiveMet = objectivesMet(world.map, next);
   const lost = (side: readonly PlayerId[]) => side.every((p) => current()[p]?.result === 'lost');
   const standing = sides.filter((side) => !lost(side));
   const lastOne = sides.length > 1 && standing.length === 1;
