@@ -10,7 +10,7 @@ import { applyHits, Hits, removeCorpses } from '../combat/damage.js';
 import { updateFighters } from '../combat/fighting.js';
 import { landProjectiles, type Projectile } from '../combat/projectiles.js';
 import { updateAbilities } from '../heroes/abilities.js';
-import { grantExperience } from '../heroes/heroes.js';
+import { grantExperience, regenerateHeroes } from '../heroes/heroes.js';
 import { updateGraves } from '../heroes/graves.js';
 import { progressConstruction } from '../construction/construction.js';
 import { progressRepairs } from '../construction/repair.js';
@@ -130,6 +130,7 @@ export function stepGame(
   const deaths = applyHits(units, hits, current.tick);
   payBounties(economy, deaths, (player) => current.stocks[player] !== undefined);
   grantExperience(current.teams, units, deaths);
+  regenerateHeroes(units, current.tick);
   if (ctx.nav.version !== navVersion) invalidateBlockedRoutes(ctx, units);
   planPaths(ctx, units);
   advanceUnits(units, current.tick);

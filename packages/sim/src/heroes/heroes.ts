@@ -10,7 +10,7 @@ import {
   type UnitDefinition,
   type UnitKind,
 } from '@roe/game-data';
-import type { EntityId, PlayerId, Vec2 } from '@roe/shared';
+import { SIMULATION_TICK_RATE, type EntityId, type PlayerId, type Vec2 } from '@roe/shared';
 import type { GameState } from '../state/gameState.js';
 import { createUnit, isAlive, type HeroState, type UnitInstance } from '../state/units.js';
 import { areEnemies, type Teams } from '../combat/hostility.js';
@@ -103,6 +103,23 @@ export function gainExperience(unit: UnitInstance, amount: number): void {
   const experience = unit.hero.experience + amount;
   unit.hero = { ...unit.hero, experience, level: levelFor(experience) };
   unit.health += maxHealthOf(unit) - before;
+}
+
+const REGEN_DELAY = HERO_RULES.regenDelaySeconds * SIMULATION_TICK_RATE;
+
+/**
+ * Once a second (staggered by id), every living hero that hasn't been hit for a while
+ * regains some health. Mutates the working copies.
+ */
+export function regenerateHeroes(units: UnitInstance[], tick: number): void {
+  for (const unit of units) {
+    if (!unit.hero || !isAlive(unit) || (tick + unit.id) % SIMULATION_TICK_RATE !== 0) continue;
+    if (unit.hero.hurtAt !== null && tick - unit.hero.hurtAt < REGEN_DELAY) continue;
+    const full = maxHealthOf(unit);
+    if (unit.health >= full) continue;
+    const gain = Math.max(1, Math.floor((full * HERO_RULES.regenPercent) / 100));
+    unit.health = Math.min(full, unit.health + gain);
+  }
 }
 
 export interface Death {

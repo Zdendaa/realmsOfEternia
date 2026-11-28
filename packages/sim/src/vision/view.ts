@@ -63,7 +63,7 @@ function seenFromOutside(unit: UnitInstance): UnitInstance {
     anchor: null,
     home: null,
   };
-  const hero = unit.hero && { ...unit.hero, experience: 0, cooldowns: {} };
+  const hero = unit.hero && { ...unit.hero, experience: 0, cooldowns: {}, hurtAt: null };
   return { ...unit, task, movement: null, combat, hero };
 }
 
@@ -121,7 +121,9 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
     graves: state.graves
       .filter((g) => allied(g.ownerId) || isVisible(vision, g.x, g.z))
       .map((g) =>
-        allied(g.ownerId) ? g : { ...g, state: { ...g.state, experience: 0, cooldowns: {} } },
+        allied(g.ownerId)
+          ? g
+          : { ...g, state: { ...g.state, experience: 0, cooldowns: {}, hurtAt: null } },
       ),
     casts: state.casts.filter((c) => allied(c.ownerId) || isVisible(vision, c.x, c.z)),
     wavesSent: state.wavesSent,

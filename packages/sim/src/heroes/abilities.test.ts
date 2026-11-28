@@ -350,7 +350,8 @@ describe('the Archmage', () => {
     g.patch(hurt, { health: 1 });
     g.patch(scratched, { health: 100 });
     g.patch(foe, { health: 100 });
-    g.patch(g.hero, { health: 20 });
+    // Just hit, so it doesn't also recover on its own while casting.
+    g.patch(g.hero, { health: 20, hero: { ...must(g.me().hero), hurtAt: g.state.tick } });
     const amount = effect('massHeal', 'heal').amount;
     g.cast('massHeal');
     expect(health(g, hurt)).toBe(Math.min(combatOf('swordsman').health, 1 + amount));

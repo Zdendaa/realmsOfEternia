@@ -51,6 +51,12 @@ export const HERO_RULES = {
    */
   shareRadius: 10,
   shareDivisor: 2,
+  /**
+   * Heroes (not soldiers) recover: `regenDelaySeconds` after the last hit they took, they
+   * regain `regenPercent` of their full health (whole points, at least 1) each second.
+   */
+  regenDelaySeconds: 10,
+  regenPercent: 2,
   /** A fallen hero's grave shows this far around it to its owner. */
   graveSight: 6,
   /**

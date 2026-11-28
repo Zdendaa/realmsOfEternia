@@ -173,7 +173,8 @@ describe('revival', () => {
     g.fell();
     g.spawn('alice', 'serf', SPOT.x + 2, SPOT.z);
     g.run(seconds(40), () => g.state.graves.length === 0);
-    expect(must(g.unit(g.hero)).hero).toEqual(learned);
+    // (All but when it was last hit.)
+    expect({ ...must(g.unit(g.hero)).hero, hurtAt: null }).toEqual({ ...learned, hurtAt: null });
     expect(must(g.unit(g.hero)).health).toBe(Math.floor((combatOf('commander').health + 180) / 2));
   });
 
@@ -264,6 +265,7 @@ describe('revival', () => {
       level: 3,
       experience: 0,
       cooldowns: {},
+      hurtAt: null,
     });
     expect(UNITS.commander.experience).toBeGreaterThan(0);
   });

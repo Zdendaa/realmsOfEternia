@@ -7,6 +7,7 @@ import { useGameStore } from '../../state/gameStore';
 import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { DevMatchPicker } from './DevMatchPicker';
+import { DevSpeed } from './DevSpeed';
 
 /** The opponent the dev panel spawns for (any id other than the local player is hostile). */
 const DEV_ENEMY: PlayerId = 'enemy';
@@ -61,6 +62,7 @@ export function DevSpawnPanel() {
     <section className="hud-panel dev-panel" aria-label="Dev spawn">
       <h2>Dev spawn</h2>
       <DevMatchPicker />
+      <DevSpeed />
       {SPAWNS.map(({ unit, count }) => (
         <div key={unit} className="dev-row">
           <span>

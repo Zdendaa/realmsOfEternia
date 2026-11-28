@@ -163,6 +163,8 @@ export interface HeroState {
   experience: number;
   /** The tick each used ability is ready again; absent: ready. */
   cooldowns: Partial<Record<AbilityId, number>>;
+  /** The tick it last took damage, or null: it recovers once that is long enough ago. */
+  hurtAt: number | null;
 }
 
 /** Where a cast is aimed: a point on the ground, or a building by id. */
@@ -233,7 +235,7 @@ export function createUnit(
         }
       : null,
     diedAt: null,
-    hero: isHeroId(type) ? { level: 1, experience: 0, cooldowns: {} } : null,
+    hero: isHeroId(type) ? { level: 1, experience: 0, cooldowns: {}, hurtAt: null } : null,
     boosts: null,
     stunned: null,
   };

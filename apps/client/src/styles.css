@@ -947,3 +947,20 @@ body,
 .dev-ai-entry li.is-refused {
   color: #e88;
 }
+
+.dev-speed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.dev-speed button {
+  font: inherit;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.dev-speed button[aria-pressed='true'] {
+  outline: 2px solid #f2c95c;
+}

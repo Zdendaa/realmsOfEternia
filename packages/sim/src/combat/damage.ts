@@ -58,6 +58,7 @@ export function applyHits(units: UnitInstance[], hits: Hits, tick: number): Deat
     const damage = hits.of(unit.id);
     if (damage === 0 || !isAlive(unit)) continue;
     unit.health = Math.max(0, unit.health - scaled(damage, boostOf(unit, 'damageTaken', tick)));
+    if (unit.hero) unit.hero = { ...unit.hero, hurtAt: tick };
     if (unit.health > 0) continue;
     unit.diedAt = tick;
     unit.task = IDLE;

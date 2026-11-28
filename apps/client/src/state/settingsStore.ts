@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 
+/** How fast the dev panel can run the game (times real time). */
+export const GAME_SPEEDS = [1, 4, 16] as const;
+export type GameSpeed = (typeof GAME_SPEEDS)[number];
+
 /** Client-only presentation settings. Never put authoritative game state here. */
 interface SettingsState {
   shadows: boolean;
@@ -13,6 +17,9 @@ interface SettingsState {
   /** Development: draw the fog of war as this computer player sees it (null: your own). */
   watchSeat: string | null;
   setWatchSeat: (player: string | null) => void;
+  /** Development: ticks run this many times faster than real time. */
+  gameSpeed: GameSpeed;
+  setGameSpeed: (speed: GameSpeed) => void;
   toggleShadows: () => void;
   toggleStats: () => void;
   toggleEdgeScroll: () => void;
@@ -28,6 +35,8 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   revealMap: false,
   watchSeat: null,
   setWatchSeat: (watchSeat) => set({ watchSeat }),
+  gameSpeed: 1,
+  setGameSpeed: (gameSpeed) => set({ gameSpeed }),
   toggleShadows: () => set((state) => ({ shadows: !state.shadows })),
   toggleStats: () => set((state) => ({ showStats: !state.showStats })),
   toggleEdgeScroll: () => set((state) => ({ edgeScroll: !state.edgeScroll })),
