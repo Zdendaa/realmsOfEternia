@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-28._
 
-**Current state:** Phase 7 (fortifications, see [phase-7-plan.md](phase-7-plan.md)) is **done** (accepted 2026-11-26): walls drawn with the mouse, gates, breaching, self-firing towers, tower upgrades, and balance and performance work (7.1–7.7). A minimap was added before Phase 6b. In progress: siege (6b.1, 6b.2) and heroes in the sim (6b.3) are done; abilities (6b.4, with mouse aiming and stronger numbers after a playtest), fallen heroes (6b.5) and the hero panel, balance tests and performance (6b.6) are done (accepted 2026-11-26), and the camps and the wave were made harder so that the heroes need soldiers. 6b.7 (cavalry) is **deferred** until a free horse model is available. In progress: AI opponents (Phase 8, see [phase-ai-plan.md](phase-ai-plan.md), approved 2026-11-28). AI.1 (match setup for 2–4 players: teams, shared ally vision, team victory, the Four Corners map) and AI.2 (the AI framework) are done (reviewed 2026-11-28). AI.3 (the AI’s economy and base) is done (reviewed 2026-11-28). AI.4 (the AI’s military) is done and **waiting for review** before AI.5. Phase 6b (siege weapons, heroes, cavalry last; see [phase-6b-plan.md](phase-6b-plan.md), approved 2026-11-26). Before it, Phase 6c (fog of war and win/lose, see [phase-6c-plan.md](phase-6c-plan.md)) was finished: vision in the simulation (6c.1), drawn fog of war (6c.2), attacks that need sight and filtered player views (6c.3) and victory and defeat with an end screen (6c.4). Before it, Phase 6 (military and combat) was finished, see [phase-6-plan.md](phase-6-plan.md): combat in the simulation (6.1), soldiers with weapons and timed attack animations (6.2), barracks and archery range with training (6.3), attack commands, attack-move, stop, health bars and the unit panel (6.4), buildings that take damage and fall into ruins (6.5), skeleton camps guarding the ore deposits (6.6) and a scripted skeleton wave after eight minutes (6.7). Phase 5 (economy, with the depth part 5b) is done: see [phase-5-plan.md](phase-5-plan.md) and [phase-5b-plan.md](phase-5b-plan.md). In a dev build (`npx pnpm@10 dev`) the Dev spawn panel adds soldiers for you or an enemy, can send the next wave at once and adds 50 of every resource.
+**Current state:** Phase 7 (fortifications, see [phase-7-plan.md](phase-7-plan.md)) is **done** (accepted 2026-11-26): walls drawn with the mouse, gates, breaching, self-firing towers, tower upgrades, and balance and performance work (7.1–7.7). A minimap was added before Phase 6b. In progress: siege (6b.1, 6b.2) and heroes in the sim (6b.3) are done; abilities (6b.4, with mouse aiming and stronger numbers after a playtest), fallen heroes (6b.5) and the hero panel, balance tests and performance (6b.6) are done (accepted 2026-11-26), and the camps and the wave were made harder so that the heroes need soldiers. 6b.7 (cavalry) is **deferred** until a free horse model is available. In progress: AI opponents (Phase 8, see [phase-ai-plan.md](phase-ai-plan.md), approved 2026-11-28). AI.1 (match setup for 2–4 players: teams, shared ally vision, team victory, the Four Corners map) and AI.2 (the AI framework) are done (reviewed 2026-11-28). AI.3 (the AI’s economy and base) is done (reviewed 2026-11-28). AI.4 (the AI’s military) is done (reviewed 2026-11-28). AI.5 (the AI’s heroes, with hero recovery as a new rule and a dev fast-forward) is done and **waiting for review** before AI.6. Phase 6b (siege weapons, heroes, cavalry last; see [phase-6b-plan.md](phase-6b-plan.md), approved 2026-11-26). Before it, Phase 6c (fog of war and win/lose, see [phase-6c-plan.md](phase-6c-plan.md)) was finished: vision in the simulation (6c.1), drawn fog of war (6c.2), attacks that need sight and filtered player views (6c.3) and victory and defeat with an end screen (6c.4). Before it, Phase 6 (military and combat) was finished, see [phase-6-plan.md](phase-6-plan.md): combat in the simulation (6.1), soldiers with weapons and timed attack animations (6.2), barracks and archery range with training (6.3), attack commands, attack-move, stop, health bars and the unit panel (6.4), buildings that take damage and fall into ruins (6.5), skeleton camps guarding the ore deposits (6.6) and a scripted skeleton wave after eight minutes (6.7). Phase 5 (economy, with the depth part 5b) is done: see [phase-5-plan.md](phase-5-plan.md) and [phase-5b-plan.md](phase-5b-plan.md). In a dev build (`npx pnpm@10 dev`) the Dev spawn panel adds soldiers for you or an enemy, can send the next wave at once and adds 50 of every resource.
 
 ## Phases
 
@@ -57,7 +57,8 @@ _Last updated: 2026-11-28._
 | AI.1  | Match setup for 2–4 players: start slots, teams, ally vision, Four Corners map    | ✅ Done                         |
 | AI.2  | AI framework: memory in state, think schedule, fair knowledge, serfs, inspector   | ✅ Done                         |
 | AI.3  | AI economy and base: build orders, housing, food chain, mines, rebuilding         | ✅ Done                         |
-| AI.4  | AI military: training, defense, scouting, camps, attacks, siege, towers           | In review                       |
+| AI.4  | AI military: training, defense, scouting, camps, attacks, siege, towers           | ✅ Done                         |
+| AI.5  | AI heroes: abilities, falling back, revival; hero recovery; dev fast-forward      | In review                       |
 | AI    | AI opponents: see [phase-ai-plan.md](phase-ai-plan.md)                            | 🔨                              |
 
 ## What works today
@@ -115,10 +116,13 @@ _Last updated: 2026-11-28._
 
 ## Known limitations
 
-### Computer players (AI.4)
+### Computer players (AI.5)
 
-- **Heroes march with the army as ordinary fighters.** They use no abilities, aren't treated with more care, and a fallen hero isn't revived on purpose (only if its own units happen to stand by the grave). That is AI.5.
-- **AI against AI rarely ends.** In 40-minute headless matches of three computer players, none had eliminated another (an idle human was beaten after 23–31 minutes). Making matches decisive is part of AI.6.
+- **Hero play is rule-based.** An ability is cast when enough would be caught or helped right now, only at what is already in range: no saving it for a better moment, no walking into place, no aiming ahead of moving enemies, no combinations. Heroes aren’t kept behind the soldiers.
+- A falling-back hero walks straight home and takes whatever lies on the way. Easy heroes never fall back or cast.
+- One fallen hero is revived at a time. A grave near enemies, or by a camp it hasn’t cleared, waits (perhaps for the whole match). Far graves need three free soldiers.
+- No map gives the AI a Pathfinder; its abilities are covered by tests of the generic rules only for Volley.
+- **AI against AI can drag on.** In three 35-minute headless matches one computer player was eliminated in each (after 18–32 minutes), but none was decided down to a single winner. Making matches decisive is part of AI.6.
 - **Difficulty is not yet proven to order them.** Easy, Normal and Hard differ in pace, size and behavior, but no tournament has measured that Hard beats Easy (AI.6).
 - **A lost opening hurts for long.** Without an iron mine or gold, an AI that loses its army at its first camp has only bounties to rebuild from. With nothing more to come it attacks again with what it has.
 - Fights are simple: no positioning or kiting; the army marches as one group, and there is one expedition at a time. A defense sends everyone at home at the nearest attacker. Serfs don't flee.
@@ -168,14 +172,13 @@ _Last updated: 2026-11-28._
 
 - **Aimed abilities need the hero in range:** the client doesn’t walk a hero into range for you.
 - **With two heroes selected,** the ability buttons and keys speak to the first one only; click a hero in the list to switch.
-- **Hit and run still clears the camps:** an Archmage that casts Fireball and runs off again wipes out the iron camp in about 1 minute and the gold camp in about 2 (simulated), because skeletons never regain health. Camp guards healing once they are back home would close this; it is a new rule, not added yet.
+- **Hit and run still clears the camps:** an Archmage that casts Fireball and runs off again wipes out the iron camp in about 1 minute and the gold camp in about 2 (simulated before heroes could recover), because skeletons never heal and give up the chase. Recovery (AI.5) makes this safer still; it hasn’t been re-measured.
 - **How hard the map is rests on simulated fights:** a bot that attack-moves and uses the abilities, 49 starts per case (`heroBalance.test.ts` repeats 9). Heroes alone still win now and then (iron camp 5, gold camp 4, wave 8 of 49), and heroes who have levelled up beside an army often win alone (from level 2 on, the iron camp and the wave about half the time or more; the gold camp at level 4 one time in three).
-- **In a dev build at 1280 × 720** the Dev spawn panel covers part of the Controls button.
 - **Revival ignores enemy towers:** only enemy units hold it up, so a grave under a tower’s fire is revived as long as the helper survives.
 - **A grave can’t be selected;** there is no number for the progress, only its bar.
 - **Building can cover a grave** (it stays; the hero rises beside the building).
 - **Placeholder effects:** every ability shows only a spreading ring; no projectile for Fireball or Volley, nothing over boosted, slowed or stunned units. Casting reuses the attack animation.
-- **Heroes don't use abilities on their own,** and monsters have none.
+- **A human’s heroes don’t use abilities on their own** (computer players’ do), and monsters have none.
 - **The Pathfinder looks much like a serf from the front** (the same Ranger model, bigger, with cape, quiver, crossbow and ring); no map gives it yet.
 - **Not balanced by playing:** whether a player can afford these armies in time (above all by the wave at 8:00) hasn't been played through.
 

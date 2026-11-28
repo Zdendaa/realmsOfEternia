@@ -6,10 +6,10 @@ import type { UnitInstance } from '../state/units.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { marchLegs } from './route.js';
-import { mixSeed } from './schedule.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
 import { distanceSq, isSoldier, totalStrength, within } from './strength.js';
 import { chooseCamp, chooseTarget, rallyPoint, unscouted } from './targets.js';
+import { firstAttackTick } from './timing.js';
 
 /** A unit ordered this close to where it should go needn't be told again. */
 const SAME_GOAL = 6;
@@ -17,8 +17,6 @@ const SAME_GOAL = 6;
 const AT_HOME = 14;
 /** The home guard must be this many times the attackers' strength, or the army returns. */
 const HOLD_RATIO = 1.2;
-/** Seconds either side of the difficulty's time that the first attack may come. */
-const ATTACK_JITTER = 60;
 /** It looks for the enemy this many seconds before it may attack. */
 const SCOUT_AHEAD = 180;
 /** The smallest army that can spare a scout. */
@@ -34,12 +32,6 @@ const centroid = (points: readonly Vec2[]): Vec2 => ({
   x: points.reduce((sum, p) => sum + p.x, 0) / Math.max(1, points.length),
   z: points.reduce((sum, p) => sum + p.z, 0) / Math.max(1, points.length),
 });
-
-/** The tick of its first attack on a player: the difficulty's, a little early or late. */
-export const firstAttackTick = ({ difficulty, memory }: ManagerInput) =>
-  seconds(
-    difficulty.firstAttackSeconds + (mixSeed(memory.seed, 1) % (2 * ATTACK_JITTER)) - ATTACK_JITTER,
-  );
 
 /**
  * The enemies attacking its base: those within \`defendRadius\` of one of its buildings.
@@ -139,8 +131,9 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   const { tick } = knowledge;
   const { army } = memory;
   const result: Drive = { proposals: [], mission: null, failed: army.failed, raids: army.raids };
+  const away = new Set([...army.resting, ...(army.reviving?.units ?? [])]);
   const alive = new Map(knowledge.units.map((u) => [u.id, u]));
-  let units = current.units.flatMap((id) => alive.get(id) ?? []);
+  let units = current.units.flatMap((id) => (away.has(id) ? [] : (alive.get(id) ?? [])));
   const beaten = () => {
     if (current.deposit === null) return;
     const before = army.failed[current.deposit] ?? 0;
@@ -168,7 +161,9 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
 
   // The badly hurt go home before they fall.
   if (difficulty.pullBackShare > 0 && mission.stage === 'march') {
-    const hurt = units.filter((u) => u.health < maxHealthOf(u) * difficulty.pullBackShare);
+    const hurt = units.filter(
+      (u) => !u.hero && u.health < maxHealthOf(u) * difficulty.pullBackShare,
+    );
     if (hurt.length > 0) {
       result.proposals.push(...order(hurt, rally, 'pull back', false));
       const gone = new Set(hurt.map((u) => u.id));
@@ -354,7 +349,9 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
   const hall = knowledge.townHall ?? knowledge.buildings[0];
   if (!hall) return { proposals: [], memory: { army, visited } };
   const rally = rallyPoint(hall);
-  const soldiers = knowledge.units.filter(isSoldier);
+  // Resting heroes and those off to revive one aren't the army's to order.
+  const spoken = new Set([...army.resting, ...(army.reviving?.units ?? [])]);
+  const soldiers = knowledge.units.filter((u) => isSoldier(u) && !spoken.has(u.id));
   const proposals: AiProposal[] = [];
   let { mission, failed, raids } = army;
 
@@ -389,7 +386,9 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
     const busy = new Set(mission?.units ?? []);
     if (scouted.army.scout) busy.add(scouted.army.scout.unit);
     const waiting = soldiers.filter((u) => !busy.has(u.id));
-    const fit = waiting.filter((u) => u.health >= maxHealthOf(u) * input.difficulty.pullBackShare);
+    const fit = waiting.filter(
+      (u) => u.hero || u.health >= maxHealthOf(u) * input.difficulty.pullBackShare,
+    );
     if (!mission) mission = newMission(input, fit, rally);
     if (!mission) {
       const astray = waiting.filter((u) => u.task.kind === 'idle' && !within(u, rally, AT_HOME));
@@ -398,6 +397,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
   }
 
   const next: AiArmy = {
+    ...army,
     mission,
     failed,
     raids,

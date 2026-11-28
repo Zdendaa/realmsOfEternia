@@ -60,6 +60,7 @@ export {
   type AiGoal,
   type AiArmy,
   type AiMission,
+  type AiRevival,
   type AiSighting,
   type AiPlayers,
   type AiSearch,

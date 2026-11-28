@@ -8,6 +8,7 @@ import { manageArmy } from './army.js';
 import { manageBase } from './base.js';
 import { searchBuildingSpot, SPOT_RULES } from './buildingSpot.js';
 import { manageEconomy } from './economy.js';
+import { manageHeroes } from './heroes.js';
 import { manageMilitary } from './military.js';
 import { aiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
@@ -58,13 +59,25 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
     budget: { ...knowledge.stock },
   };
   // Managers in order of importance, spending from one budget; the base one's plan also
-  // guides the gathering and the training.
-  const army = manageArmy(input);
-  const base = manageBase(input);
-  const memory: AiState = { ...input.memory, ...army.memory, ...base.memory };
+  // guides the gathering and the training. The heroes go first: whom they rest or send
+  // to a grave is no longer the army's.
+  const heroes = manageHeroes(input);
+  const cared: AiState = { ...input.memory, army: { ...input.memory.army, ...heroes.army } };
+  const army = manageArmy({ ...input, memory: cared });
+  const base = manageBase({ ...input, memory: cared });
+  const memory: AiState = { ...cared, ...army.memory, ...base.memory };
   const economy = manageEconomy({ ...input, memory });
   const military = manageMilitary({ ...input, memory });
-  const proposals = [...army.proposals, ...base.proposals, ...economy, ...military];
+  const proposals = [
+    ...heroes.care,
+    ...army.proposals,
+    ...heroes.casts,
+    ...base.proposals,
+    ...economy,
+    ...military,
+  ];
+  // The same object when the army's memory says what it did before.
+  if (JSON.stringify(memory.army) === JSON.stringify(ai.army)) memory.army = ai.army;
   const commands = proposals
     .slice(0, difficulty.commandsPerThink)
     .map(({ command, note }): AiCommand => ({ issuer: player, command, note }));

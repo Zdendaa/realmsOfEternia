@@ -41,6 +41,15 @@ export interface AiDifficultyDefinition {
   pullBackShare: number;
   /** It trains more of what beats what it has seen of the enemy. */
   countersEnemy: boolean;
+  /**
+   * How its heroes use abilities (null: not at all): an area spell wants `minTargets`
+   * enemies caught (or all of a smaller fight), a boost `minAllies` of its own fighting.
+   */
+  heroCasting: { minTargets: number; minAllies: number } | null;
+  /** A hero below this share of its health falls back until it has recovered (0: never). */
+  heroRetreatShare: number;
+  /** Seconds a hero lies fallen before it sends someone to revive it. */
+  reviveDelaySeconds: number;
 }
 
 export const AI_DIFFICULTIES = {
@@ -61,6 +70,9 @@ export const AI_DIFFICULTIES = {
     focusFire: false,
     pullBackShare: 0,
     countersEnemy: false,
+    heroCasting: null,
+    heroRetreatShare: 0,
+    reviveDelaySeconds: 90,
   },
   normal: {
     name: 'Normal',
@@ -79,6 +91,9 @@ export const AI_DIFFICULTIES = {
     focusFire: false,
     pullBackShare: 0,
     countersEnemy: false,
+    heroCasting: { minTargets: 2, minAllies: 2 },
+    heroRetreatShare: 0.35,
+    reviveDelaySeconds: 20,
   },
   hard: {
     name: 'Hard',
@@ -97,6 +112,10 @@ export const AI_DIFFICULTIES = {
     focusFire: true,
     pullBackShare: 0.3,
     countersEnemy: true,
+    // It waits for a spell to be worth more, and a boost for a real fight.
+    heroCasting: { minTargets: 3, minAllies: 4 },
+    heroRetreatShare: 0.45,
+    reviveDelaySeconds: 0,
   },
 } as const satisfies Record<string, AiDifficultyDefinition>;
 
@@ -328,6 +347,19 @@ export const AI_RULES = {
   scoutPauseSeconds: 90,
   /** A target with allies this close to it is preferred by this many units of distance. */
   allyPull: { radius: 35, bonus: 40 },
+  /** A resting hero goes back to war once it has this share of its health again. */
+  heroReturnShare: 0.9,
+  /** Enemies this close to a hero are its fight; as close to a grave, they hold it. */
+  heroFightRadius: 14,
+  /** A grave this close to the Town Hall is revived by a serf; farther ones by soldiers... */
+  reviveHomeRadius: 40,
+  /** ...this many of them. */
+  reviveEscort: 3,
+  /** Those at a grave are within this of it (revival wants one very close). */
+  graveSpread: 3,
+  /** Seconds after which it gives a revival up, and before it tries again. */
+  reviveTimeoutSeconds: 180,
+  revivePauseSeconds: 90,
   /** How far toward the middle it builds its towers, and how far around that spot. */
   towerLine: { distance: 22, radius: 16 },
 } as const;

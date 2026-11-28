@@ -145,7 +145,7 @@ Combat supports melee, ranged attacks, magic, siege warfare, formations, target 
 
 ### 4.8 Heroes and magic
 
-Heroes have unique abilities, experience and levels, equipment, special spells and cooldowns. Magic is part of the strategy and can use mana as a resource.
+Heroes have unique abilities, experience and levels, equipment, special spells and cooldowns. Magic is part of the strategy and can use mana as a resource. A hero that has not been hit for 10 seconds slowly recovers (2% of its full health each second; soldiers don’t), so pulling a hurt hero out of a fight pays off (decided 2026-11-28).
 
 ### 4.9 Technology tree
 

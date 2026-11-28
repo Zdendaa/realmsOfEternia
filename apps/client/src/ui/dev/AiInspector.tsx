@@ -69,6 +69,28 @@ function armyLine(state: GameState, player: PlayerId): string {
   return `Army (${Math.round(strength)}): ${parts.join(', ') || 'none'}`;
 }
 
+/** Its heroes, standing or fallen. */
+function heroLine(state: GameState, player: PlayerId, ai: AiState): string {
+  const standing = state.units
+    .filter((u) => u.ownerId === player && u.hero && isAlive(u))
+    .map((u) => {
+      const percent = Math.round((100 * u.health) / maxHealthOf(u));
+      const doing = ai.army.resting.includes(u.id)
+        ? ', falling back'
+        : u.task.kind === 'cast'
+          ? `, casting ${u.task.ability}`
+          : '';
+      return `${UNITS[u.type].name} L${u.hero?.level} ${percent}%${doing}`;
+    });
+  const fallen = state.graves
+    .filter((g) => g.ownerId === player)
+    .map((g) => {
+      const coming = ai.army.reviving?.grave === g.id && ai.army.reviving.units.length > 0;
+      return `${UNITS[g.hero].name} fallen${coming ? ' (reviving)' : ''}`;
+    });
+  return `Heroes: ${[...standing, ...fallen].join(' · ') || 'none'}`;
+}
+
 const STAGES = { gather: 'gathering', march: 'marching', retreat: 'retreating' } as const;
 
 /** What its army is doing: defending, on an expedition, scouting or waiting. */
@@ -139,6 +161,7 @@ function AiEntry({ player, ai }: { player: PlayerId; ai: AiState }) {
       <p>{serfLine(state, player)}</p>
       <p>{armyLine(state, player)}</p>
       <p>{missionLine(ai)}</p>
+      <p>{heroLine(state, player, ai)}</p>
       <p>{goalLine(ai)}</p>
       <p>{siteLine(state, player)}</p>
       <p>{memoryLine(ai)}</p>

@@ -4,30 +4,26 @@ import {
   AI_RULES,
   RESOURCE_IDS,
   SKIRMISH_MAP,
-  SKIRMISH_SETTLEMENT,
   towerOf,
   type AiDifficultyId,
   type AiPersonalityId,
   type BuildingId,
   type ResourceAmounts,
-  type UnitKind,
 } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
+import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
-import type { Command } from '../commands/types.js';
-import { createSimContext, syncContext } from '../context/simContext.js';
-import { createMatch, type MatchSetup } from '../match/setup.js';
+import { createSimContext } from '../context/simContext.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
-import { createUnit, isAlive } from '../state/units.js';
+import { isAlive } from '../state/units.js';
 import { stepGame } from '../tick/stepGame.js';
 import { aiKnowledge } from './knowledge.js';
 import { observe } from './memory.js';
 import { marchLegs } from './route.js';
 import type { AiMission, AiState } from './state.js';
-import { isSoldier, totalStrength } from './strength.js';
+import { totalStrength } from './strength.js';
+import { army, play, setupOf, type Play } from '../test/aiMatch.js';
 import { rallyPoint } from './targets.js';
-import { thinkAi } from './think.js';
 
 // Whole matches are played headless here.
 vi.setConfig({ testTimeout: 120_000 });
@@ -35,94 +31,6 @@ vi.setConfig({ testTimeout: 120_000 });
 const seconds = (s: number) => Math.round(s * SIMULATION_TICK_RATE);
 const minutes = (m: number) => seconds(m * 60);
 const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 500])) as ResourceAmounts;
-
-/** A human who does nothing in slot 0 and computer players from slot 1 on. */
-const setupOf = (
-  players: readonly (readonly [AiDifficultyId, AiPersonalityId])[],
-  seed = 5,
-): MatchSetup => ({
-  seed,
-  seats: [
-    { player: 'human', slot: 0, team: 1, color: 'blue', controller: { kind: 'human' } },
-    ...players.map(([difficulty, personality], i) => ({
-      player: `ai-${i + 1}` as PlayerId,
-      slot: i + 1,
-      team: i + 2,
-      color: (['red', 'green', 'yellow'] as const)[i] ?? ('red' as const),
-      controller: { kind: 'ai' as const, difficulty, personality },
-    })),
-  ],
-});
-
-function play(setup: MatchSetup, options: { dev?: boolean } = {}) {
-  const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup);
-  const ctx = createSimContext(world, first, options);
-  let state = first;
-  const refused: string[] = [];
-  const given: { tick: number; player: PlayerId; command: Command }[] = [];
-  return {
-    world,
-    ctx,
-    refused,
-    given,
-    get state() {
-      return state;
-    },
-    set state(next: GameState) {
-      state = next;
-      syncContext(ctx, state);
-    },
-    run(ticks: number, until?: (s: GameState) => boolean) {
-      for (let i = 0; i < ticks && !until?.(state); i++) {
-        const result = stepGame(ctx, state);
-        for (const { issuer, command, result: outcome } of result.ai) {
-          if (!outcome.ok) refused.push(`${issuer} ${command.type} ${outcome.check.issues}`);
-          given.push({ tick: state.tick, player: issuer, command });
-        }
-        state = result.state;
-      }
-    },
-    /** Adds `count` units of `kind` for `owner` around `at`; returns their ids. */
-    add(owner: PlayerId, kind: UnitKind, count: number, at: Vec2) {
-      const first = state.nextEntityId;
-      const units = Array.from({ length: count }, (_, i) =>
-        createUnit(first + i, kind, owner, {
-          x: at.x + (i % 5) * 1.2,
-          z: at.z + Math.floor(i / 5) * 1.2,
-        }),
-      );
-      this.state = {
-        ...state,
-        units: [...state.units, ...units],
-        nextEntityId: first + count,
-      };
-      return units.map((u) => u.id);
-    },
-    hall(owner: PlayerId) {
-      const hall = state.buildings.find((b) => b.type === 'townHall' && b.ownerId === owner);
-      if (!hall) throw new Error(`no Town Hall for ${owner}`);
-      return hall;
-    },
-    /** Changes the memory of `player`. */
-    remember(player: PlayerId, change: Partial<AiState>) {
-      const ai = state.ai[player];
-      if (!ai) throw new Error('no such computer player');
-      this.state = { ...state, ai: { ...state.ai, [player]: { ...ai, ...change } } };
-    },
-    /** What `player` would order on its next turns. */
-    ordersOf(player: PlayerId) {
-      const ai = state.ai[player];
-      let tick = state.tick;
-      while (ai && tick % 10 !== ai.order) tick++;
-      return thinkAi(ctx, { ...state, tick }).commands.filter((c) => c.issuer === player);
-    },
-  };
-}
-
-type Play = ReturnType<typeof play>;
-
-const army = (state: GameState, player: PlayerId) =>
-  state.units.filter((u) => u.ownerId === player && isAlive(u) && isSoldier(u));
 
 /** `ids` as an expedition already marching on `target`. */
 const marching = (match: Play, ids: number[], target: Vec2): AiMission => ({

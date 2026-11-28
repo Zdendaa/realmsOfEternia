@@ -1,4 +1,4 @@
-import { AI_RULES } from '@roe/game-data';
+import { AI_RULES, type AbilityId } from '@roe/game-data';
 import {
   startSlotsOf,
   type Decoration,
@@ -14,7 +14,8 @@ import { stockOf } from '../economy/stock.js';
 import { cellCenterOf, nearestWalkableCell } from '../nav/navGrid.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../state/resourceNodes.js';
-import { isAlive, type UnitInstance } from '../state/units.js';
+import { isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
+import { castInRange } from '../heroes/abilities.js';
 import { viewOf } from '../vision/view.js';
 import { buildingSeen, isVisible, updateVision } from '../vision/vision.js';
 
@@ -55,6 +56,10 @@ export interface AiKnowledge {
   /** Its training queues and tower upgrades. */
   readonly training: GameState['training'];
   readonly upgrades: GameState['upgrades'];
+  /** Its fallen heroes. */
+  readonly graves: GameState['graves'];
+  /** Whether `hero` could cast `ability` at `target` from where it stands. */
+  readonly castInRange: (hero: UnitInstance, ability: AbilityId, target: CastTarget) => boolean;
   /** Whether `owner` is an enemy still in the game (monsters are). */
   readonly isEnemy: (owner: PlayerId | null) => boolean;
   /** The point `distance` along the way its units would walk from `from` to `to`. */
@@ -139,6 +144,9 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     startSlots: startSlotsOf(ctx.world.map),
     training: view.training,
     upgrades: pickOwn(view.upgrades, buildings),
+    graves: view.graves.filter((g) => g.ownerId === player),
+    castInRange: (hero, ability, target) =>
+      castInRange(state.teams, hero, ability, target, state.buildings),
     isEnemy: (owner) =>
       owner !== null &&
       state.outcome[owner]?.result !== 'lost' &&

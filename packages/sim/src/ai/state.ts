@@ -52,7 +52,21 @@ export interface AiMission {
   focus: EntityId | null;
 }
 
+/** A fallen hero it is bringing back, and who it sent. */
+export interface AiRevival {
+  grave: EntityId;
+  units: readonly EntityId[];
+  since: number;
+  /** After giving up (nobody sent): when it may try again. */
+  retryAt: number | null;
+}
+
 export interface AiArmy {
+  /** Heroes that fell back hurt, until they have recovered. */
+  resting: readonly EntityId[];
+  reviving: AiRevival | null;
+  /** When it first knew of each of its graves, by grave id. */
+  fallenAt: Readonly<Record<EntityId, number>>;
   mission: AiMission | null;
   /** Whether its base is under attack right now. */
   defending: boolean;
@@ -129,5 +143,15 @@ export const freshAiState = (
   guards: {},
   sightings: [],
   visited: [],
-  army: { mission: null, defending: false, raids: 0, failed: {}, scout: null, scoutedAt: null },
+  army: {
+    mission: null,
+    defending: false,
+    raids: 0,
+    failed: {},
+    scout: null,
+    scoutedAt: null,
+    resting: [],
+    reviving: null,
+    fallenAt: {},
+  },
 });

@@ -568,6 +568,9 @@ body,
 .dev-panel {
   top: 84px;
   left: 12px;
+  /* Clear of the controls help and the minimap below; scrolls in a short window. */
+  max-height: calc(100vh - 362px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -896,12 +899,12 @@ body,
   margin-bottom: 8px;
 }
 
-/* Development-only AI inspector, under the hero strip. */
+/* Development-only AI inspector, under the hero strip (taller while heroes lie fallen). */
 .dev-ai {
-  top: 250px;
+  top: 292px;
   right: 12px;
   width: 270px;
-  max-height: calc(100vh - 280px);
+  max-height: calc(100vh - 320px);
   overflow-y: auto;
   font-size: 11px;
 }
