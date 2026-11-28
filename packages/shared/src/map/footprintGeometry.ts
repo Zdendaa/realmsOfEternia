@@ -33,6 +33,10 @@ export function footprintCorners(area: PlacedFootprint, margin = 0): Vec2[] {
   }));
 }
 
+/** From a footprint's center to its corners, grown by `margin`. */
+const cornerRadius = ({ footprint }: PlacedFootprint, margin: number) =>
+  Math.hypot(footprint.w / 2 + margin, footprint.d / 2 + margin);
+
 /** Axis-aligned bounds of a footprint grown by `margin`. */
 export function footprintBounds(area: PlacedFootprint, margin = 0): Bounds2D {
   const corners = footprintCorners(area, margin);
@@ -51,6 +55,9 @@ export function footprintBounds(area: PlacedFootprint, margin = 0): Bounds2D {
  * rotated rectangles). A gap of 0 still rejects rectangles that merely touch.
  */
 export function footprintsOverlap(a: PlacedFootprint, b: PlacedFootprint, gap = 0): boolean {
+  // Most pairs are nowhere near each other: their circles don't even meet.
+  const reach = cornerRadius(a, gap / 2) + cornerRadius(b, gap / 2);
+  if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > reach * reach + 1e-6) return false;
   const cornersA = footprintCorners(a, gap / 2);
   const cornersB = footprintCorners(b, gap / 2);
   const axes = [footprintAxes(a), footprintAxes(b)].flatMap(({ ax, az }) => [ax, az]);

@@ -1,4 +1,4 @@
-import { AI_RULES, type AbilityId } from '@roe/game-data';
+import { AI_RULES, type AbilityId, type BuildingId } from '@roe/game-data';
 import {
   startSlotsOf,
   type Decoration,
@@ -16,6 +16,8 @@ import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../state/resourceNodes.js';
 import { isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
 import { castInRange } from '../heroes/abilities.js';
+import { findCutOff } from '../rules/enclosure.js';
+import { planWall } from '../rules/walls.js';
 import { viewOf } from '../vision/view.js';
 import { buildingSeen, isVisible, updateVision } from '../vision/vision.js';
 
@@ -56,6 +58,11 @@ export interface AiKnowledge {
   /** Its training queues and tower upgrades. */
   readonly training: GameState['training'];
   readonly upgrades: GameState['upgrades'];
+  /**
+   * How many segments of a wall line could be built now, by the same rules as a human's
+   * wall; none when the wall would shut some of its own units or sites away.
+   */
+  readonly wallRoom: (building: BuildingId, from: Vec2, to: Vec2) => number;
   /** Its fallen heroes. */
   readonly graves: GameState['graves'];
   /** Whether `hero` could cast `ability` at `target` from where it stands. */
@@ -144,6 +151,13 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     startSlots: startSlotsOf(ctx.world.map),
     training: view.training,
     upgrades: pickOwn(view.upgrades, buildings),
+    wallRoom: (building, from, to) => {
+      const plan = planWall(ctx.world, state, building, from, to, ctx.heights);
+      const fresh = plan.segments.filter((segment) => segment.status === 'ok');
+      if (fresh.length === 0) return 0;
+      const cut = findCutOff(ctx, state, player, building, fresh);
+      return cut.units > 0 || cut.sites > 0 ? 0 : fresh.length;
+    },
     graves: view.graves.filter((g) => g.ownerId === player),
     castInRange: (hero, ability, target) =>
       castInRange(state.teams, hero, ability, target, state.buildings),

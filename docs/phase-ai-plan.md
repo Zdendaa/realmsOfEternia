@@ -20,8 +20,8 @@ The goal is a computer player that builds an economy and a base, trains soldiers
 | AI.2 | **AI framework:** `sim/ai/`, AI memory in `GameState`, staggered think schedule, the AI's commands going through `validateCommand`/`applyCommand`, knowledge from its `PlayerView`, a building-spot finder, a determinism test, a dev AI inspector. First behavior: recruit serfs, gather                                       | ✅ Done   |
 | AI.3 | **Economy and base:** build orders from personality data, serf allocation across wood/stone/food, housing ahead of population, the farm → mill → bakery chain, mines, rebuilding and repairing. Headless tests: economy targets at 5 and 10 minutes                                                                             | ✅ Done   |
 | AI.4 | **Military:** training toward a target composition, base defense (pull back, gather near the threat), attack waves (gather → march → fight → retreat or regroup), scouting, clearing camps for the mines, siege against walls, towers for defensive personalities                                                               | ✅ Done   |
-| AI.5 | **Heroes:** heroes join the army or defense, rule-based ability use (area spells on clusters, buffs before engaging), retreat when low, reviving fallen heroes                                                                                                                                                                  | In review |
-| AI.6 | **Difficulty, personalities, balance:** Easy/Normal/Hard, three personalities, headless AI-vs-AI tournaments, performance with 3 AIs, a skirmish setup screen (opponents, teams, colors, difficulty). **Browser review**                                                                                                        | ⬜        |
+| AI.5 | **Heroes:** heroes join the army or defense, rule-based ability use (area spells on clusters, buffs before engaging), retreat when low, reviving fallen heroes                                                                                                                                                                  | ✅ Done   |
+| AI.6 | **Difficulty, personalities, balance:** Easy/Normal/Hard, three personalities, headless AI-vs-AI tournaments, performance with 3 AIs, a skirmish setup screen (opponents, teams, colors, difficulty). **Browser review**                                                                                                        | In review |
 | AI.7 | **Mission hooks:** `MissionDefinition` (start state per seat, objectives, triggers, AI overrides), mission state in the sim, on-screen messages. The existing waves and `clearMonsters` are moved onto it unchanged, plus one small sample mission. **Browser review**                                                          | ⬜        |
 
 AI.1 is a prerequisite and has no AI in it yet. It is kept separate because it changes core rules (hostility, victory, vision) that everything else builds on, and it is also what Phase 10 (multiplayer) needs.
@@ -197,3 +197,72 @@ The Brutal (cheating) difficulty, AI diplomacy (asking for help, changing allian
 - **Under test:** what each difficulty casts in set-up fights, falling back and returning, each way of reviving (with its delay, refusal to walk into enemies, giving up and retrying), and 18 minutes of Easy, Normal and Hard together: Normal and Hard cast, Easy never, heroes rest, no command refused.
 - **Observed** (headless, 35 minutes, not asserted): one computer player was eliminated in each of three matches (three Normal at 32 min, three Hard at 30, Easy/Normal/Hard at 18, where the Easy one fell). In AI.4’s 40-minute runs none was. This is a few seeds, not proof that difficulty orders strength.
 - **Measured** (Node, three Hard AIs, 30 minutes, up to 214 units): thinking 0.34 ms per tick on average (budget 0.5 ms), 99th percentile 3.6 ms, slowest 15 ms; whole ticks 1.4 ms on average, 99th percentile 11 ms, slowest 25 ms.
+
+### AI.6: difficulty, personalities, balance
+
+**Tournament harness** (`sim/tournament/`, run from `packages/sim`): `node scripts/tournament.mjs <difficulty|personality|mirror|crowd> --seeds 4 --jobs 8 [--limit 45] [--json out.json]`. It plays headless matches on Four Corners across several processes; duels use opposite corners and swap sides per seed. It is not part of `check`.
+
+**Making matches end**
+
+- **Storm:** an attack that sees the enemy Town Hall nearby goes straight for it (Normal and Hard).
+- **Endgame** (from 25 minutes): attacks no longer pause, grow or retreat; the soldier limit rises by 40% (at least 26); every difficulty builds at least at Normal’s pace; even Easy storms. Armies stay out unless the Town Hall is below half health, **except Defensive**, which still comes home.
+- An army at an empty target goes on to the next start position it hasn’t seen. Before, the two sides could miss each other for the whole match.
+- The first five soldiers are trained without saving for buildings (wood ran out), and the first camp attack moved from about minute 10 to about minute 5.
+
+**Difficulty.** Hard now falls back with heroes at 35% health (was 45%), may attack from minute 8.5 and attacks with 1.35 times the strength. Its **soldier pull-back is removed**: soldiers don’t heal, and in 48-match comparisons Hard did better without it (27–9 against Normal, 22–13 with it). The final settings together scored 29–11 in that comparison. Normal heroes fall back at 30%.
+
+**Personalities** are data (`AI_PERSONALITIES`): army size, attack timing and pause, scouting, towers, walls, upgrades, raid targets and the **recall rule** for a base attack while the army is out:
+
+| Personality | Recall rule                                                                   | Style                                                               |
+| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Aggressive  | only when the Town Hall is below 60% health and under attack                  | 1.25× soldiers, attacks early and often, no towers or walls         |
+| Balanced    | when the guard at home is weaker than 1.2× the attackers (not in the endgame) | in between                                                          |
+| Defensive   | always, endgame included (a lone scout is too weak to count)                  | 0.6× soldiers, many towers, a palisade, first attack from minute 27 |
+
+**Walls** (`ai/walls.ts`): a palisade front facing the middle with two short flanks, never a full ring, with a gate near the road; gaps are rebuilt.
+
+**Results** (final build, 45-minute limit, no command refused).
+
+| Difficulty (24 matches each) | Wins | Decided | Median length |
+| ---------------------------- | ---- | ------- | ------------- |
+| Hard against Easy            | 24–0 | 24      | 19.3 min      |
+| Hard against Normal          | 15–6 | 21      | 25.1 min      |
+| Normal against Easy          | 18–0 | 18      | 18.2 min      |
+
+Personalities, averaged per seat over 12 seeds (48 seats per row):
+
+| Difficulty, personality | Towers | Wall segments | First attack (min) | Army then | Attacks | Hit while out / recalled | Soldiers at 10 / 20 min | Peak |
+| ----------------------- | ------ | ------------- | ------------------ | --------- | ------- | ------------------------ | ----------------------- | ---- |
+| Normal Aggressive       | 0      | 0             | 9.8                | 15.2      | 4.3     | 1.4 / 0.8                | 14.9 / 21.3             | 34.7 |
+| Normal Balanced         | 3.8    | 0             | 16.6               | 21.6      | 3.3     | 1.2 / 0.5                | 12.6 / 20.3             | 33.5 |
+| Normal Defensive        | 10.6   | 28.4          | 29.5               | 24.3      | 2.0     | 2.7 / 2.0                | 9.5 / 11.6              | 24.5 |
+| Hard Aggressive         | 0      | 0             | 15.7               | 20.1      | 3.5     | 1.2 / 0.5                | 8.9 / 28.2              | 38.7 |
+| Hard Balanced           | 3.6    | 0             | 19.3               | 27.8      | 2.4     | 0.9 / 0.6                | 8.0 / 27.7              | 38.5 |
+| Hard Defensive          | 9.1    | 25.7          | 31.5               | 31.5      | 1.9     | 2.4 / 1.9                | 5.9 / 17.9              | 33.9 |
+
+| One against one (24 each, wins; the rest unfinished) | Normal | Hard  |
+| ---------------------------------------------------- | ------ | ----- |
+| Balanced – Aggressive                                | 21–3   | 8–16  |
+| Balanced – Defensive                                 | 10–10  | 11–11 |
+| Aggressive – Defensive                               | 3–19   | 4–19  |
+
+| Matches with a winner                               | 45-minute limit | 75-minute limit |
+| --------------------------------------------------- | --------------- | --------------- |
+| Difficulty pairs (72)                               | 63              | not run         |
+| Personality pairs (144)                             | 135             | not run         |
+| Mirrors, Easy / Normal / Hard (24 each)             | 15 / 16 / 24    | 19 / 23 / 24    |
+| Four players, free for all and two against two (24) | 7               | 23              |
+
+- **Not every match finishes within 45 minutes**, which the plan asked for. Four-player matches are slow rather than stuck.
+- **Recalling in the endgame has a cost.** With Defensive held out like the others, Normal mirrors decided 20 of 24 (16 now) and four-player matches 9 of 24 (7 now). But Defensive then recalled only 0.3 of about 1.7 times, against its rule.
+
+**Performance**
+
+- **Footprint tests** reject far-apart pairs early; they were most of the AI’s share of slow ticks (building-spot search in the 40 slowest: 303 → 90 ms). This corrects AI.4’s note: the AI was about 65% of those ticks’ time. The 5 very slowest were about 92% pathfinding.
+- **Path budget** (`MOVEMENT_RULES.expansionsPerTick`, 40,000): a tick starts no more searches once its searches have expanded that many cells. It also applies to human players: a big group order can start a few tenths of a second later.
+- Four Hard AIs, 24,000 ticks, about 280 units (Node; before the Defensive recall fix): slowest tick 38 → 23 ms, 99th percentile 8.2 → 6.9 ms; mean about 2 ms and 99.9th percentile 15.8 ms, unchanged.
+- Final build, three Hard AIs, 30 minutes, two seeds, up to 238 units: thinking 0.38 ms per tick on average (budget 0.5 ms), 99th percentile 3.3 ms, slowest 15 ms; whole ticks 1.5–1.6 ms on average, 99th percentile 5.3 ms, slowest 36 ms.
+
+**Skirmish setup screen:** shown when the URL names no match; Start opens the match as a URL, which now works in production builds too. It sets map, seed, and per seat team, color, difficulty and personality.
+
+**Not done:** `MatchRoom` still seats no computer players; that moves to the lobby (Phase 10).

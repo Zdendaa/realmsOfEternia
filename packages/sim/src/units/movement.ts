@@ -9,6 +9,11 @@ import type { UnitInstance, UnitMovement } from '../state/units.js';
 export const MOVEMENT_RULES = {
   /** Most path searches per tick; further requests wait for the next tick (oldest units first). */
   pathsPerTick: 24,
+  /**
+   * ...and once a tick's searches have expanded this many cells, no more are started:
+   * a few ways across the map cost as much as hundreds of short ones.
+   */
+  expansionsPerTick: 40_000,
   /** Ticks without progress before a unit counts as stuck. */
   stuckTicks: 15,
   /** A stuck unit this close to its goal (path length) simply stops: the spot is crowded. */
@@ -39,8 +44,10 @@ function remainingLength(x: number, z: number, waypoints: readonly Vec2[], next:
 export function planPaths(ctx: SimContext, units: UnitInstance[]): void {
   let budget: number = MOVEMENT_RULES.pathsPerTick;
   const plan = createRoutePlanner(ctx);
+  const spentBefore = ctx.paths.expandedSoFar();
   for (const unit of units) {
     if (budget === 0) return;
+    if (ctx.paths.expandedSoFar() - spentBefore >= MOVEMENT_RULES.expansionsPerTick) return;
     const m = unit.movement;
     if (!m || m.waypoints) continue;
     budget--;

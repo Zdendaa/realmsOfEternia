@@ -35,10 +35,10 @@ export interface AiDifficultyDefinition {
    * than what is left of it; null: it never does.
    */
   retreatRatio: number | null;
+  /** Whether its attacks storm a Town Hall they get at (before the endgame, too). */
+  storms: boolean;
   /** In a fight it turns everyone on the enemy closest to falling. */
   focusFire: boolean;
-  /** It sends soldiers below this share of their health home (0: none). */
-  pullBackShare: number;
   /** It trains more of what beats what it has seen of the enemy. */
   countersEnemy: boolean;
   /**
@@ -66,9 +66,9 @@ export const AI_DIFFICULTIES = {
     firstAttackSeconds: 840,
     attackScale: 0.7,
     campMargin: 1.35,
+    storms: false,
     retreatRatio: null,
     focusFire: false,
-    pullBackShare: 0,
     countersEnemy: false,
     heroCasting: null,
     heroRetreatShare: 0,
@@ -87,12 +87,12 @@ export const AI_DIFFICULTIES = {
     firstAttackSeconds: 600,
     attackScale: 1,
     campMargin: 1.35,
+    storms: true,
     retreatRatio: 1.6,
     focusFire: false,
-    pullBackShare: 0,
     countersEnemy: false,
     heroCasting: { minTargets: 2, minAllies: 2 },
-    heroRetreatShare: 0.35,
+    heroRetreatShare: 0.3,
     reviveDelaySeconds: 20,
   },
   hard: {
@@ -105,16 +105,16 @@ export const AI_DIFFICULTIES = {
     buildPauseSeconds: 0,
     maxSoldiers: 40,
     queuePerBuilding: 2,
-    firstAttackSeconds: 420,
-    attackScale: 1.1,
+    firstAttackSeconds: 510,
+    attackScale: 1.35,
     campMargin: 1.3,
+    storms: true,
     retreatRatio: 1.35,
     focusFire: true,
-    pullBackShare: 0.3,
     countersEnemy: true,
     // It waits for a spell to be worth more, and a boost for a real fight.
     heroCasting: { minTargets: 3, minAllies: 4 },
-    heroRetreatShare: 0.45,
+    heroRetreatShare: 0.35,
     reviveDelaySeconds: 0,
   },
 } as const satisfies Record<string, AiDifficultyDefinition>;
@@ -145,6 +145,32 @@ export const AI_UNIT_STRENGTH = {
   skeletonArcher: 8,
 } as const satisfies Record<UnitKind, number>;
 
+/**
+ * A computer player's wall: a diagonal front `distance` from its Town Hall toward the
+ * middle of the map, reaching `halfFront` (along each axis) to both sides, with a flank
+ * of `flank` bent back from each end, and a gate on the way through.
+ */
+export interface AiWallDefinition {
+  building: Extract<BuildingId, 'palisade' | 'stoneWall'>;
+  distance: number;
+  halfFront: number;
+  flank: number;
+  /** It starts on it once it has this many towers. */
+  afterTowers: number;
+}
+
+/**
+ * When a computer player calls its army home while its base is attacked: `always`, as
+ * soon as the attackers are worth `minThreat` (a lone scout isn't); `outmatched`, when
+ * the soldiers at home are worth less than `homeRatio` times the attackers;
+ * `nearlyLost`, only when attackers are at its Town Hall and that is below
+ * `townHallShare` of its health.
+ */
+export type AiRecallRule =
+  | { when: 'always'; minThreat: number }
+  | { when: 'outmatched'; homeRatio: number }
+  | { when: 'nearlyLost'; townHallShare: number };
+
 /** What a computer player prefers to do. */
 export interface AiPersonalityDefinition {
   name: string;
@@ -158,12 +184,47 @@ export interface AiPersonalityDefinition {
   army: Readonly<Record<SoldierKind, number>>;
   /** Siege engines it builds once it knows of an enemy base. */
   siege: Readonly<Record<SiegeKind, number>>;
+  /** The share of its difficulty's soldier limit it keeps (1: all of it). */
+  armyScale: number;
+  /** Units it queues at a training building beyond its difficulty's number. */
+  extraQueue: number;
+  /** Multiplies the difficulty's time of the first attack on a player. */
+  attackTimeScale: number;
+  /** It never attacks a player before this many seconds, whatever its difficulty. */
+  attackNotBeforeSeconds: number;
+  /** Whether it clears every camp near home before it attacks a player. */
+  campsFirst: boolean;
+  /**
+   * Whether an attack that is strong enough sets out even when it knows of no enemy
+   * building yet, to look for one itself (others only do when their army can't grow).
+   */
+  marchesBlind: boolean;
+  /** Seconds it waits after an attack before it sends the next. */
+  attackPauseSeconds: number;
+  /** When an attack on its base brings the army back from where it is. */
+  recall: AiRecallRule;
+  /**
+   * For each enemy tower it knows of covering its target, how much more strength an attack
+   * waits for (not Easy's, nor in the endgame): small armies only feed a fortress.
+   */
+  coverStrength: number;
+  /** How far toward the middle of the map it builds its towers. */
+  towerDistance: number;
+  /** The wall it builds across the way to its village, or null: none. */
+  wall: AiWallDefinition | null;
   /** Strength (`AI_UNIT_STRENGTH`) it gathers for its first attack on a player... */
   attackStrength: number;
   /** ...and how much more each further one takes. */
   attackGrowth: number;
-  /** What it upgrades its towers to, when it can spare it. */
+  /** What it upgrades its towers to, when it can spare it... */
   towerUpgrade: BuildingId | null;
+  /** ...and how many of them at most. */
+  maxUpgrades: number;
+  /**
+   * Whether its attacks go for the enemy's farms, mills and mines (until the endgame)
+   * rather than straight for the Town Hall.
+   */
+  raidsEconomy: boolean;
   /**
    * The buildings it wants, most important first. The n-th mention of a building means
    * it wants n of them, so the list includes what the starting village already has, and
@@ -174,16 +235,30 @@ export interface AiPersonalityDefinition {
 }
 
 export const AI_PERSONALITIES = {
+  // In between: a few towers, an army of every kind, attacks now and then.
   balanced: {
     name: 'Balanced',
-    serfs: 14,
+    serfs: 16,
     gather: { wood: 3, stone: 2 },
     reserve: { wood: 15, stone: 10 },
     army: { swordsman: 3, spearman: 3, archer: 4 },
     siege: { ram: 2, catapult: 1 },
-    attackStrength: 130,
+    armyScale: 1,
+    extraQueue: 0,
+    attackTimeScale: 1,
+    attackNotBeforeSeconds: 0,
+    campsFirst: true,
+    marchesBlind: false,
+    attackPauseSeconds: 90,
+    recall: { when: 'outmatched', homeRatio: 1.2 },
+    attackStrength: 150,
     attackGrowth: 30,
+    coverStrength: 18,
+    towerDistance: 22,
+    wall: null,
     towerUpgrade: null,
+    maxUpgrades: 0,
+    raidsEconomy: false,
     buildOrder: [
       'lumbermill',
       'mill',
@@ -196,6 +271,7 @@ export const AI_PERSONALITIES = {
       'goldMine',
       'ironMine',
       'barracks',
+      'woodenTower',
       'storehouse',
       'woodenTower',
       'field',
@@ -203,21 +279,35 @@ export const AI_PERSONALITIES = {
       'lumbermill',
       'field',
       'bakery',
-      'siegeWorkshop',
       'woodenTower',
+      'siegeWorkshop',
       'field',
     ],
   },
+  // No towers: more barracks and ranges, attacks early, small and again and again.
   aggressive: {
     name: 'Aggressive',
-    serfs: 12,
+    serfs: 16,
     gather: { wood: 3, stone: 1 },
-    reserve: { wood: 20, stone: 8 },
-    army: { swordsman: 3, spearman: 4, archer: 3 },
+    reserve: { wood: 10, stone: 6 },
+    army: { swordsman: 3, spearman: 5, archer: 3 },
     siege: { ram: 2, catapult: 0 },
-    attackStrength: 100,
-    attackGrowth: 25,
+    armyScale: 1.25,
+    extraQueue: 1,
+    attackTimeScale: 0.7,
+    recall: { when: 'nearlyLost', townHallShare: 0.6 },
+    attackNotBeforeSeconds: 0,
+    campsFirst: false,
+    marchesBlind: true,
+    attackPauseSeconds: 30,
+    attackStrength: 170,
+    attackGrowth: 20,
+    coverStrength: 6,
+    towerDistance: 22,
+    wall: null,
     towerUpgrade: null,
+    maxUpgrades: 0,
+    raidsEconomy: true,
     buildOrder: [
       'lumbermill',
       'mill',
@@ -225,29 +315,46 @@ export const AI_PERSONALITIES = {
       'field',
       'bakery',
       'archeryRange',
-      'ironMine',
-      'goldMine',
       'barracks',
+      'ironMine',
       'field',
+      'barracks',
       'quarry',
+      'goldMine',
       'field',
       'bakery',
+      'archeryRange',
       'lumbermill',
-      'barracks',
       'storehouse',
+      'field',
+      'mill',
       'siegeWorkshop',
     ],
   },
+  // A ring of towers behind a wall; one big, late attack with catapults.
   defensive: {
     name: 'Defensive',
-    serfs: 14,
-    gather: { wood: 1, stone: 1 },
-    reserve: { wood: 15, stone: 20 },
+    serfs: 15,
+    gather: { wood: 3, stone: 2 },
+    reserve: { wood: 15, stone: 14 },
     army: { swordsman: 3, spearman: 2, archer: 5 },
     siege: { ram: 1, catapult: 2 },
-    attackStrength: 190,
+    armyScale: 0.6,
+    extraQueue: 0,
+    attackTimeScale: 2.2,
+    recall: { when: 'always', minThreat: 16 },
+    attackNotBeforeSeconds: 1620,
+    campsFirst: true,
+    marchesBlind: false,
+    attackPauseSeconds: 420,
+    attackStrength: 230,
     attackGrowth: 40,
+    coverStrength: 18,
+    towerDistance: 22,
+    wall: { building: 'palisade', distance: 36, halfFront: 14, flank: 8, afterTowers: 2 },
     towerUpgrade: 'stoneTower',
+    maxUpgrades: 1,
+    raidsEconomy: false,
     buildOrder: [
       'lumbermill',
       'mill',
@@ -258,19 +365,26 @@ export const AI_PERSONALITIES = {
       'field',
       'archeryRange',
       'woodenTower',
+      'ironMine',
+      'goldMine',
+      'woodenTower',
       'storehouse',
       'field',
-      'goldMine',
-      'ironMine',
+      'woodenTower',
       'woodenTower',
       'barracks',
+      'woodenTower',
       'field',
+      'lumbermill',
+      'woodenTower',
       'bakery',
       'woodenTower',
       'mill',
+      'woodenTower',
       'siegeWorkshop',
       'woodenTower',
       'field',
+      'woodenTower',
     ],
   },
 } as const satisfies Record<string, AiPersonalityDefinition>;
@@ -298,13 +412,41 @@ export const AI_RULES = {
   /** Seconds it remembers where it saw enemies (when it can't look again). */
   dangerMemorySeconds: 120,
   /** The most of its serfs it has building at once, so the others keep gathering. */
-  builderShare: 0.5,
+  builderShare: 0.4,
   /** After finding no room for a building, seconds until it looks again. */
   retrySeconds: 45,
   /** Gatherers move over once a resource has this many times the stock it wants. */
   surplusFactor: 3,
   /** Where it gathers once the home ground (`HOME_RADIUS`) has nothing left. */
   farGatherRadius: 70,
+  /** Until it has this many soldiers, training doesn't wait for what it saves up for. */
+  openingArmy: 5,
+  /**
+   * An attack whose army sees the enemy Town Hall this close, with at least
+   * `stormStrength` left, goes straight for it: the Town Hall decides the game.
+   */
+  stormRadius: 24,
+  stormStrength: 90,
+  /**
+   * From this many minutes on a match must come to an end: no computer player waits
+   * between attacks, calls one off as outmatched or asks more of an attack than its first;
+   * every one calls its army home only when its Town Hall is below `endgameRecallShare`
+   * (except a personality that always recalls, which goes on doing so);
+   * each may keep `endgameArmy` times the soldiers and builds at least as fast as
+   * Normal; even Easy storms a Town Hall, and `endgameStormStrength` is enough to.
+   */
+  endgameMinutes: 25,
+  endgameArmy: 1.4,
+  endgameRecallShare: 0.5,
+  endgameStormStrength: 40,
+  /** The soldier limit in the endgame is never below this (small limits can't end it). */
+  endgameMinArmy: 26,
+  /**
+   * Knowing of this many enemy towers, a computer player (Easy excepted) builds this many
+   * more catapults than its personality's: they outrange every tower.
+   */
+  fortifiedTowers: 4,
+  extraCatapults: 2,
   /** Food training leaves in the stock. */
   trainFoodReserve: 4,
   /**
@@ -340,7 +482,7 @@ export const AI_RULES = {
   /** What a tower is worth to it as an enemy. */
   towerStrength: 25,
   /** It gives up an attack that has lost this share of its strength. */
-  brokenShare: 0.35,
+  brokenShare: 0.7,
   /** An attack on a player also counts as ready when it can't grow any further. */
   fullArmyShare: 0.9,
   /** Seconds before it sends a scout again. */
@@ -360,6 +502,9 @@ export const AI_RULES = {
   /** Seconds after which it gives a revival up, and before it tries again. */
   reviveTimeoutSeconds: 180,
   revivePauseSeconds: 90,
-  /** How far toward the middle it builds its towers, and how far around that spot. */
-  towerLine: { distance: 22, radius: 16 },
+  /** How far around its spot toward the middle it looks for room for a tower. */
+  towerRadius: 16,
+  /** Seconds between its looks at its wall, and the fewest segments it waits to afford. */
+  wallCheckSeconds: 15,
+  wallBatch: 4,
 } as const;

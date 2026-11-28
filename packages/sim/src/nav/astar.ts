@@ -54,6 +54,11 @@ export interface PathResult {
  */
 export interface PathFinder {
   findPath(from: Vec2, to: Vec2, options?: PathOptions): PathResult;
+  /**
+   * Cells expanded by all its searches so far. Only differences mean anything: what the
+   * searches since an earlier reading cost, the same on every machine.
+   */
+  expandedSoFar(): number;
 }
 
 export function createPathFinder(grid: NavGrid): PathFinder {
@@ -64,6 +69,7 @@ export function createPathFinder(grid: NavGrid): PathFinder {
   const closed = new Uint32Array(n);
   const heap = new MinHeap(n);
   let generation = 0;
+  let expandedInAll = 0;
   /** Who the running search is for, and whether it may plan through enemy walls. */
   let passer: Passer = null;
   let breaching = false;
@@ -154,7 +160,16 @@ export function createPathFinder(grid: NavGrid): PathFinder {
     return { end: best, found: false, expanded };
   };
 
+  /** `search`, counted. */
+  const counted: typeof search = (...args) => {
+    const result = search(...args);
+    expandedInAll += result.expanded;
+    return result;
+  };
+
   return {
+    expandedSoFar: () => expandedInAll,
+
     findPath(from, to, options = {}) {
       const { maxExpansions = DEFAULT_MAX_EXPANSIONS } = options;
       passer = options.passer ?? null;
@@ -171,8 +186,8 @@ export function createPathFinder(grid: NavGrid): PathFinder {
 
       const backwards = options.fromGoal ?? false;
       const { end, found, expanded } = backwards
-        ? search(goal, start, maxExpansions)
-        : search(start, goal, maxExpansions);
+        ? counted(goal, start, maxExpansions)
+        : counted(start, goal, maxExpansions);
       if (backwards && !found) {
         return { waypoints: [], reachedGoal: false, expanded, breach: null };
       }

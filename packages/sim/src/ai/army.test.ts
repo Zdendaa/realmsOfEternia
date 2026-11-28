@@ -2,6 +2,7 @@ import {
   AI_DIFFICULTIES,
   AI_PERSONALITIES,
   AI_RULES,
+  BUILDINGS,
   RESOURCE_IDS,
   SKIRMISH_MAP,
   towerOf,
@@ -45,6 +46,7 @@ const marching = (match: Play, ids: number[], target: Vec2): AiMission => ({
   stageAt: match.state.tick,
   hopAt: match.state.tick,
   focus: null,
+  storm: null,
 });
 
 /** One computer player of `difficulty` with a marching army out in the open. */
@@ -95,6 +97,58 @@ describe('defending the base', () => {
   });
 });
 
+describe('an attack on the base while the army is out', () => {
+  /** A computer player of `personality` with its army out and attackers at its village. */
+  function raided(
+    personality: AiPersonalityId,
+    attackers: number,
+    options: { homeGuard?: number; hallDamage?: number; atMinute?: number } = {},
+  ) {
+    const match = play(setupOf([['normal', personality]]));
+    if (options.atMinute) match.state = { ...match.state, tick: minutes(options.atMinute) };
+    const hall = match.hall('ai-1');
+    // Only the soldiers this places: the heroes are away with the army.
+    match.state = { ...match.state, units: match.state.units.filter((u) => !u.hero) };
+    const ids = match.add('ai-1', 'swordsman', 6, { x: 40, z: -40 });
+    const ai = match.state.ai['ai-1'] as AiState;
+    match.remember('ai-1', {
+      army: { ...ai.army, mission: marching(match, ids, { x: -60, z: -40 }) },
+    });
+    if (options.homeGuard) match.add('ai-1', 'swordsman', options.homeGuard, rallyPoint(hall));
+    if (options.hallDamage) {
+      match.state = { ...match.state, buildingDamage: { [hall.id]: options.hallDamage } };
+    }
+    match.add('human', 'spearman', attackers, { x: hall.x - 9, z: hall.z + 3 });
+    match.run(seconds(3));
+    return match.state.ai['ai-1']?.army.mission === null ? 'recalled' : 'stays out';
+  }
+
+  it('brings a Defensive army home at once, even with the base well held', () => {
+    expect(raided('defensive', 3, { homeGuard: 12 })).toBe('recalled');
+  });
+
+  it('does not bring even a Defensive army home for a lone scout', () => {
+    expect(raided('defensive', 1, { homeGuard: 4 })).toBe('stays out');
+  });
+
+  it('brings a Balanced army home only when the guard at home is not enough', () => {
+    expect(raided('balanced', 3, { homeGuard: 12 })).toBe('stays out');
+    expect(raided('balanced', 5, { homeGuard: 1 })).toBe('recalled');
+  });
+
+  it('keeps to Defensive recalling in the endgame, and holds the others out', () => {
+    const atMinute = AI_RULES.endgameMinutes + 5;
+    expect(raided('defensive', 3, { homeGuard: 12, atMinute })).toBe('recalled');
+    expect(raided('balanced', 5, { homeGuard: 1, atMinute })).toBe('stays out');
+  });
+
+  it('lets an Aggressive army fight on until the Town Hall is nearly lost', () => {
+    expect(raided('aggressive', 8)).toBe('stays out');
+    const health = BUILDINGS.townHall.health;
+    expect(raided('aggressive', 8, { hallDamage: health * 0.6 })).toBe('recalled');
+  });
+});
+
 describe('an army on the march', () => {
   it('retreats on Normal when badly outmatched', () => {
     const { match, at } = expedition('normal');
@@ -121,21 +175,6 @@ describe('an army on the march', () => {
     expect(focused.length).toBeGreaterThan(0);
     const targets = focused.map((g) => (g.command.type === 'attack' ? g.command.targetId : 0));
     expect(new Set(targets).size).toBe(targets.length);
-  });
-
-  it('sends the badly hurt home on Hard', () => {
-    const { match, ids } = expedition('hard');
-    match.state = {
-      ...match.state,
-      units: match.state.units.map((u) => (u.id === ids[0] ? { ...u, health: 10 } : u)),
-    };
-    match.run(seconds(3));
-    expect(match.state.ai['ai-1']?.army.mission?.units).not.toContain(ids[0]);
-    expect(
-      match.given.some(
-        (g) => g.command.type === 'moveUnits' && g.command.unitIds.includes(ids[0] as number),
-      ),
-    ).toBe(true);
   });
 
   it('never gives a fighting unit a new march order', () => {
@@ -343,10 +382,14 @@ describe('a whole match', () => {
     ]),
   );
   const AI = ['ai-1', 'ai-2', 'ai-3'] as const;
-  match.run(minutes(9));
-  const early = match.given.length;
-  const raidsAt9 = AI.map((p) => match.state.ai[p]?.army.raids ?? 0);
-  match.run(minutes(11));
+  /** The tick each one's first attack on a player set out. */
+  const firstRaid: Partial<Record<(typeof AI)[number], number>> = {};
+  for (let i = 0; i < minutes(20); i++) {
+    match.run(1);
+    for (const player of AI) {
+      if ((match.state.ai[player]?.army.raids ?? 0) > 0) firstRaid[player] ??= match.state.tick;
+    }
+  }
 
   it('clears camps and builds mines on its own', () => {
     for (const player of AI) {
@@ -365,10 +408,17 @@ describe('a whole match', () => {
   });
 
   it('sends no attack on a player before its time, and some after it', () => {
-    // Normal attacks from ten minutes, give or take one.
-    expect(raidsAt9).toEqual([0, 0, 0]);
-    expect(early).toBeGreaterThan(0);
-    expect(AI.reduce((sum, p) => sum + (match.state.ai[p]?.army.raids ?? 0), 0)).toBeGreaterThan(0);
+    AI.forEach((player) => {
+      const ai = match.state.ai[player] as AiState;
+      const personality = AI_PERSONALITIES[ai.personality];
+      // The difficulty's time as its personality stretches it, give or take a minute.
+      const due = Math.max(
+        AI_DIFFICULTIES.normal.firstAttackSeconds * personality.attackTimeScale,
+        personality.attackNotBeforeSeconds,
+      );
+      expect(firstRaid[player] ?? Infinity, player).toBeGreaterThanOrEqual(seconds(due - 60));
+    });
+    expect(Object.keys(firstRaid).length).toBeGreaterThan(0);
   });
 
   it('gives no command the rules refuse', () => {

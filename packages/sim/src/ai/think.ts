@@ -1,4 +1,4 @@
-import { AI_DIFFICULTIES, AI_PERSONALITIES } from '@roe/game-data';
+import { AI_DIFFICULTIES, AI_PERSONALITIES, type AiDifficultyDefinition } from '@roe/game-data';
 import type { PlayerId } from '@roe/shared';
 import type { CommandResult } from '../commands/applyCommand.js';
 import type { IssuedCommand } from '../commands/types.js';
@@ -10,10 +10,12 @@ import { searchBuildingSpot, SPOT_RULES } from './buildingSpot.js';
 import { manageEconomy } from './economy.js';
 import { manageHeroes } from './heroes.js';
 import { manageMilitary } from './military.js';
+import { manageWalls } from './walls.js';
 import { aiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
 import { observe } from './memory.js';
 import { aiRng, isThinkTick } from './schedule.js';
+import { isEndgame } from './timing.js';
 import { AI_LOG_LENGTH, type AiDecision, type AiPlayers, type AiState } from './state.js';
 
 /** A command a computer player gives this tick, with why it gives it. */
@@ -35,6 +37,7 @@ const unchangedOr = (before: AiState, after: AiState) =>
   before.sightings === after.sightings &&
   before.visited === after.visited &&
   before.army === after.army &&
+  before.wallCheckedAt === after.wallCheckedAt &&
   before.builtAt === after.builtAt &&
   before.noRoom === after.noRoom &&
   before.search === after.search &&
@@ -46,7 +49,17 @@ const unchangedOr = (before: AiState, after: AiState) =>
 /** One computer player's decision: what it learns, plans and orders. */
 function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState) {
   const knowledge = aiKnowledge(ctx, state, player);
-  const difficulty = AI_DIFFICULTIES[ai.difficulty];
+  const own = AI_DIFFICULTIES[ai.difficulty];
+  // In the endgame even the slowest builds at Normal's pace, or its economy starves.
+  const { normal } = AI_DIFFICULTIES;
+  const difficulty: AiDifficultyDefinition = isEndgame(state.tick)
+    ? {
+        ...own,
+        maxSites: Math.max(own.maxSites, normal.maxSites),
+        buildersPerSite: Math.max(own.buildersPerSite, normal.buildersPerSite),
+        buildPauseSeconds: Math.min(own.buildPauseSeconds, normal.buildPauseSeconds),
+      }
+    : own;
   const input: ManagerInput = {
     knowledge,
     memory: observe(ai, knowledge),
@@ -65,7 +78,13 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
   const cared: AiState = { ...input.memory, army: { ...input.memory.army, ...heroes.army } };
   const army = manageArmy({ ...input, memory: cared });
   const base = manageBase({ ...input, memory: cared });
-  const memory: AiState = { ...cared, ...army.memory, ...base.memory };
+  const walls = manageWalls({ ...input, memory: cared });
+  const memory: AiState = {
+    ...cared,
+    ...army.memory,
+    ...base.memory,
+    wallCheckedAt: walls.checkedAt,
+  };
   const economy = manageEconomy({ ...input, memory });
   const military = manageMilitary({ ...input, memory });
   const proposals = [
@@ -73,6 +92,7 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
     ...army.proposals,
     ...heroes.casts,
     ...base.proposals,
+    ...walls.proposals,
     ...economy,
     ...military,
   ];

@@ -50,6 +50,8 @@ export interface AiMission {
   hopAt: number;
   /** The enemy it has turned everyone on. */
   focus: EntityId | null;
+  /** The Town Hall it is storming, or null. */
+  storm: EntityId | null;
 }
 
 /** A fallen hero it is bringing back, and who it sent. */
@@ -65,6 +67,8 @@ export interface AiArmy {
   /** Heroes that fell back hurt, until they have recovered. */
   resting: readonly EntityId[];
   reviving: AiRevival | null;
+  /** Tick its latest attack on a player ended, or null. */
+  raidEndedAt: number | null;
   /** When it first knew of each of its graves, by grave id. */
   fallenAt: Readonly<Record<EntityId, number>>;
   mission: AiMission | null;
@@ -124,6 +128,8 @@ export interface AiState {
   /** Start positions (indices into the map's) it has had in sight. */
   visited: readonly number[];
   army: AiArmy;
+  /** When it last looked over its wall, or null. */
+  wallCheckedAt: number | null;
 }
 
 export type AiPlayers = Readonly<Record<PlayerId, AiState>>;
@@ -153,5 +159,7 @@ export const freshAiState = (
     resting: [],
     reviving: null,
     fallenAt: {},
+    raidEndedAt: null,
   },
+  wallCheckedAt: null,
 });

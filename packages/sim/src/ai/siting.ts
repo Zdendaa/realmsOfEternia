@@ -6,6 +6,8 @@ import type { ManagerInput } from './manager.js';
 import { isUnsafe } from './memory.js';
 import { rallyPoint } from './targets.js';
 
+/** Towers keep this far inside the line of the wall. */
+const WALL_CLEARANCE = 4;
 /** How far from its starting point a search for an ordinary building goes. */
 const SEARCH_RADIUS = 45;
 /** A harvesting building wants this many nodes within most of its work radius. */
@@ -73,8 +75,13 @@ export function siteFor(input: ManagerInput, building: BuildingId, from: number)
   }
   if (towerOf(building)) {
     // On the side the enemy comes from: toward the middle of the map.
-    const near = rallyPoint(hall, AI_RULES.towerLine.distance);
-    return findSpot(building, { near, radius: AI_RULES.towerLine.radius, accept: isSafe }, from);
+    const { towerDistance, wall } = input.personality;
+    const near = rallyPoint(hall, towerDistance);
+    // Towers stay behind its wall, so they don't take the wall's ground.
+    const inside = (spot: Vec2) =>
+      !wall || Math.hypot(spot.x - hall.x, spot.z - hall.z) < wall.distance - WALL_CLEARANCE;
+    const accept = (spot: Vec2) => isSafe(spot) && inside(spot);
+    return findSpot(building, { near, radius: AI_RULES.towerRadius, accept }, from);
   }
   const production = productionOf(building);
   if (production?.kind === 'harvest') {

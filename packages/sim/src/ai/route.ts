@@ -3,8 +3,8 @@ import type { Vec2 } from '@roe/shared';
 import { within } from './strength.js';
 
 /**
- * The legs of a long march from \`from\` to \`to\`: through the corners of an inner square
- * (\`innerShare\` of the map's size from the middle), then to the target. It keeps scouts
+ * The legs of a long march from `from` to `to`: through the corners of an inner square
+ * (`innerShare` of the map's size from the middle), then to the target. It keeps scouts
  * and armies off the edges, where the deposits and their guards lie, and out of the
  * middle. Opposite corners are reached around a third one. Short ways go straight.
  */

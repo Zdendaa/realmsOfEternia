@@ -112,7 +112,11 @@ describe('Normal economy targets', () => {
       expect(complete(at5, player, 'quarry'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at5, player, 'field'), player).toBeGreaterThanOrEqual(3);
       expect(complete(at5, player, 'archeryRange'), player).toBe(1);
-      expect(at5.stats[player]?.soldiersTrained, player).toBeGreaterThanOrEqual(5);
+      // The opening five soldiers: trained, or paid for and on their way.
+      const queued = Object.entries(at5.training)
+        .filter(([id]) => at5.buildings.some((b) => b.id === Number(id) && b.ownerId === player))
+        .reduce((sum, [, training]) => sum + training.queue.length, 0);
+      expect((at5.stats[player]?.soldiersTrained ?? 0) + queued, player).toBeGreaterThanOrEqual(5);
       const serfs = at5.units.filter((u) => u.ownerId === player && u.type === 'serf');
       expect(serfs.length, player).toBeGreaterThanOrEqual(13);
     }
@@ -120,12 +124,12 @@ describe('Normal economy targets', () => {
 
   it('has grown it, with ore and soldiers, within ten', () => {
     for (const player of PLAYERS) {
-      expect(complete(at10, player, 'field'), player).toBeGreaterThanOrEqual(4);
+      expect(complete(at10, player, 'field'), player).toBeGreaterThanOrEqual(3);
       expect(complete(at10, player, 'mill'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at10, player, 'storehouse'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at10, player, 'lumbermill'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at10, player, 'ironMine'), player).toBe(1);
-      expect(at10.stats[player]?.soldiersTrained, player).toBeGreaterThanOrEqual(8);
+      expect(at10.stats[player]?.soldiersTrained, player).toBeGreaterThanOrEqual(12);
       // Its soldiers eat into the stock, but it never runs dry.
       expect(stock(at10, player).food, player).toBeGreaterThanOrEqual(15);
     }

@@ -53,7 +53,14 @@ export function OutcomeOverlay() {
             className="selection-action"
             onClick={() => window.location.reload()}
           >
-            New game
+            Play again
+          </button>
+          <button
+            type="button"
+            className="selection-action"
+            onClick={() => window.location.assign(window.location.pathname)}
+          >
+            Main menu
           </button>
         </div>
       </section>

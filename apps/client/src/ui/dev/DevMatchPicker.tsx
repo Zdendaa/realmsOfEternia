@@ -2,7 +2,8 @@ import { MATCH } from '../../state/matchConfig';
 
 /** Matches the panel offers; any other is written into the URL (see `matchFromQuery`). */
 const MATCHES: readonly { name: string; query: string }[] = [
-  { name: 'Solo (prototype map)', query: '' },
+  { name: 'Setup screen', query: '' },
+  { name: 'Solo (prototype map)', query: '?map=prototype' },
   { name: '1 v 1', query: '?map=skirmish&teams=1,2' },
   { name: '2 v 2', query: '?map=skirmish&teams=1,2,1,2' },
   { name: '4 players, all against all', query: '?map=skirmish&teams=1,2,3,4' },

@@ -57,6 +57,9 @@ Game rules that need both primitives (`shared`) and content (`game-data`). `shar
   - The army’s expedition is a small state machine in `AiState.army` (`ai/army.ts`; targets in `ai/targets.ts`, long routes in `ai/route.ts`). It reorders only units that are neither fighting nor already headed there, so a lost order is simply given again and no blow is broken off. The vision's memory (explored ground, last-seen buildings) is not used: it depends on how long the context has run. Anything to be remembered goes into `AiState`.
   - Randomness comes only from `aiRng(ai, tick)`. The difficulty caps the commands per decision.
   - What a player builds is data (`AI_PERSONALITIES.buildOrder`, counted: it rebuilds by itself); where it goes is `ai/siting.ts`.
+  - Difficulty and personality are data (`match/ai.ts` in game-data), including when an attack on the base recalls the army (`AiRecallRule`). From `endgameMinutes` on (`ai/timing.ts`) attacks stop holding back so that matches end; only an "always" recall rule still applies then.
+  - `ai/walls.ts` plans a personality’s wall (a front toward the middle and two flanks, with a gate) with the same `planWall` and cut-off rules a player has, and rebuilds gaps.
+  - **Tournaments** (`tournament/`, `scripts/tournament.mjs`): headless AI-against-AI matches over several processes, run by hand for balance changes (a vitest file that is skipped unless `TOURNAMENT` is set).
   - `searchBuildingSpot` (`ai/buildingSpot.ts`) searches rings with the real placement rules, a limited number of spots per decision, resuming from `AiState.search`.
 - `createWorld(map, settlement)` builds the static, gameplay-relevant world: the terrain with lakes (`terrain`), the terrain flattened under the starting settlement (`heights`), the water map, the starting buildings, sampled paths, trees and rocks with stable ids, and the map's ore `deposits` (`MapDefinition.deposits`: kind gold or iron, center, radius, and an `amount` unused while deposits are infinite). Trees and rocks keep clear of deposits (radius + 5), so a mine always fits.
 - **Game state** (`GameState`) is plain, serializable data: the tick number, building instances (id, type, position, rotation, owner, `status: construction | complete`), construction progress per site, units, each player's resource stock (`stocks`, whole numbers for every resource: the six main ones plus the goods grain and flour), the remaining amounts of harvested trees and rocks (`resourceNodes`, sparse by decoration id: absent = untouched, 0 = depleted), the fields (`fields`, by building id: `{ phase: sowing | growing | harvesting, plotsDone, ripeAt }`; absent = fresh, to be sown) and the next entity id. Units carry goods in `carrying` (`{ resource, amount }` or null). The starting settlement becomes the first instances (complete), followed by the starting serfs in front of the first Town Hall; its fields start ripe. `createInitialState(world, { owner, players, resources })` gives the starting settlement to a player (the client uses the local player; the server keeps it neutral until matches have start positions) and a starting stock (`STARTING_RESOURCES` from game-data) to the owner and any further listed players. Construction progress lives in `construction` (by site id), not on the building, so the `buildings` array only changes when buildings are placed or finished and terrain or instancing never rebuild for progress. `createStateHeights(world, state)` is the terrain flattened under every building in that state.
@@ -116,7 +119,8 @@ What siege engines do differently is set by flags on their attack in game-data, 
 
 ```text
 src/
-  main.tsx, App.tsx    bootstrapping and layout (canvas plus HUD overlay)
+  main.tsx, App.tsx    bootstrapping; the setup screen, or the match the URL names
+  Game.tsx             the match layout (canvas plus HUD overlay), loaded only when needed
   render/              everything inside the <Canvas>
     GameCanvas.tsx     renderer, camera and scene root
     camera/            RTS camera (MapControls, key and edge panning, bounds clamp)
@@ -136,6 +140,8 @@ src/
   input/               input hooks (keyboard, placement, selection), pointerTarget, cursorKind, useHoverCursor
   state/               Zustand stores: gameStore (simulation), placementStore, selectionStore and settings (UI only)
 ```
+
+**Choosing a match:** the match is read from the URL once, at load (`state/matchConfig.ts`; `state/matchQuery.ts` tells whether it names one). Without one, `App` shows `ui/menu/SkirmishSetup` (form rules in `state/skirmishForm.ts`); Start and "Main menu" are ordinary page loads, so no store has to be reset between matches.
 
 Rules:
 
@@ -246,6 +252,10 @@ What this gives you: hot reload across packages, go-to-definition that lands in 
 - Relative imports in `shared`, `game-data` and `server` use the `.js` extension (NodeNext resolution). The client uses bundler resolution without extensions.
 - One React component per file, named after the component.
 - Formatting is handled by Prettier only; ESLint does not check style.
+
+## Path planning budget
+
+`planPaths` limits each tick twice: by the number of searches (`pathsPerTick`) and by the cells they expand (`MOVEMENT_RULES.expansionsPerTick`, counted by `PathFinder.expandedSoFar()`). The first search of a tick always runs; the others wait their turn. The count is the same on every machine, so the simulation stays deterministic.
 
 ## Siege rendering
 

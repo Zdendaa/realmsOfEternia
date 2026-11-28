@@ -1,17 +1,22 @@
-import { AI_RULES, isWall, towerOf, trainsOf, UNITS } from '@roe/game-data';
+import { AI_RULES, isWall, productionOf, towerOf, trainsOf, UNITS } from '@roe/game-data';
 import type { Vec2 } from '@roe/shared';
 import { depositAt, lacksSource } from './deposits.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
 import type { AiSighting } from './state.js';
+import { isEndgame } from './timing.js';
 import { distanceSq, within } from './strength.js';
 
 /** Towers this close to a building defend it. */
 const TOWER_COVER = 14;
 /** How much farther it would rather go than attack past one tower. */
-const TOWER_COST = 15;
+const TOWER_COST = 35;
 /** How much farther it would rather go to get at a Town Hall, which decides the game. */
-const TOWN_HALL_PULL = 20;
+const TOWN_HALL_PULL = 60;
+/** In the endgame, nothing but ending it counts. */
+const ENDGAME_HALL_PULL = 200;
+/** How much farther a raider of the economy would go for a farm, mill or mine. */
+const ECONOMY_PULL = 50;
 
 /** Where its army waits: before its Town Hall, toward the middle of the map. */
 export function rallyPoint(hall: Vec2, distance: number = AI_RULES.rallyDistance): Vec2 {
@@ -24,22 +29,26 @@ export function rallyPoint(hall: Vec2, distance: number = AI_RULES.rallyDistance
 }
 
 /**
- * The enemy building it would attack from \`from\`, of those it knows of: near ones first,
+ * The enemy building it would attack from `from`, of those it knows of: near ones first,
  * shy of towers, drawn to Town Halls and to where its allies already are. Walls are
  * never a target of their own (units break them when in the way). Null when it knows of
  * none.
  */
 export function chooseTarget(input: ManagerInput, from: Vec2): AiSighting | null {
   const { knowledge, memory } = input;
-  const towers = memory.sightings.filter((s) => towerOf(s.type));
   const { radius, bonus } = AI_RULES.allyPull;
+  const raiding = input.personality.raidsEconomy && !isEndgame(knowledge.tick);
   let best: AiSighting | null = null;
   let bestScore = Infinity;
   for (const sighting of memory.sightings) {
     if (isWall(sighting.type) || !knowledge.isEnemy(sighting.owner)) continue;
-    const cover = towers.filter((t) => t.id !== sighting.id && within(t, sighting, TOWER_COVER));
-    let score = Math.sqrt(distanceSq(from, sighting)) + cover.length * TOWER_COST;
-    if (sighting.type === 'townHall') score -= TOWN_HALL_PULL;
+    const cover = coverOf(memory.sightings, sighting);
+    let score = Math.sqrt(distanceSq(from, sighting)) + cover * TOWER_COST;
+    if (raiding) {
+      if (productionOf(sighting.type)) score -= ECONOMY_PULL;
+    } else if (sighting.type === 'townHall') {
+      score -= isEndgame(knowledge.tick) ? ENDGAME_HALL_PULL : TOWN_HALL_PULL;
+    }
     if (knowledge.allyUnits.some((u) => within(u, sighting, radius))) score -= bonus;
     if (score < bestScore) {
       best = sighting;
@@ -48,6 +57,12 @@ export function chooseTarget(input: ManagerInput, from: Vec2): AiSighting | null
   }
   return best;
 }
+
+/** The enemy towers it knows of that cover `building`. */
+export const coverOf = (sightings: readonly AiSighting[], building: AiSighting) =>
+  sightings.filter(
+    (s) => towerOf(s.type) && s.id !== building.id && within(s, building, TOWER_COVER),
+  ).length;
 
 /** A deposit whose guards it means to drive off, with the strength it wants for that. */
 export interface CampTarget {
@@ -72,7 +87,7 @@ export function cannotGrow({ knowledge }: ManagerInput): boolean {
 /**
  * The camp it would clear next: on a deposit in its surroundings that it hasn't seen
  * unguarded, the one it reckons weakest (iron first among equals). What it hasn't seen
- * it takes to be worth \`unknownCamp\`; each time a camp beats it off it wants more.
+ * it takes to be worth `unknownCamp`; each time a camp beats it off it wants more.
  */
 export function chooseCamp(input: ManagerInput): CampTarget | null {
   const { knowledge, memory, difficulty } = input;

@@ -75,6 +75,8 @@ export {
   type AiDifficultyId,
   type AiPersonalityDefinition,
   type AiPersonalityId,
+  type AiRecallRule,
+  type AiWallDefinition,
   type GatheredResource,
   type SiegeKind,
   type SoldierKind,

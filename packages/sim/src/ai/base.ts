@@ -82,12 +82,17 @@ function builders(input: ManagerInput): AiProposal[] {
   const serfs = knowledge.units.filter((u) => u.type === 'serf');
   const building = serfs.filter((u) => u.task.kind === 'build' || u.task.kind === 'deliver');
   let spare = Math.ceil(serfs.length * AI_RULES.builderShare) - building.length;
-  return knowledge.buildings.flatMap((site): AiProposal[] => {
+  // Buildings before wall segments; one serf is enough for a segment.
+  const walls = (b: BuildingInstance) => (isWall(b.type) ? 1 : 0);
+  const ordered = [...knowledge.buildings].sort((a, b) => walls(a) - walls(b) || a.id - b.id);
+  return ordered.flatMap((site): AiProposal[] => {
     if (site.status !== 'construction' || underThreat(input, site)) return [];
     const there = knowledge.units.filter(
       (u) => (u.task.kind === 'build' || u.task.kind === 'deliver') && u.task.siteId === site.id,
     ).length;
-    const wanted = Math.min(BUILDINGS[site.type].maxBuilders, difficulty.buildersPerSite);
+    const wanted = isWall(site.type)
+      ? 1
+      : Math.min(BUILDINGS[site.type].maxBuilders, difficulty.buildersPerSite);
     const unitIds = takeSerfs(input, site, Math.min(wanted - there, spare));
     if (unitIds.length === 0) return [];
     spare -= unitIds.length;

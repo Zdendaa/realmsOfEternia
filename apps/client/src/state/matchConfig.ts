@@ -8,6 +8,7 @@ import {
   SKIRMISH_SETTLEMENT,
   type AiDifficultyId,
   type AiPersonalityId,
+  type PlayerColorId,
   type SettlementLayout,
 } from '@roe/game-data';
 import { MAX_PLAYERS, type MapDefinition, type PlayerId } from '@roe/shared';
@@ -45,6 +46,16 @@ const SOLO: MatchConfig = {
   setup: { seed: DEFAULT_SEED, seats: [localSeat] },
 };
 
+/** The colors a comma list names, if it names a different one for each of `count` seats. */
+function colorsOf(list: string | null, count: number) {
+  const named = (list?.split(',') ?? []).slice(0, count);
+  const valid =
+    named.length === count &&
+    new Set(named).size === count &&
+    named.every((id) => (PLAYER_COLOR_IDS as readonly string[]).includes(id));
+  return valid ? (named as PlayerColorId[]) : PLAYER_COLOR_IDS.slice(0, count);
+}
+
 /** The `index`-th of a comma list, the last one when the list is shorter. */
 const pick = (list: string | null, index: number) => {
   const values = list?.split(',') ?? [];
@@ -52,11 +63,12 @@ const pick = (list: string | null, index: number) => {
 };
 
 /**
- * The match a development URL asks for (the skirmish setup screen comes later):
- * `?map=skirmish&teams=1,2,2,1&difficulty=hard,normal&personality=defensive&seed=7`.
- * `teams` has one entry per seat (2–4; default `1,2`): the first is you, the rest are
- * computer players. `difficulty` and `personality` list them in order; a shorter list
- * repeats its last value. Anything unreadable falls back to the default.
+ * The match an address asks for:
+ * `?map=skirmish&teams=1,2,2,1&colors=blue,red,green,yellow&difficulty=hard,normal&personality=defensive&seed=7`,
+ * or the single-player map (`?map=prototype`). `teams` has one entry per seat (2–4;
+ * default `1,2`): the first is you, the rest are computer players. `difficulty` and
+ * `personality` list them in order; a shorter list repeats its last value. Anything
+ * unreadable falls back to the default.
  */
 export function matchFromQuery(query: string): MatchConfig {
   const params = new URLSearchParams(query);
@@ -66,8 +78,9 @@ export function matchFromQuery(query: string): MatchConfig {
     asked.length >= 2 && asked.length <= MAX_PLAYERS && asked.every((t) => t >= 1 && t <= 4);
   const teams = valid ? asked : [1, 2];
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
+  const colors = colorsOf(params.get('colors'), teams.length);
   const seats = teams.map((team, i): SeatSetup => {
-    const color = PLAYER_COLOR_IDS[i] ?? 'blue';
+    const color = colors[i] ?? 'blue';
     if (i === 0) return { ...localSeat, team, color };
     const difficulty = pick(params.get('difficulty'), i - 1);
     const personality = pick(params.get('personality'), i - 1);
@@ -90,7 +103,7 @@ export function matchFromQuery(query: string): MatchConfig {
   };
 }
 
-/** This page's match. Only development builds read the URL. */
-export const MATCH: MatchConfig = matchFromQuery(import.meta.env.DEV ? window.location.search : '');
+/** This page's match, as its address says (the setup screen writes it). */
+export const MATCH: MatchConfig = matchFromQuery(window.location.search);
 
 export const seatOf = (player: PlayerId) => MATCH.setup.seats.find((s) => s.player === player);

@@ -1,0 +1,69 @@
+import {
+  PLAYER_COLOR_IDS,
+  type AiDifficultyId,
+  type AiPersonalityId,
+  type PlayerColorId,
+} from '@roe/game-data';
+import { MAX_PLAYERS } from '@roe/shared';
+
+/** One seat of the skirmish setup screen. The first is the human player. */
+export interface SeatForm {
+  open: boolean;
+  difficulty: AiDifficultyId;
+  personality: AiPersonalityId;
+  team: number;
+  color: PlayerColorId;
+}
+
+/** You and one Normal opponent; the other seats closed. */
+export const defaultSeats = (): SeatForm[] =>
+  Array.from({ length: MAX_PLAYERS }, (_, i) => ({
+    open: i < 2,
+    difficulty: 'normal',
+    personality: 'balanced',
+    team: i + 1,
+    color: PLAYER_COLOR_IDS[i] ?? 'blue',
+  }));
+
+/**
+ * The seats with seat `index` changed. Colors stay different: whoever had the color a
+ * seat takes gets that seat's old one.
+ */
+export function changeSeat(
+  seats: readonly SeatForm[],
+  index: number,
+  change: Partial<SeatForm>,
+): SeatForm[] {
+  const old = seats[index];
+  if (!old) return [...seats];
+  return seats.map((seat, i) => {
+    if (i === index) return { ...seat, ...change };
+    return change.color && seat.color === change.color ? { ...seat, color: old.color } : seat;
+  });
+}
+
+/** Why the match can't start, or null. */
+export function formIssue(seats: readonly SeatForm[]): string | null {
+  const open = seats.filter((s) => s.open);
+  if (open.length < 2) return 'Add at least one opponent.';
+  if (new Set(open.map((s) => s.team)).size < 2) {
+    return 'Put at least one player on another team.';
+  }
+  return null;
+}
+
+/** The address of a skirmish with these seats (what `matchFromQuery` reads). */
+export function skirmishQuery(seats: readonly SeatForm[], seed: number): string {
+  const open = seats.filter((s) => s.open);
+  const list = (values: readonly (string | number)[]) => values.join(',');
+  const opponents = open.slice(1);
+  const params = [
+    'map=skirmish',
+    `teams=${list(open.map((s) => s.team))}`,
+    `colors=${list(open.map((s) => s.color))}`,
+    `difficulty=${list(opponents.map((s) => s.difficulty))}`,
+    `personality=${list(opponents.map((s) => s.personality))}`,
+    `seed=${seed}`,
+  ];
+  return `?${params.join('&')}`;
+}

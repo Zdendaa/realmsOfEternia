@@ -18,7 +18,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "tournament": "node scripts/tournament.mjs"
   },
   "dependencies": {
     "@roe/game-data": "workspace:*",

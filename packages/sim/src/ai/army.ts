@@ -1,22 +1,28 @@
-import { AI_RULES, attackOf, isWall, towerOf } from '@roe/game-data';
+import {
+  AI_RULES,
+  attackOf,
+  buildingHealthOf,
+  depositOf,
+  isWall,
+  towerOf,
+  type AiRecallRule,
+} from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
-import { maxHealthOf } from '../heroes/heroes.js';
 import type { UnitInstance } from '../state/units.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { marchLegs } from './route.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
 import { distanceSq, isSoldier, totalStrength, within } from './strength.js';
-import { chooseCamp, chooseTarget, rallyPoint, unscouted } from './targets.js';
-import { firstAttackTick } from './timing.js';
+import { chooseCamp, chooseTarget, coverOf, rallyPoint, unscouted } from './targets.js';
+import { armyCap } from './military.js';
+import { firstAttackTick, isEndgame } from './timing.js';
 
 /** A unit ordered this close to where it should go needn't be told again. */
 const SAME_GOAL = 6;
 /** Home soldiers farther than this from the rally point are called back to it. */
 const AT_HOME = 14;
-/** The home guard must be this many times the attackers' strength, or the army returns. */
-const HOLD_RATIO = 1.2;
 /** It looks for the enemy this many seconds before it may attack. */
 const SCOUT_AHEAD = 180;
 /** The smallest army that can spare a scout. */
@@ -34,7 +40,7 @@ const centroid = (points: readonly Vec2[]): Vec2 => ({
 });
 
 /**
- * The enemies attacking its base: those within \`defendRadius\` of one of its buildings.
+ * The enemies attacking its base: those within `defendRadius` of one of its buildings.
  * Monsters by a deposit only guard it, unless they have come for a building there.
  */
 export function baseThreats({ knowledge }: ManagerInput): UnitInstance[] {
@@ -50,7 +56,37 @@ export function baseThreats({ knowledge }: ManagerInput): UnitInstance[] {
 }
 
 /**
- * Those of \`units\` that need telling to go to \`goal\`: not fighting (a new order would
+ * Whether an attack on its base brings the army back, by its personality's rule
+ * (`AiRecallRule`).
+ */
+export function mustRecall(
+  { knowledge, personality }: ManagerInput,
+  home: readonly UnitInstance[],
+  threats: readonly UnitInstance[],
+): boolean {
+  // The endgame holds armies out, but a player that always comes home still does.
+  const heldOut = isEndgame(knowledge.tick) && personality.recall.when !== 'always';
+  const recall: AiRecallRule = heldOut
+    ? { when: 'nearlyLost', townHallShare: AI_RULES.endgameRecallShare }
+    : personality.recall;
+  switch (recall.when) {
+    case 'always':
+      return totalStrength(threats) >= recall.minThreat;
+    case 'outmatched':
+      return totalStrength(home) < totalStrength(threats) * recall.homeRatio;
+    case 'nearlyLost': {
+      const hall = knowledge.townHall;
+      if (!hall) return false;
+      const left = 1 - (knowledge.buildingDamage[hall.id] ?? 0) / buildingHealthOf(hall.type);
+      return (
+        left < recall.townHallShare && threats.some((u) => within(u, hall, AI_RULES.defendRadius))
+      );
+    }
+  }
+}
+
+/**
+ * Those of `units` that need telling to go to `goal`: not fighting (a new order would
  * break off the blow), not already on their way there, and not already there.
  */
 function strays(units: readonly UnitInstance[], goal: Vec2, march: boolean): EntityId[] {
@@ -67,7 +103,7 @@ function strays(units: readonly UnitInstance[], goal: Vec2, march: boolean): Ent
     .map((u) => u.id);
 }
 
-/** One order for those of \`units\` that need it: attack-move, or (\`march\` false) walk. */
+/** One order for those of `units` that need it: attack-move, or (`march` false) walk. */
 function order(units: readonly UnitInstance[], goal: Vec2, note: string, march = true) {
   const unitIds = strays(units, goal, march);
   if (unitIds.length === 0) return [];
@@ -79,7 +115,7 @@ function order(units: readonly UnitInstance[], goal: Vec2, note: string, march =
   return [proposal];
 }
 
-/** Whether enough of \`units\` have caught up with \`hop\` (or are beyond it). */
+/** Whether enough of `units` have caught up with `hop` (or are beyond it). */
 function together(units: readonly UnitInstance[], hop: Vec2, target: Vec2): boolean {
   const left = Math.sqrt(distanceSq(hop, target));
   const there = units.filter(
@@ -88,7 +124,7 @@ function together(units: readonly UnitInstance[], hop: Vec2, target: Vec2): bool
   return there.length >= units.length * AI_RULES.togetherShare;
 }
 
-/** What it sees of the enemy around \`at\`, as strength: units, and towers. */
+/** What it sees of the enemy around `at`, as strength: units, and towers. */
 function enemyStrengthAt(knowledge: AiKnowledge, at: Vec2): number {
   const units = knowledge.enemyUnits.filter((u) => within(u, at, AI_RULES.fightRadius));
   const towers = knowledge.otherBuildings.filter(
@@ -102,6 +138,41 @@ interface Drive {
   mission: AiMission | null;
   failed: AiArmy['failed'];
   raids: number;
+}
+
+/**
+ * The enemy Town Hall an attack goes straight for: one in sight close to its army, if the
+ * difficulty storms (or it is the endgame) and enough of the army is left. Once begun, it
+ * stays on that Town Hall while it stands in sight.
+ */
+function stormTarget(input: ManagerInput, mission: AiMission, units: readonly UnitInstance[]) {
+  const { knowledge, difficulty } = input;
+  if (mission.kind !== 'raid') return null;
+  if (!difficulty.storms && !isEndgame(knowledge.tick)) return null;
+  const at = centroid(units);
+  const halls = knowledge.otherBuildings.filter(
+    (b) => b.type === 'townHall' && knowledge.isEnemy(b.ownerId),
+  );
+  const begun = halls.find((b) => b.id === mission.storm);
+  if (begun) return begun;
+  const enough = isEndgame(knowledge.tick) ? AI_RULES.endgameStormStrength : AI_RULES.stormStrength;
+  if (totalStrength(units) < enough) return null;
+  return halls.find((b) => within(b, at, AI_RULES.stormRadius)) ?? null;
+}
+
+/** Sends everyone not already at it against the Town Hall being stormed. */
+function storm(units: readonly UnitInstance[], hall: EntityId): AiProposal[] {
+  const unitIds = units
+    .filter((u) => u.task.kind !== 'cast')
+    .filter((u) => !(u.task.kind === 'attack' && u.task.targetId === hall))
+    .map((u) => u.id);
+  if (unitIds.length === 0) return [];
+  return [
+    {
+      command: { type: 'attack', unitIds, targetId: hall },
+      note: `${unitIds.length} unit(s) storm the Town Hall`,
+    },
+  ];
 }
 
 /** Turns the army on the weakest of several enemies in its fight, one at a time. */
@@ -133,7 +204,7 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   const result: Drive = { proposals: [], mission: null, failed: army.failed, raids: army.raids };
   const away = new Set([...army.resting, ...(army.reviving?.units ?? [])]);
   const alive = new Map(knowledge.units.map((u) => [u.id, u]));
-  let units = current.units.flatMap((id) => (away.has(id) ? [] : (alive.get(id) ?? [])));
+  const units = current.units.flatMap((id) => (away.has(id) ? [] : (alive.get(id) ?? [])));
   const beaten = () => {
     if (current.deposit === null) return;
     const before = army.failed[current.deposit] ?? 0;
@@ -159,22 +230,6 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   const legsTo = (from: Vec2, to: Vec2) =>
     mission.kind === 'raid' ? marchLegs(from, to, knowledge.mapSize) : [to];
 
-  // The badly hurt go home before they fall.
-  if (difficulty.pullBackShare > 0 && mission.stage === 'march') {
-    const hurt = units.filter(
-      (u) => !u.hero && u.health < maxHealthOf(u) * difficulty.pullBackShare,
-    );
-    if (hurt.length > 0) {
-      result.proposals.push(...order(hurt, rally, 'pull back', false));
-      const gone = new Set(hurt.map((u) => u.id));
-      units = units.filter((u) => !gone.has(u.id));
-      mission = { ...mission, units: units.map((u) => u.id) };
-      if (units.length === 0) {
-        beaten();
-        return result;
-      }
-    }
-  }
   if (units.length !== mission.units.length) {
     mission = { ...mission, units: units.map((u) => u.id) };
   }
@@ -190,7 +245,7 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
     }
   } else if (mission.stage === 'march') {
     const own = totalStrength(units);
-    const ratio = difficulty.retreatRatio;
+    const ratio = isEndgame(tick) || mission.storm !== null ? null : difficulty.retreatRatio;
     const outmatched =
       ratio !== null &&
       (enemyStrengthAt(knowledge, centroid(units)) > own * ratio ||
@@ -209,10 +264,13 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
           const cleared = mission.deposit !== null && memory.deposits[mission.deposit] === 'clear';
           if (cleared) return result;
         } else {
-          // At the target: once it is gone, on to the next one it knows of.
+          // At the target: once it is gone, on to the next one it knows of, or, knowing
+          // of none, to the next start position it hasn't looked at.
           const standing = memory.sightings.some((s) => within(s, mission.target, REACHED));
           if (!standing) {
-            const next = chooseTarget(input, mission.target);
+            const next =
+              chooseTarget(input, mission.target) ??
+              unscouted(knowledge, memory.visited, mission.target);
             if (!next) begin('retreat', rally);
             else {
               const target = { x: next.x, z: next.z };
@@ -230,6 +288,17 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
     if (waited || together(units, rally, rally)) return result;
   }
 
+  if (mission.stage === 'march') {
+    const hall = stormTarget(input, mission, units);
+    const storming = hall?.id ?? null;
+    if (storming !== mission.storm) mission = { ...mission, storm: storming };
+    if (hall) {
+      result.proposals.push(...storm(units, hall.id));
+      result.mission = mission;
+      return result;
+    }
+  }
+
   if (mission.stage === 'march' && difficulty.focusFire) {
     const turned = focus(input, mission, units);
     if (turned.focus !== mission.focus) mission = { ...mission, focus: turned.focus };
@@ -237,6 +306,7 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   }
   const note = { gather: 'gather', march: 'march', retreat: 'retreat' }[mission.stage];
   const marching = mission.stage !== 'retreat';
+  // (Those on a focus order are left to it; those whose target is gone aren't on one.)
   const free = units.filter((u) => mission.focus === null || u.task.kind !== 'attack');
   const goal = mission.stage === 'march' ? mission.hop : rally;
   result.proposals.push(...order(free, goal, note, marching));
@@ -244,7 +314,7 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   return result;
 }
 
-/** A new expedition of \`units\` against a camp or a player, if one is due. */
+/** A new expedition of `units` against a camp or a player, if one is due. */
 function newMission(
   input: ManagerInput,
   units: readonly UnitInstance[],
@@ -265,22 +335,39 @@ function newMission(
     stageAt: knowledge.tick,
     hopAt: knowledge.tick,
     focus: null,
+    storm: null,
   });
   const camp = chooseCamp(input);
-  if (camp && strength >= camp.need) return mission('camp', camp.at, camp.deposit);
-
-  if (knowledge.tick < firstAttackTick(input)) return null;
-  const wanted =
-    (personality.attackStrength + memory.army.raids * personality.attackGrowth) *
-    difficulty.attackScale;
-  const soldiers = units.filter((u) => !u.hero).length;
-  const full = soldiers >= difficulty.maxSoldiers * AI_RULES.fullArmyShare;
-  if (strength < wanted && !full) return null;
-  const target = chooseTarget(input, rally);
-  if (target) return mission('raid', target, null);
-  // An army that can't grow doesn't wait for the scout: it goes looking itself.
-  const unknown = full ? unscouted(knowledge, memory.visited, rally) : null;
-  return unknown ? mission('raid', unknown, null) : null;
+  const campDue = camp && strength >= camp.need ? mission('camp', camp.at, camp.deposit) : null;
+  // One that doesn't clear every camp first still wants the first: it pays for the rest.
+  const mining = knowledge.buildings.some((out) => depositOf(out.type) !== undefined);
+  const first = personality.campsFirst || !mining;
+  if (campDue && first) return campDue;
+  const raid = (): AiMission | null => {
+    if (knowledge.tick < firstAttackTick(input)) return null;
+    const { raidEndedAt } = memory.army;
+    const late = isEndgame(knowledge.tick);
+    const pause = late ? 0 : seconds(personality.attackPauseSeconds);
+    if (raidEndedAt !== null && knowledge.tick < raidEndedAt + pause) return null;
+    const grown = late ? 0 : memory.army.raids * personality.attackGrowth;
+    const wanted = (personality.attackStrength + grown) * difficulty.attackScale;
+    const soldiers = units.filter((u) => !u.hero).length;
+    const full = soldiers >= armyCap(input) * AI_RULES.fullArmyShare;
+    const target = chooseTarget(input, rally);
+    // A covered target wants a bigger army, unless the endgame forces the issue.
+    const cover =
+      target && difficulty.storms && !late
+        ? coverOf(memory.sightings, target) * personality.coverStrength
+        : 0;
+    if (strength < wanted + cover && !full) return null;
+    if (target) return mission('raid', target, null);
+    // An army that can't grow doesn't wait for the scout (nor does an impatient one):
+    // it goes looking itself.
+    const blind = full || personality.marchesBlind;
+    const unknown = blind ? unscouted(knowledge, memory.visited, rally) : null;
+    return unknown ? mission('raid', unknown, null) : null;
+  };
+  return raid() ?? campDue;
 }
 
 /** Sends one soldier to look for the enemy while it knows of no building of theirs. */
@@ -336,7 +423,7 @@ export interface ArmyPlan {
 
 /**
  * The army manager. An attack on its base comes first: the soldiers at home meet it, and
- * the army comes back too if they aren't enough. Otherwise the army is on one expedition
+ * the army comes back too when its personality says so (`mustRecall`). Otherwise the army is on one expedition
  * at a time (gather at the rally point, march together in hops, fight, retreat when
  * outmatched): against the guards of a deposit as soon as it is strong enough, and
  * against a player from the difficulty's time on. The rest wait at the rally point, and
@@ -360,7 +447,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
   if (army.scout) away.add(army.scout.unit);
   let home = soldiers.filter((u) => !away.has(u.id));
   if (threats.length > 0) {
-    if (mission && totalStrength(home) < totalStrength(threats) * HOLD_RATIO) {
+    if (mission && mustRecall(input, home, threats)) {
       mission = null;
       home = soldiers.filter((u) => u.id !== army.scout?.unit);
     }
@@ -386,10 +473,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
     const busy = new Set(mission?.units ?? []);
     if (scouted.army.scout) busy.add(scouted.army.scout.unit);
     const waiting = soldiers.filter((u) => !busy.has(u.id));
-    const fit = waiting.filter(
-      (u) => u.hero || u.health >= maxHealthOf(u) * input.difficulty.pullBackShare,
-    );
-    if (!mission) mission = newMission(input, fit, rally);
+    if (!mission) mission = newMission(input, waiting, rally);
     if (!mission) {
       const astray = waiting.filter((u) => u.task.kind === 'idle' && !within(u, rally, AT_HOME));
       proposals.push(...order(astray, rally, 'wait at the rally point'));
@@ -398,6 +482,8 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
 
   const next: AiArmy = {
     ...army,
+    raidEndedAt:
+      army.mission?.kind === 'raid' && mission?.kind !== 'raid' ? knowledge.tick : army.raidEndedAt,
     mission,
     failed,
     raids,

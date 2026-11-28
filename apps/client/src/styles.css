@@ -967,3 +967,119 @@ body,
 .dev-speed button[aria-pressed='true'] {
   outline: 2px solid #f2c95c;
 }
+
+/* The skirmish setup screen. */
+.setup {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+
+.setup-panel {
+  position: static;
+  max-width: 720px;
+  padding: 20px 24px;
+}
+
+.setup-panel h1 {
+  margin: 0;
+  color: var(--hud-accent);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.setup-panel h2 {
+  margin: 4px 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.setup-seats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.setup-seats th,
+.setup-seats td {
+  padding: 5px 8px 5px 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.setup-seats thead th {
+  color: var(--hud-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.setup-seats tbody th {
+  font-weight: 500;
+}
+
+.setup-seats label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 130px;
+}
+
+.setup-seats select {
+  font: inherit;
+  padding: 2px 4px;
+}
+
+.setup-seats tr.is-closed {
+  opacity: 0.45;
+}
+
+.setup-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.setup-hints {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.setup-muted {
+  color: var(--hud-muted);
+  font-size: 13px;
+}
+
+.setup-issue {
+  color: #f0a089;
+  font-size: 13px;
+}
+
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.setup-start {
+  border-color: var(--hud-accent);
+}
+
+.hud-menu {
+  align-self: flex-start;
+  color: var(--hud-accent);
+  pointer-events: auto;
+}
+
+/* The table scrolls on its own where the window is narrower than it. */
+@media (max-width: 640px) {
+  .setup-panel {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

@@ -16,7 +16,16 @@ import {
 import type { BuildingInstance } from '../state/gameState.js';
 import { affords, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
+import { isEndgame } from './timing.js';
 import { isSoldier, within } from './strength.js';
+
+/** The most soldiers and siege engines it keeps now. */
+export function armyCap({ difficulty, personality, knowledge }: ManagerInput): number {
+  const own = difficulty.maxSoldiers * personality.armyScale;
+  return isEndgame(knowledge.tick)
+    ? Math.max(Math.round(own * AI_RULES.endgameArmy), AI_RULES.endgameMinArmy)
+    : Math.round(own);
+}
 
 /** What it counts its soldiers by: foot soldiers and siege engines, queued ones too. */
 function armyCounts({ knowledge }: ManagerInput): Map<UnitKind, number> {
@@ -50,9 +59,10 @@ function weights(input: ManagerInput): Record<SoldierKind, number> {
 const savedFor = ({ memory }: ManagerInput): ResourceCost =>
   memory.goal ? BUILDINGS[memory.goal.building].cost : {};
 
-/** Whether the budget pays for \`cost\` on top of what is being saved up or held back. */
-function sparing(input: ManagerInput, cost: ResourceCost): boolean {
-  const held = savedFor(input);
+/** Whether the budget pays for `cost` on top of what is being saved up or held back. */
+function sparing(input: ManagerInput, cost: ResourceCost, opening = false): boolean {
+  // The first few soldiers don't wait for the next building: a camp wants clearing.
+  const held = opening ? {} : savedFor(input);
   const miners = input.knowledge.buildings.some((b) => depositOf(b.type) !== undefined);
   const food = AI_RULES.trainFoodReserve + (miners ? AI_RULES.mineFoodReserve : 0);
   return RESOURCE_IDS.every((id) => {
@@ -77,12 +87,20 @@ function training(input: ManagerInput): AiProposal[] {
   );
   return trainers.flatMap((building): AiProposal[] => {
     const queued = knowledge.training[building.id]?.queue.length ?? 0;
-    if (queued >= difficulty.queuePerBuilding || total >= difficulty.maxSoldiers) return [];
+    const queueLimit = difficulty.queuePerBuilding + personality.extraQueue;
+    if (queued >= queueLimit || total >= armyCap(input)) return [];
     /** How far a kind is below its share: lower is more wanted; null: not wanted. */
     const filled = (kind: UnitKind): number | null => {
       const have = counts.get(kind) ?? 0;
       if (attackOf(kind)?.siege) {
-        const limit = (personality.siege as Partial<Record<UnitKind, number>>)[kind] ?? 0;
+        const towers = memory.sightings.filter((s) => towerOf(s.type)).length;
+        const more =
+          kind === 'catapult' &&
+          (difficulty.storms || isEndgame(knowledge.tick)) &&
+          towers >= AI_RULES.fortifiedTowers
+            ? AI_RULES.extraCatapults
+            : 0;
+        const limit = ((personality.siege as Partial<Record<UnitKind, number>>)[kind] ?? 0) + more;
         return memory.sightings.length > 0 && have < limit ? have / limit : null;
       }
       const weight = (share as Partial<Record<UnitKind, number>>)[kind] ?? 0;
@@ -91,7 +109,8 @@ function training(input: ManagerInput): AiProposal[] {
     let best: { kind: UnitKind; level: number } | null = null;
     for (const kind of trainsOf(building.type)) {
       const level = filled(kind);
-      if (level === null || !sparing(input, UNITS[kind].cost)) continue;
+      const opening = total < AI_RULES.openingArmy;
+      if (level === null || !sparing(input, UNITS[kind].cost, opening)) continue;
       if (!best || level < best.level) best = { kind, level };
     }
     if (!best) return [];
@@ -112,6 +131,10 @@ function upgrades(input: ManagerInput): AiProposal[] {
   const { knowledge, personality } = input;
   const to = personality.towerUpgrade;
   if (!to) return [];
+  const done =
+    knowledge.buildings.filter((b) => b.type === to).length +
+    Object.keys(knowledge.upgrades).length;
+  if (done >= personality.maxUpgrades) return [];
   const calm = (tower: BuildingInstance) =>
     !knowledge.enemyUnits.some((u) => within(u, tower, AI_RULES.defendRadius));
   const tower = knowledge.buildings.find(

@@ -48,6 +48,9 @@ export function Hud() {
           <input type="checkbox" checked={allHealthBars} onChange={toggleAllHealthBars} />
           All health bars
         </label>
+        <a className="hud-menu" href={window.location.pathname}>
+          Main menu
+        </a>
       </section>
 
       <details className="hud-panel hud-controls">
