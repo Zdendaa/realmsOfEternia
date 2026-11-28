@@ -3,6 +3,7 @@ import type { ResourceCost, ResourceId } from '../resources/definitions.js';
 import type { AttackDefinition } from '../units/combat.js';
 import type { UnitKind } from '../units/definitions.js';
 import type { ProfessionId } from '../units/professions.js';
+import type { TechId } from '../research/technologies.js';
 
 /**
  * One model of a building assembled from several (a storehouse yard from props), placed
@@ -206,11 +207,12 @@ export interface BuildingDefinition {
    * yards and work areas sit on +Z), so this is 0 for now.
    */
   rotationOffset: number;
-  /**
-   * Research that unlocks it (a research id). Reserved for the technology tree (Phase 9);
-   * nothing reads it yet.
-   */
-  requires?: string;
+  /** The technology that unlocks it; absent: available from the start. */
+  requires?: TechId;
+  /** Most of it one player may have at once, construction sites included. */
+  maxPerPlayer?: number;
+  /** Technologies are researched here (the Library). */
+  researches?: boolean;
   /** Whether players may place it from the construction menu. */
   buildable: boolean;
   /** Construction cost, paid from the player's stock when the site is placed. */

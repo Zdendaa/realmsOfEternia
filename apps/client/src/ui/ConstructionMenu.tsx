@@ -36,6 +36,7 @@ function shortageMessage(building: BuildingId, stock: Readonly<ResourceAmounts>)
 
 function issueMessage(issue: CommandIssue, building: BuildingId, stock: Readonly<ResourceAmounts>) {
   if (issue === 'notEnoughResources') return shortageMessage(building, stock);
+  if (issue === 'limitReached') return `You already have a ${BUILDINGS[building].name}`;
   const deposit = depositOf(building);
   if (issue === 'deposit' && deposit) {
     return `Must be built on ${deposit === 'iron' ? 'an iron' : 'a gold'} deposit`;

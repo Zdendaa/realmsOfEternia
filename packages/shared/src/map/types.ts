@@ -136,6 +136,8 @@ export interface StartSlotDefinition {
   quarterTurns: QuarterTurns;
   /** Heroes of the player in this slot: each map or mission can give others, or none. */
   heroes?: readonly StartingHeroDefinition[];
+  /** Technology ids the player in this slot starts with already researched. */
+  research?: readonly string[];
 }
 
 export interface MapDefinition {

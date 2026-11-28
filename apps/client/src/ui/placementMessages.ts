@@ -5,7 +5,7 @@ import type { PlacementIssue, WallIssue } from '@roe/sim';
  * names the missing resources itself (`notEnoughResources`).
  */
 export const PLACEMENT_MESSAGES: Record<
-  PlacementIssue | WallIssue | 'notEnoughResources' | 'gameOver',
+  PlacementIssue | WallIssue | 'notEnoughResources' | 'gameOver' | 'limitReached',
   string
 > = {
   badWall: 'Not a wall line',
@@ -26,4 +26,6 @@ export const PLACEMENT_MESSAGES: Record<
   // Replaced by the ore in `issueMessage` ("Must be built on a gold deposit").
   deposit: 'Must be built on an ore deposit',
   notEnoughResources: 'Not enough resources',
+  // Replaced by the building in `issueMessage` ("You already have a Library").
+  limitReached: 'You already have one',
 };

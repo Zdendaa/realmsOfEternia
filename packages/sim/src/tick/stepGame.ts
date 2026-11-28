@@ -15,6 +15,7 @@ import { updateGraves } from '../heroes/graves.js';
 import { progressConstruction } from '../construction/construction.js';
 import { progressRepairs } from '../construction/repair.js';
 import { progressTraining } from '../training/training.js';
+import { progressResearch } from '../research/research.js';
 import { syncContext, type SimContext } from '../context/simContext.js';
 import { commitEconomy, createEconomyDraft } from '../economy/draft.js';
 import type { GameState } from '../state/gameState.js';
@@ -48,7 +49,7 @@ export interface StepResult {
  * workers: harvesting, farming; fighters: targets, chases, strikes) → the tick's damage
  * and deaths (units; then buildings, which fall into ruins with their workers) → route invalidation → path planning → walking → separation → construction
  * and repair work → workers for production buildings that have none (housing permitting) → trained
- * units leaving their building → mission triggers that are due → removal
+ * units leaving their building → research finishing → mission triggers that are due → removal
  * of corpses that have lain long enough. `ctx` is synced along the
  * way and left matching the returned state. The given state is never mutated.
  */
@@ -170,6 +171,8 @@ export function stepGame(
   const hired = hireWorkers(current.teams, buildings, units, current.nextEntityId);
   // Trained units leave their building (housing permitting, after this tick's workers).
   const trained = progressTraining(buildings, current.training, units, current.tick, hired);
+  // Research that is due finishes; a player whose Library fell loses its queue.
+  const studied = progressResearch(buildings, current.research, current.tick);
   // Mission triggers that are due fire (monster waves march in).
   const fired = runTriggers(triggersOf(ctx.world.map), current.mission, current.tick, {
     buildings,
@@ -215,6 +218,7 @@ export function stepGame(
     projectiles,
     towerCooldowns,
     upgrades,
+    research: studied.research,
     training: trained.training,
     nextEntityId,
   };

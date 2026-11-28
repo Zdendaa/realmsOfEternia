@@ -1,6 +1,7 @@
 import { HEXAGON_PACK } from '../assets/hexagonPack.js';
 import { MEDIEVAL_PACK } from '../assets/medievalPack.js';
 import { SIEGE_MODELS, SIEGE_SIZE } from '../assets/siegeModels.js';
+import type { TechId } from '../research/technologies.js';
 import type { UnitKind } from '../units/definitions.js';
 import { BUILDING_SIGHT } from './sight.js';
 import type { BuildingDefinition } from './types.js';
@@ -382,6 +383,22 @@ export const BUILDINGS = {
     maxBuilders: 4,
     trains: ['ram', 'catapult'],
   },
+  library: {
+    id: 'library',
+    name: 'Library',
+    description: 'Scholars research technologies: new buildings, units and tower types.',
+    modelPath: hexagonModel('building_church'),
+    scale: H,
+    footprint: { w: 4.5, d: 5 },
+    yard: true,
+    rotationOffset: 0,
+    buildable: true,
+    cost: { wood: 10, stone: 8, gold: 4 },
+    buildTime: 60,
+    maxBuilders: 4,
+    maxPerPlayer: 1,
+    researches: true,
+  },
   palisade: {
     id: 'palisade',
     name: 'Palisade',
@@ -700,6 +717,18 @@ export function buildingHealthOf(type: BuildingId): number {
 /** How far a building of this type sees in the fog of war. */
 export const buildingSightOf = (type: BuildingId): number =>
   (BUILDINGS[type] as BuildingDefinition).sight ?? BUILDING_SIGHT.default;
+
+/** Whether technologies are researched in a building of this type (the Library). */
+export const researchesAt = (type: BuildingId): boolean =>
+  (BUILDINGS[type] as BuildingDefinition).researches === true;
+
+/** Most buildings of this type one player may have; absent: no limit. */
+export const maxPerPlayerOf = (type: BuildingId): number | undefined =>
+  (BUILDINGS[type] as BuildingDefinition).maxPerPlayer;
+
+/** The technology that unlocks a building type, if any. */
+export const buildingRequirementOf = (type: BuildingId): TechId | undefined =>
+  (BUILDINGS[type] as BuildingDefinition).requires;
 
 /** The units a building type trains (empty for most buildings). */
 export const trainsOf = (type: BuildingId): readonly UnitKind[] =>

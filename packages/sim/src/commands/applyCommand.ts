@@ -12,6 +12,9 @@ import {
   attackOf,
   isHeroId,
   abilityOf,
+  maxPerPlayerOf,
+  researchesAt,
+  TECHNOLOGIES,
 } from '@roe/game-data';
 import { areEnemies } from '../combat/hostility.js';
 import { fireTrigger, nextWaveTrigger, triggersOf } from '../mission/mission.js';
@@ -47,6 +50,13 @@ import {
 import { gainExperience, hasHero, spawnHero } from '../heroes/heroes.js';
 import { abilityIssue, isCastPoint } from '../heroes/abilities.js';
 import { approachPoint } from '../combat/buildings.js';
+import {
+  cancelResearchAt,
+  enqueueResearch,
+  researchIssues,
+  researchOf,
+  type ResearchIssue,
+} from '../research/research.js';
 import { raiseDebugFort } from './debugFort.js';
 import { DEBUG_RESOURCES } from './types.js';
 import type {
@@ -71,10 +81,17 @@ import type {
   StopCommand,
   CancelTrainingCommand,
   TrainUnitCommand,
+  StartResearchCommand,
+  CancelResearchCommand,
 } from './types.js';
 
 export type CommandIssue =
   | PlacementIssue
+  | ResearchIssue
+  /** Technologies are researched only at a Library. */
+  | 'notLibrary'
+  /** The issuer already has as many of that building as one player may. */
+  | 'limitReached'
   | WallIssue
   /** Only a plain wall segment can become a gate. */
   | 'notWallSegment'
@@ -292,6 +309,66 @@ function checkDebugSpawn(ctx: SimContext, command: DebugSpawnCommand | DebugFort
   return isInPlayableArea(ctx.world.map, command.x, command.z) ? OK : fail('outOfBounds');
 }
 
+/** Whether `issuer` already has as many buildings of `type` as one player may (sites count). */
+function atLimit(state: GameState, issuer: PlayerId, type: BuildingId): boolean {
+  const max = maxPerPlayerOf(type);
+  if (max === undefined) return false;
+  return state.buildings.filter((b) => b.ownerId === issuer && b.type === type).length >= max;
+}
+
+/** The issuer's own, complete Library. */
+function checkLibrary(state: GameState, issuer: PlayerId, buildingId: EntityId) {
+  const base = checkOwnComplete(state, issuer, buildingId);
+  if (!base.ok) return base;
+  const building = findBuilding(state, buildingId) as BuildingInstance;
+  return researchesAt(building.type) ? OK : fail('notLibrary');
+}
+
+function checkStartResearch(state: GameState, issuer: PlayerId, command: StartResearchCommand) {
+  const base = checkLibrary(state, issuer, command.buildingId);
+  if (!base.ok) return base;
+  const issues: CommandIssue[] = researchIssues(researchOf(state.research, issuer), command.tech);
+  if (!canAfford(stockOf(state, issuer), TECHNOLOGIES[command.tech].cost)) {
+    issues.push('notEnoughResources');
+  }
+  return issues.length === 0 ? OK : fail(...issues);
+}
+
+function checkCancelResearch(state: GameState, issuer: PlayerId, command: CancelResearchCommand) {
+  const base = checkLibrary(state, issuer, command.buildingId);
+  if (!base.ok) return base;
+  const queued = researchOf(state.research, issuer).queue.length;
+  return command.index < queued ? OK : fail('notQueued');
+}
+
+function startResearch(state: GameState, issuer: PlayerId, command: StartResearchCommand) {
+  const paid = withStock(
+    state,
+    issuer,
+    pay(stockOf(state, issuer), TECHNOLOGIES[command.tech].cost),
+  );
+  const current = researchOf(state.research, issuer);
+  const research = {
+    ...state.research,
+    [issuer]: enqueueResearch(current, command.tech, state.tick),
+  };
+  return { ...paid, research };
+}
+
+/** The technology and those that needed it leave the queue; each is refunded. */
+function cancelResearch(state: GameState, issuer: PlayerId, command: CancelResearchCommand) {
+  const current = researchOf(state.research, issuer);
+  const { research, removed } = cancelResearchAt(current, command.index, state.tick);
+  const stock = removed.reduce(
+    (sum, tech) => refund(sum, TECHNOLOGIES[tech].cost),
+    stockOf(state, issuer),
+  );
+  return {
+    ...withStock(state, issuer, stock),
+    research: { ...state.research, [issuer]: research },
+  };
+}
+
 /** Placement rules for the spot, then the cost (an unknown building has no cost to check). */
 function checkPlace(
   ctx: SimContext,
@@ -301,6 +378,7 @@ function checkPlace(
 ): CommandCheck {
   const issues: CommandIssue[] = [...checkPlacement(ctx.world, state, command, ctx.heights).issues];
   const known = isBuildingId(command.building);
+  if (known && atLimit(state, issuer, command.building)) issues.push('limitReached');
   if (known && !canAfford(stockOf(state, issuer), BUILDINGS[command.building].cost)) {
     issues.push('notEnoughResources');
   }
@@ -458,6 +536,10 @@ export function validateCommand(
       return checkTrain(state, issuer, command);
     case 'cancelTraining':
       return checkCancelTraining(state, issuer, command);
+    case 'startResearch':
+      return checkStartResearch(state, issuer, command);
+    case 'cancelResearch':
+      return checkCancelResearch(state, issuer, command);
     case 'debugSpawn': {
       const check = checkDebugSpawn(ctx, command);
       if (!check.ok || !isHeroId(command.unit)) return check;
@@ -902,6 +984,10 @@ export function applyCommand(
       return { ok: true, state: trainUnit(state, issuer, command) };
     case 'cancelTraining':
       return { ok: true, state: cancelTraining(state, issuer, command) };
+    case 'startResearch':
+      return { ok: true, state: startResearch(state, issuer, command) };
+    case 'cancelResearch':
+      return { ok: true, state: cancelResearch(state, issuer, command) };
     case 'debugSpawn':
       return { ok: true, state: debugSpawn(state, issuer, command) };
     case 'debugWave':

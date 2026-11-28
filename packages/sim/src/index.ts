@@ -40,6 +40,18 @@ export {
   trainTicks,
   type TrainingQueue,
 } from './training/training.js';
+export {
+  hasResearched,
+  isUnlocked,
+  NO_RESEARCH,
+  researchIssues,
+  researchOf,
+  researchProgress,
+  researchTicks,
+  type PlayerResearch,
+  type ResearchIssue,
+  type ResearchState,
+} from './research/research.js';
 export { approachPoint, buildingMaxHealth } from './combat/buildings.js';
 export { combatTicks } from './combat/fighting.js';
 export { areAllies, areEnemies, MONSTER_PLAYER, type Teams } from './combat/hostility.js';

@@ -29,8 +29,22 @@ export {
   buildingSightOf,
   productionOf,
   trainsOf,
+  researchesAt,
+  maxPerPlayerOf,
+  buildingRequirementOf,
   type BuildingId,
 } from './buildings/definitions.js';
+export {
+  isTechId,
+  prerequisitesOf,
+  RESEARCH_RULES,
+  TECH_IDS,
+  TECHNOLOGIES,
+  type TechBranch,
+  type TechId,
+  type TechnologyDefinition,
+} from './research/technologies.js';
+export { unitRequirementOf, unlocksOf } from './research/unlocks.js';
 export { BUILDING_SIGHT } from './buildings/sight.js';
 export { REPAIR_RULES } from './buildings/repair.js';
 export { WALL_RULES } from './buildings/walls.js';

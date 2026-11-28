@@ -1,12 +1,14 @@
 import {
   BUILDINGS,
   isBuildingId,
+  isTechId,
   isWall,
   productionOf,
   STARTING_RESOURCES,
   type BuildingId,
   type ResourceAmounts,
   type ResourceId,
+  type TechId,
 } from '@roe/game-data';
 import {
   toSlotPoint,
@@ -22,6 +24,7 @@ import type { Projectile } from '../combat/projectiles.js';
 import type { TowerCooldowns } from '../combat/towers.js';
 import type { TowerUpgrades } from '../combat/upgrades.js';
 import type { TrainingQueue } from '../training/training.js';
+import { NO_RESEARCH, type PlayerResearch, type ResearchState } from '../research/research.js';
 import { FRESH_MISSION, type MissionState } from '../mission/mission.js';
 import type { Outcome, PlayerStats } from '../rules/outcome.js';
 import type { SimWorld } from '../world/createWorld.js';
@@ -112,6 +115,11 @@ export interface GameState {
   readonly projectiles: readonly Projectile[];
   /** When each tower may shoot again. Changes when one shoots or falls. */
   readonly towerCooldowns: TowerCooldowns;
+  /**
+   * What each player has researched and has queued at its Library. Changes when research
+   * is queued, cancelled or finished.
+   */
+  readonly research: ResearchState;
   /** Towers being upgraded, by building id. Changes when one starts, ends or falls. */
   readonly upgrades: TowerUpgrades;
   /**
@@ -155,6 +163,11 @@ export interface InitialStateOptions {
   players?: readonly PlayerId[];
   /** Starting stock of every listed player; defaults to `STARTING_RESOURCES`. */
   resources?: Readonly<ResourceAmounts>;
+  /**
+   * Technologies every player starts with already researched (tests, scenarios), on top
+   * of their start slot's `research`.
+   */
+  research?: readonly TechId[];
 }
 
 /**
@@ -205,6 +218,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   const resources = options.resources ?? STARTING_RESOURCES;
   const stockHolders = holders.filter((p): p is PlayerId => typeof p === 'string');
   const stocks = Object.fromEntries(stockHolders.map((player) => [player, { ...resources }]));
+  const research = startingResearch(world, holders, stockHolders, options.research ?? []);
   const fields = Object.fromEntries(
     buildings.filter((b) => productionOf(b.type)?.kind === 'farm').map((b) => [b.id, RIPE_FIELD]),
   );
@@ -221,6 +235,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     projectiles: [],
     towerCooldowns: {},
     upgrades: {},
+    research,
     training: {},
     buildingDamage: {},
     ruins: [],
@@ -241,6 +256,29 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
       withHeroes,
     );
   }, initial);
+}
+
+/**
+ * Each player's research at the start: `common` plus its slot's. Players with nothing
+ * researched get no entry. Unknown ids in map data are an error.
+ */
+function startingResearch(
+  world: SimWorld,
+  holders: readonly (PlayerId | null | undefined)[],
+  players: readonly PlayerId[],
+  common: readonly TechId[],
+): ResearchState {
+  const research: Record<PlayerId, PlayerResearch> = {};
+  for (const player of players) {
+    const slot = world.slots.find((s) => holders[s.index] === player);
+    const fromSlot = slot?.research ?? [];
+    for (const id of fromSlot) {
+      if (!isTechId(id)) throw new Error(`Unknown technology "${id}" in start slot ${slot?.index}`);
+    }
+    const done = [...new Set([...common, ...(fromSlot as readonly TechId[])])];
+    if (done.length > 0) research[player] = { ...NO_RESEARCH, done };
+  }
+  return research;
 }
 
 /** True for buildings of the hand-authored starting settlement (not placed by a player). */

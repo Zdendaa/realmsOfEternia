@@ -1,8 +1,10 @@
 import {
   isAbilityId,
   isBuildingId,
+  isTechId,
   isUnitKind,
   type AbilityId,
+  type TechId,
   type BuildingId,
   type UnitKind,
 } from '@roe/game-data';
@@ -128,6 +130,23 @@ export interface CancelTrainingCommand {
   index: number;
 }
 
+/** Queue a technology at the issuer's Library; paid now. */
+export interface StartResearchCommand {
+  type: 'startResearch';
+  buildingId: EntityId;
+  tech: TechId;
+}
+
+/**
+ * Remove the technology at `index` from the Library's queue, with every later one that
+ * needs it; all of them are refunded.
+ */
+export interface CancelResearchCommand {
+  type: 'cancelResearch';
+  buildingId: EntityId;
+  index: number;
+}
+
 /** The given units drop what they are doing (orders, targets, routes) and stand. */
 export interface StopCommand {
   type: 'stop';
@@ -215,6 +234,8 @@ export type Command =
   | StopCommand
   | TrainUnitCommand
   | CancelTrainingCommand
+  | StartResearchCommand
+  | CancelResearchCommand
   | DebugSpawnCommand
   | DebugWaveCommand
   | DebugResourcesCommand
@@ -344,6 +365,16 @@ export function parseCommand(input: unknown): Command | null {
       const { buildingId, index } = data;
       if (!isEntityId(buildingId) || !isNodeId(index)) return null;
       return { type: 'cancelTraining', buildingId, index };
+    }
+    case 'startResearch': {
+      const { buildingId, tech } = data;
+      if (!isEntityId(buildingId) || !isTechId(tech)) return null;
+      return { type: 'startResearch', buildingId, tech };
+    }
+    case 'cancelResearch': {
+      const { buildingId, index } = data;
+      if (!isEntityId(buildingId) || !isNodeId(index)) return null;
+      return { type: 'cancelResearch', buildingId, index };
     }
     case 'debugWave':
       return { type: 'debugWave' };

@@ -1,4 +1,5 @@
 import type { ResourceCost } from '../resources/definitions.js';
+import type { TechId } from '../research/technologies.js';
 import type { CombatStats } from './combat.js';
 
 export interface UnitDefinition {
@@ -21,11 +22,8 @@ export interface UnitDefinition {
   cost: ResourceCost;
   /** Hard upper limit of this unit type per player; housing usually limits first. */
   maxPerPlayer: number;
-  /**
-   * Research that unlocks it (a research id). Reserved for the technology tree (Phase 9);
-   * nothing reads it yet.
-   */
-  requires?: string;
+  /** The technology that unlocks it; absent: available from the start. */
+  requires?: TechId;
   /** The player can select it and give it orders (workers run on their own). */
   controllable: boolean;
   /** Health, armor and (for fighting units) the attack. */
