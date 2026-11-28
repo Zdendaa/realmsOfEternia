@@ -2,19 +2,18 @@ import {
   AI_RULES,
   attackOf,
   BUILDINGS,
-  depositOf,
   isWall,
-  RESOURCE_IDS,
   towerOf,
   trainsOf,
   UNITS,
   upgradesOf,
+  type BuildingId,
   type ResourceCost,
   type SoldierKind,
   type UnitKind,
 } from '@roe/game-data';
 import type { BuildingInstance } from '../state/gameState.js';
-import { affords, spend } from './budget.js';
+import { affords, sparing, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { isEndgame } from './timing.js';
 import { isSoldier, within } from './strength.js';
@@ -56,23 +55,9 @@ function weights(input: ManagerInput): Record<SoldierKind, number> {
   return result;
 }
 
-/** What the goal of its build order costs: training leaves that in the stock. */
-const savedFor = ({ memory }: ManagerInput): ResourceCost =>
-  memory.goal ? BUILDINGS[memory.goal.building].cost : {};
-
-/** Whether the budget pays for `cost` on top of what is being saved up or held back. */
-function sparing(input: ManagerInput, cost: ResourceCost, opening = false): boolean {
-  // The first few soldiers don't wait for the next building: a camp wants clearing.
-  const held = opening ? {} : savedFor(input);
-  const miners = input.knowledge.buildings.some((b) => depositOf(b.type) !== undefined);
-  const food = AI_RULES.trainFoodReserve + (miners ? AI_RULES.mineFoodReserve : 0);
-  return RESOURCE_IDS.every((id) => {
-    const needed = cost[id] ?? 0;
-    if (needed === 0) return true;
-    const reserve = (held[id] ?? 0) + (id === 'food' ? food : 0);
-    return input.budget[id] - needed >= reserve;
-  });
-}
+/** Its soldiers and siege engines, those queued too. */
+export const soldierCount = (input: ManagerInput) =>
+  [...armyCounts(input).values()].reduce((sum, n) => sum + n, 0);
 
 /**
  * Fills its training queues: the kind furthest below its share among those it can pay
@@ -110,9 +95,10 @@ function training(input: ManagerInput): AiProposal[] {
     let best: { kind: UnitKind; level: number } | null = null;
     for (const kind of trainsOf(building.type)) {
       const level = filled(kind);
+      // The first few soldiers don't wait for what is saved up: a camp wants clearing.
       const opening = total < AI_RULES.openingArmy;
       if (level === null || !canTrain(knowledge, kind)) continue;
-      if (!sparing(input, UNITS[kind].cost, opening)) continue;
+      if (!sparing(input, UNITS[kind].cost, { opening })) continue;
       if (!best || level < best.level) best = { kind, level };
     }
     if (!best) return [];
@@ -128,26 +114,56 @@ function training(input: ManagerInput): AiProposal[] {
   });
 }
 
-/** Upgrades one of its wooden towers (or whatever leads there) when it can spare it. */
-function upgrades(input: ManagerInput): AiProposal[] {
+/** The types a tower of `from` goes through to become `to`; null: it never can. */
+export function towerPath(from: BuildingId, to: BuildingId): BuildingId[] | null {
+  for (const next of upgradesOf(from)) {
+    if (next === to) return [next];
+    const rest = towerPath(next, to);
+    if (rest) return [next, ...rest];
+  }
+  return null;
+}
+
+/**
+ * The tower it would upgrade now, and into what: one step along the way to its
+ * personality's type. A tower it has begun with goes first; it begins no more of them
+ * than its personality's limit.
+ */
+export function towerUpgradeStep(
+  input: ManagerInput,
+): { tower: BuildingInstance; to: BuildingId } | null {
   const { knowledge, personality } = input;
-  const to = personality.towerUpgrade;
-  if (!to || !canBuild(knowledge, to)) return [];
-  const done =
-    knowledge.buildings.filter((b) => b.type === to).length +
-    Object.keys(knowledge.upgrades).length;
-  if (done >= personality.maxUpgrades) return [];
+  const target = personality.towerUpgrade;
+  if (!target) return null;
+  // The types past the first (wooden) tower on the way: those are begun.
+  const begun = new Set(towerPath('woodenTower', target) ?? [target]);
+  const started = knowledge.buildings.filter(
+    (b) => begun.has(b.type) || knowledge.upgrades[b.id],
+  ).length;
   const calm = (tower: BuildingInstance) =>
     !knowledge.enemyUnits.some((u) => within(u, tower, AI_RULES.defendRadius));
-  const tower = knowledge.buildings.find(
+  const ready = knowledge.buildings.filter(
     (b) =>
       b.status === 'complete' &&
-      upgradesOf(b.type).includes(to) &&
       !knowledge.upgrades[b.id] &&
+      (begun.has(b.type) || started < personality.maxUpgrades) &&
+      towerPath(b.type, target) !== null &&
       calm(b),
   );
+  const tower = ready.find((b) => begun.has(b.type)) ?? ready[0];
+  const to = tower && towerPath(tower.type, target)?.[0];
+  return tower && to ? { tower, to } : null;
+}
+
+/** Upgrades a tower when it can spare it (and has researched what the step needs). */
+function upgrades(input: ManagerInput): AiProposal[] {
+  const step = towerUpgradeStep(input);
+  if (!step || !canBuild(input.knowledge, step.to)) return [];
+  const { tower, to } = step;
   const cost: ResourceCost = BUILDINGS[to].cost;
-  if (!tower || !affords(input.budget, cost) || !sparing(input, cost)) return [];
+  // It doesn't wait for what research is saving up: it researches all the time, and the
+  // upgrade is what some of that research was for (a few steps in all, so little delay).
+  if (!affords(input.budget, cost) || !sparing(input, cost, { study: false })) return [];
   spend(input.budget, cost);
   return [
     {

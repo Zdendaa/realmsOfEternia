@@ -9,6 +9,7 @@ import { searchBuildingSpot, SPOT_RULES } from './buildingSpot.js';
 import { manageEconomy } from './economy.js';
 import { manageHeroes } from './heroes.js';
 import { manageMilitary } from './military.js';
+import { manageResearch } from './research.js';
 import { manageWalls } from './walls.js';
 import { aiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
@@ -41,7 +42,9 @@ const unchangedOr = (before: AiState, after: AiState) =>
   before.noRoom === after.noRoom &&
   before.search === after.search &&
   before.goal?.building === after.goal?.building &&
-  before.goal?.waiting === after.goal?.waiting
+  before.goal?.waiting === after.goal?.waiting &&
+  before.study?.tech === after.study?.tech &&
+  before.study?.waiting === after.study?.waiting
     ? before
     : after;
 
@@ -73,12 +76,17 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
   const walls = isOff(ai, 'walls')
     ? { proposals: [], checkedAt: cared.wallCheckedAt }
     : manageWalls({ ...input, memory: cared });
-  const memory: AiState = {
+  const planned: AiState = {
     ...cared,
     ...army.memory,
     ...base.memory,
     wallCheckedAt: walls.checkedAt,
   };
+  // Research spends after the base and before the soldiers, who leave what it saves for.
+  const research = isOff(ai, 'research')
+    ? { proposals: [], study: null }
+    : manageResearch({ ...input, memory: planned });
+  const memory: AiState = { ...planned, study: research.study };
   const economy = isOff(ai, 'economy') ? [] : manageEconomy({ ...input, memory });
   const military = isOff(ai, 'training') ? [] : manageMilitary({ ...input, memory });
   const proposals = [
@@ -86,6 +94,7 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
     ...army.proposals,
     ...heroes.casts,
     ...base.proposals,
+    ...research.proposals,
     ...walls.proposals,
     ...economy,
     ...military,

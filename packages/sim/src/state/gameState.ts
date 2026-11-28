@@ -196,7 +196,13 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   });
 
   const stockHolders = holders.filter((p): p is PlayerId => typeof p === 'string');
-  const research = startingResearch(world, holders, stockHolders, options.research ?? []);
+  const research = startingResearch(
+    world,
+    holders,
+    stockHolders,
+    options.research ?? [],
+    setup?.seats ?? [],
+  );
   let nextEntityId = buildings.length + 1;
   const units: UnitInstance[] = [];
   for (const slot of world.slots) {
@@ -261,7 +267,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
 }
 
 /**
- * Each player's research at the start: `common` plus its slot's. Players with nothing
+ * Each player's research at the start: `common` plus its slot's and its seat's. Players with nothing
  * researched get no entry. Unknown ids in map data are an error.
  */
 function startingResearch(
@@ -269,6 +275,7 @@ function startingResearch(
   holders: readonly (PlayerId | null | undefined)[],
   players: readonly PlayerId[],
   common: readonly TechId[],
+  seats: MatchSetup['seats'],
 ): ResearchState {
   const research: Record<PlayerId, PlayerResearch> = {};
   for (const player of players) {
@@ -277,7 +284,8 @@ function startingResearch(
     for (const id of fromSlot) {
       if (!isTechId(id)) throw new Error(`Unknown technology "${id}" in start slot ${slot?.index}`);
     }
-    const done = [...new Set([...common, ...(fromSlot as readonly TechId[])])];
+    const fromSeat = seats.find((s) => s.player === player)?.research ?? [];
+    const done = [...new Set([...common, ...(fromSlot as readonly TechId[]), ...fromSeat])];
     if (done.length > 0) research[player] = { ...NO_RESEARCH, done };
   }
   return research;

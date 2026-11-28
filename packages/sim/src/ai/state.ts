@@ -1,4 +1,10 @@
-import type { AiDifficultyId, AiOverrides, AiPersonalityId, BuildingId } from '@roe/game-data';
+import type {
+  AiDifficultyId,
+  AiOverrides,
+  AiPersonalityId,
+  BuildingId,
+  TechId,
+} from '@roe/game-data';
 import type { EntityId, PlayerId, Vec2 } from '@roe/shared';
 import type { CommandIssue } from '../commands/applyCommand.js';
 
@@ -89,6 +95,15 @@ export interface AiGoal {
   waiting: 'resources' | 'pause' | 'sites' | null;
 }
 
+/**
+ * The technology it wants to research next, and what it waits for: the price, a pause
+ * after the last one, or its first soldiers.
+ */
+export interface AiStudy {
+  tech: TechId;
+  waiting: 'resources' | 'pause' | 'army' | null;
+}
+
 /** A search for a building spot that goes on at its next decision. */
 export interface AiSearch {
   building: BuildingId;
@@ -115,6 +130,8 @@ export interface AiState {
   log: readonly AiDecision[];
   /** The next building, or null when its build order is met (or nothing can be built). */
   goal: AiGoal | null;
+  /** What it is about to research; null without a free Library or anything it wants. */
+  study: AiStudy | null;
   search: AiSearch | null;
   /** Tick it last started a building of its build order, or null. */
   builtAt: number | null;
@@ -143,6 +160,7 @@ export const freshAiState = (
   ...setup,
   log: [],
   goal: null,
+  study: null,
   search: null,
   builtAt: null,
   noRoom: {},

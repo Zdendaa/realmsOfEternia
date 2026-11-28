@@ -5,6 +5,7 @@ import {
   housingOf,
   isWall,
   productionOf,
+  researchesAt,
   type BuildingId,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
@@ -118,6 +119,10 @@ function productive(knowledge: AiKnowledge, building: BuildingInstance): boolean
   return knowledge.nodesAround(node, building, workRadius, 1).length > 0;
 }
 
+/** Whether it has a finished gold mine. */
+const hasGoldMine = (knowledge: AiKnowledge) =>
+  knowledge.buildings.some((b) => b.status === 'complete' && depositOf(b.type) === 'gold');
+
 /** Whether a deposit of the mine's ore, seen unguarded and still free, is in its surroundings. */
 function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): boolean {
   const ore = depositOf(mine);
@@ -138,10 +143,11 @@ function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): 
 }
 
 /**
- * The first building of its build order that it has fewer of than the list asks for by
- * then, skipping what it can't place now.
+ * Goes down its build order: `next` is the first building it has fewer of than the list
+ * asks for by then, skipping what it can't place now; `locked` are those it passed
+ * because they still have to be researched.
  */
-export function nextInBuildOrder(input: ManagerInput): BuildingId | null {
+function scanBuildOrder(input: ManagerInput): { next: BuildingId | null; locked: BuildingId[] } {
   const { knowledge, memory, personality } = input;
   const owned = new Map<BuildingId, number>();
   for (const building of knowledge.buildings) {
@@ -149,20 +155,35 @@ export function nextInBuildOrder(input: ManagerInput): BuildingId | null {
     owned.set(building.type, (owned.get(building.type) ?? 0) + 1);
   }
   const listed = new Map<BuildingId, number>();
+  const locked: BuildingId[] = [];
   for (const building of personality.buildOrder) {
     const wanted = (listed.get(building) ?? 0) + 1;
     listed.set(building, wanted);
     if ((owned.get(building) ?? 0) >= wanted) continue;
     // Locked until researched (its research manager sees to that).
-    if (!canBuild(knowledge, building)) continue;
+    if (!canBuild(knowledge, building)) {
+      locked.push(building);
+      continue;
+    }
     if ((memory.noRoom[building] ?? 0) > knowledge.tick) continue;
     if (depositOf(building) && !hasOpenDeposit(input, building)) continue;
+    // The Library waits for a gold mine: the starting gold pays for the first archers,
+    // who clear the way to it.
+    if (researchesAt(building) && !hasGoldMine(knowledge)) continue;
     // Saving up for what it has no way to come by would stop everything behind it.
     if (lacksSource(knowledge, BUILDINGS[building].cost)) continue;
-    return building;
+    return { next: building, locked };
   }
-  return null;
+  return { next: null, locked };
 }
+
+/** The building of its build order to start next, or null. */
+export const nextInBuildOrder = (input: ManagerInput): BuildingId | null =>
+  scanBuildOrder(input).next;
+
+/** The buildings its build order wants now that it hasn't researched yet. */
+export const lockedInBuildOrder = (input: ManagerInput): BuildingId[] =>
+  scanBuildOrder(input).locked;
 
 /** Whether free places are running out and no house is on the way. */
 function needsHouse({ knowledge, memory }: ManagerInput): boolean {

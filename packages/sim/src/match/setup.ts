@@ -4,6 +4,7 @@ import {
   AI_PERSONALITIES,
   isAiDifficultyId,
   isAiPersonalityId,
+  isTechId,
   PLAYER_COLORS,
   type AiDifficultyId,
   type AiOverrides,
@@ -38,6 +39,8 @@ export interface SeatSetup {
   team: number;
   color: PlayerColorId;
   controller: SeatController;
+  /** Technologies this seat starts with already researched (a scenario's head start). */
+  research?: readonly TechId[];
 }
 
 /**
@@ -95,6 +98,8 @@ export function matchSetupIssue(map: MapDefinition, setup: MatchSetup): string |
     }
     if (!Number.isInteger(seat.team) || seat.team < 0) return `Bad team ${seat.team}`;
     if (!Object.hasOwn(PLAYER_COLORS, seat.color)) return `Unknown color "${seat.color}"`;
+    const unknownTech = seat.research?.find((tech) => !isTechId(tech));
+    if (unknownTech !== undefined) return `Unknown technology "${unknownTech}"`;
     const { controller } = seat;
     if (controller.kind === 'ai') {
       if (!isAiDifficultyId(controller.difficulty)) return 'Unknown difficulty';

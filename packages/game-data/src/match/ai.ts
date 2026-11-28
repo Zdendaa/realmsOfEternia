@@ -1,4 +1,5 @@
 import type { BuildingId } from '../buildings/definitions.js';
+import type { TechId } from '../research/technologies.js';
 import type { ResourceId } from '../resources/definitions.js';
 import type { UnitKind } from '../units/definitions.js';
 
@@ -128,6 +129,7 @@ export type AiDifficultyId = keyof typeof AI_DIFFICULTIES;
  * - `building`: new buildings, builders for its sites and repairs
  * - `walls`: its personality's wall
  * - `training`: soldiers, siege engines and tower upgrades
+ * - `research`: technologies at its Library (what it starts with stays)
  * - `heroes`: abilities, falling back and revival (its heroes still march with the army)
  * - `camps`: expeditions against the guards of a deposit
  * - `attacks`: expeditions against another player
@@ -138,6 +140,7 @@ export const AI_BEHAVIORS = [
   'building',
   'walls',
   'training',
+  'research',
   'heroes',
   'camps',
   'attacks',
@@ -254,7 +257,10 @@ export interface AiPersonalityDefinition {
   attackStrength: number;
   /** ...and how much more each further one takes. */
   attackGrowth: number;
-  /** What it upgrades its towers to, when it can spare it... */
+  /**
+   * What it upgrades its towers to, when it can spare it, one step at a time along the
+   * way there...
+   */
   towerUpgrade: BuildingId | null;
   /** ...and how many of them at most. */
   maxUpgrades: number;
@@ -263,6 +269,12 @@ export interface AiPersonalityDefinition {
    * rather than straight for the Town Hall.
    */
   raidsEconomy: boolean;
+  /**
+   * The technologies it researches at its Library, most important first (what one needs
+   * comes before it by itself). What its build order, wall or tower upgrade is waiting
+   * for goes ahead of all of them. It pays for each like anyone.
+   */
+  research: readonly TechId[];
   /**
    * The buildings it wants, most important first. The n-th mention of a building means
    * it wants n of them, so the list includes what the starting village already has, and
@@ -297,6 +309,23 @@ export const AI_PERSONALITIES = {
     towerUpgrade: null,
     maxUpgrades: 0,
     raidsEconomy: false,
+    // A bit of everything: better soldiers, then the siege engines and their upgrades.
+    research: [
+      'forgedBlades1',
+      'fletching1',
+      'engineering',
+      'ballistics',
+      'chainMail1',
+      'forgedBlades2',
+      'reinforcedMasonry1',
+      'fletching2',
+      'chainMail2',
+      'sharpAxes',
+      'cropRotation',
+      'drill',
+      'forgedBlades3',
+      'chainMail3',
+    ],
     buildOrder: [
       'lumbermill',
       'mill',
@@ -309,6 +338,7 @@ export const AI_PERSONALITIES = {
       'goldMine',
       'ironMine',
       'barracks',
+      'library',
       'woodenTower',
       'storehouse',
       'woodenTower',
@@ -346,6 +376,20 @@ export const AI_PERSONALITIES = {
     towerUpgrade: null,
     maxUpgrades: 0,
     raidsEconomy: true,
+    // Its soldiers first, and more of them sooner.
+    research: [
+      'forgedBlades1',
+      'chainMail1',
+      'drill',
+      'engineering',
+      'forgedBlades2',
+      'chainMail2',
+      'fletching1',
+      'sharpAxes',
+      'forgedBlades3',
+      'chainMail3',
+      'fletching2',
+    ],
     buildOrder: [
       'lumbermill',
       'mill',
@@ -359,6 +403,7 @@ export const AI_PERSONALITIES = {
       'barracks',
       'quarry',
       'goldMine',
+      'library',
       'field',
       'bakery',
       'archeryRange',
@@ -390,9 +435,24 @@ export const AI_PERSONALITIES = {
     coverStrength: 18,
     towerDistance: 22,
     wall: { building: 'palisade', distance: 36, halfFront: 14, flank: 8, afterTowers: 2 },
-    towerUpgrade: 'stoneTower',
+    towerUpgrade: 'crossbowTower',
     maxUpgrades: 1,
     raidsEconomy: false,
+    // Its fortress first, then the catapults for its one big attack.
+    research: [
+      'masonry',
+      'mechanics',
+      'reinforcedMasonry1',
+      'towerGarrison1',
+      'engineering',
+      'ballistics',
+      'fletching1',
+      'reinforcedMasonry2',
+      'towerGarrison2',
+      'fletching2',
+      'chainMail1',
+      'cropRotation',
+    ],
     buildOrder: [
       'lumbermill',
       'mill',
@@ -405,6 +465,7 @@ export const AI_PERSONALITIES = {
       'woodenTower',
       'ironMine',
       'goldMine',
+      'library',
       'woodenTower',
       'storehouse',
       'field',

@@ -9,7 +9,7 @@ import {
 import { clamp, type Decoration, type DecorationKind, type EntityId } from '@roe/shared';
 import { hasFreeHousing } from '../economy/population.js';
 import type { UnitInstance } from '../state/units.js';
-import { affords, spend } from './budget.js';
+import { affords, savedForStudy, spend } from './budget.js';
 import { HOME_RADIUS } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { isUnsafe } from './memory.js';
@@ -51,12 +51,14 @@ function recruit(input: ManagerInput): AiProposal | null {
   };
 }
 
-/** The stock it wants of each gathered resource: its reserve and its next building. */
-function wantedStock({ personality, memory }: ManagerInput): Record<GatheredResource, number> {
+/** The stock it wants of each gathered resource: its reserve, next building and research. */
+function wantedStock(input: ManagerInput): Record<GatheredResource, number> {
+  const { personality, memory } = input;
   const cost: ResourceCost = memory.goal ? BUILDINGS[memory.goal.building].cost : {};
+  const study = savedForStudy(input);
   return {
-    wood: personality.reserve.wood + (cost.wood ?? 0),
-    stone: personality.reserve.stone + (cost.stone ?? 0),
+    wood: personality.reserve.wood + (cost.wood ?? 0) + (study.wood ?? 0),
+    stone: personality.reserve.stone + (cost.stone ?? 0) + (study.stone ?? 0),
   };
 }
 

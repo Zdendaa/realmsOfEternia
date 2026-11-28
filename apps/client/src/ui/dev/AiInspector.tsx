@@ -4,10 +4,19 @@ import {
   AI_UNIT_STRENGTH,
   BUILDINGS,
   PLAYER_COLORS,
+  TECHNOLOGIES,
   UNITS,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId } from '@roe/shared';
-import { isAlive, maxHealthOf, stockOf, type AiState, type GameState } from '@roe/sim';
+import {
+  isAlive,
+  maxHealthOf,
+  researchOf,
+  researchProgress,
+  stockOf,
+  type AiState,
+  type GameState,
+} from '@roe/sim';
 import { cameraRig } from '../../render/camera/cameraRig';
 import { useGameStore } from '../../state/gameStore';
 import { seatOf } from '../../state/matchConfig';
@@ -50,6 +59,25 @@ function memoryLine(ai: AiState): string {
     ([i, what]) => `${deposits[Number(i)]?.kind} ${what}`,
   );
   return `Deposits: ${seen.join(', ') || 'none seen'} · dangers: ${ai.dangers.length}`;
+}
+
+const STUDY_WAITS = {
+  resources: 'saving up',
+  pause: 'pausing',
+  army: 'soldiers first',
+} as const;
+
+/** What it is researching or about to, and what it has researched. */
+function researchLine(state: GameState, player: PlayerId, ai: AiState): string {
+  const research = researchOf(state.research, player);
+  const progress = researchProgress(research, state.tick);
+  const now = progress
+    ? `${TECHNOLOGIES[progress.tech].name} ${Math.floor((100 * progress.done) / progress.total)}%`
+    : ai.study
+      ? `next ${TECHNOLOGIES[ai.study.tech].name}${ai.study.waiting ? ` (${STUDY_WAITS[ai.study.waiting]})` : ''}`
+      : 'nothing';
+  const done = research.done.map((tech) => TECHNOLOGIES[tech].name).join(', ');
+  return `Research: ${now} · done ${research.done.length}${done ? `: ${done}` : ''}`;
 }
 
 /** Its soldiers by kind, with what they are worth in a fight. */
@@ -162,6 +190,7 @@ function AiEntry({ player, ai }: { player: PlayerId; ai: AiState }) {
       <p>{armyLine(state, player)}</p>
       <p>{missionLine(ai)}</p>
       <p>{heroLine(state, player, ai)}</p>
+      <p>{researchLine(state, player, ai)}</p>
       <p>{goalLine(ai)}</p>
       <p>{siteLine(state, player)}</p>
       <p>{memoryLine(ai)}</p>
