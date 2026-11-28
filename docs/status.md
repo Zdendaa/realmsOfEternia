@@ -67,7 +67,7 @@ _Last updated: 2026-11-28._
 
 In this order (decided 2026-11-28; see the roadmap in [game-design.md](game-design.md)):
 
-1. **Phase 9:** building upgrades and technologies.
+1. **Phase 9:** building upgrades and technologies (plan in [phase-9-plan.md](phase-9-plan.md), waiting for approval).
 2. **Phase 9b:** audit the AI (and what else needs it) for hardcoding of the human faction.
 3. **Phase 9c:** the second faction (Orcs), and dragons.
 4. **Phase 10:** multiplayer.
