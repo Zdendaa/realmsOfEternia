@@ -26,6 +26,8 @@ import { separateUnits } from '../units/separation.js';
 import { updateSerfs } from '../units/serfBehavior.js';
 import { hireWorkers, updateWorkers } from '../units/workers.js';
 import { updateVision } from '../vision/vision.js';
+import { collectEvents } from '../events/collect.js';
+import type { SimEvent } from '../events/types.js';
 import { addStats, decideOutcomes } from '../rules/outcome.js';
 import { createUnitGrid, type UnitGrid } from '../combat/targeting.js';
 import { updateTowers } from '../combat/towers.js';
@@ -39,6 +41,8 @@ export interface StepResult {
   results: CommandResult[];
   /** The commands the computer players gave on this tick, in the order applied. */
   ai: (AiCommand & { result: CommandResult })[];
+  /** What happened on this tick, all of it: filter with `eventsFor` for one player. */
+  events: SimEvent[];
 }
 
 /**
@@ -52,7 +56,8 @@ export interface StepResult {
  * and repair work → workers for production buildings that have none (housing permitting) → trained
  * units leaving their building → research finishing → mission triggers that are due → removal
  * of corpses that have lain long enough. `ctx` is synced along the
- * way and left matching the returned state. The given state is never mutated.
+ * way and left matching the returned state. The given state is never mutated. The tick's
+ * events are collected at the end; they are output only.
  */
 export function stepGame(
   ctx: SimContext,
@@ -78,6 +83,7 @@ export function stepGame(
   const memories = recordDecisions(thought.players, state.tick, ai);
   if (memories !== current.ai) current = { ...current, ai: memories };
 
+  const commanded = current;
   // Working copies: units are shallow-copied once per tick and mutated in place below.
   const units = current.units.map((u) => ({ ...u }));
   const economy = createEconomyDraft(ctx.world, current);
@@ -222,7 +228,7 @@ export function stepGame(
 
   // End-screen numbers, counted as things happen.
   let stats = current.stats;
-  for (const owner of trained.trained) stats = addStats(stats, owner, { soldiersTrained: 1 });
+  for (const { owner } of trained.trained) stats = addStats(stats, owner, { soldiersTrained: 1 });
   for (const { victim, killer } of deaths) {
     if (killer !== null && killer !== victim.ownerId) {
       stats = addStats(stats, killer, { enemiesKilled: 1 });
@@ -261,5 +267,17 @@ export function stepGame(
   const decided = { ...next, outcome: decideOutcomes(ctx.world, current, next) };
   syncContext(ctx, decided);
   for (const vision of ctx.visions.values()) updateVision(vision, decided);
-  return { state: decided, results, ai };
+  const events = collectEvents(ctx.world, {
+    before: state,
+    commanded,
+    after: decided,
+    units,
+    hits,
+    deaths,
+    released,
+    landed,
+    trained: trained.trained,
+    researched: studied.finished,
+  });
+  return { state: decided, results, ai, events };
 }

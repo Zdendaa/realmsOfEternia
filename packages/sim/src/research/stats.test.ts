@@ -289,6 +289,7 @@ describe('upgrades in play', () => {
             attackerId: 999,
             ownerId: 'alice',
             targetId: target,
+            ammo: 'rock',
             damage: 0,
             weapon: 'catapult',
             aim: { x: 0, z: 25 },

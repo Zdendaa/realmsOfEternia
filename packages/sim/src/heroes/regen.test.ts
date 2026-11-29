@@ -19,7 +19,7 @@ describe('hero recovery', () => {
   it('starts only once the hero has not been hit for a while', () => {
     const unit = hero();
     const hits = new Hits();
-    hits.add(unit.id, 100, 'bob');
+    hits.add(unit.id, 100, 'blade', 'bob');
     applyHits([unit], hits, 1000);
     expect(unit.hero?.hurtAt).toBe(1000);
     const hurt = unit.health;

@@ -58,7 +58,8 @@ export function applyTowerImpacts(
     })) {
       if (!isAlive(unit) || !areEnemies(teams, p.ownerId, unit.ownerId)) continue;
       if ((unit.x - center.x) ** 2 + (unit.z - center.z) ** 2 > radius * radius) continue;
-      hits.add(unit.id, towerDamage(tower.attack, unit, research), p.ownerId, p.attackerId);
+      const damage = towerDamage(tower.attack, unit, research);
+      hits.add(unit.id, damage, p.ammo, p.ownerId, p.attackerId);
       if (tower.burn) {
         // A new hit starts the fire over; fires don't stack.
         unit.burning = {
@@ -83,7 +84,7 @@ export function updateEffects(units: UnitInstance[], hits: Hits, tick: number): 
     if (!fire) continue;
     if (tick >= fire.until) unit.burning = null;
     else if ((fire.until - tick) % SIMULATION_TICK_RATE === 0) {
-      hits.add(unit.id, fire.damage, fire.by);
+      hits.add(unit.id, fire.damage, 'burn', fire.by);
     }
   }
 }

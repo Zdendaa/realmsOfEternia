@@ -2,6 +2,7 @@ import type { HeightField } from '@roe/shared';
 import {
   createMatch,
   createSimContext,
+  eventsFor,
   stepGame,
   validateCommand,
   type Command,
@@ -15,6 +16,7 @@ import { create } from 'zustand';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { LOCAL_PLAYER, MATCH } from './matchConfig';
+import { publishSimEvents } from './simEvents';
 
 export { LOCAL_PLAYER };
 
@@ -69,7 +71,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const commands = queue;
     queue = [];
     const previous = get().state;
-    const { state } = stepGame(ctx, previous, commands);
+    const { state, events } = stepGame(ctx, previous, commands);
     set({ previous, state, heights: ctx.heights });
+    // Only what the local player may know leaves the store, as a server would send it.
+    const vision = ctx.visions.get(LOCAL_PLAYER);
+    if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick);
   },
 }));

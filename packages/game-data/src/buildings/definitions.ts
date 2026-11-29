@@ -97,6 +97,7 @@ const PLOT_STEP = { x: 4.6, z: 4.1 };
 export const BUILDINGS = {
   townHall: {
     id: 'townHall',
+    material: 'stone',
     name: 'Town Hall',
     description: 'Seat of your realm. One per player.',
     modelPath: hexagonModel('building_castle'),
@@ -116,6 +117,7 @@ export const BUILDINGS = {
   },
   house: {
     id: 'house',
+    material: 'wood',
     name: 'House',
     description: 'Home for settlers: room for 4 more serfs or workers.',
     modelPath: hexagonModel('building_home_A'),
@@ -133,6 +135,7 @@ export const BUILDINGS = {
   },
   well: {
     id: 'well',
+    material: 'stone',
     name: 'Well',
     description: 'Fresh water for the village.',
     modelPath: hexagonModel('building_well'),
@@ -147,6 +150,7 @@ export const BUILDINGS = {
   },
   field: {
     id: 'field',
+    material: 'wood',
     name: 'Field',
     description:
       'A 2×3 grain field. Its farmer sows, waits for the harvest and brings the grain in.',
@@ -174,6 +178,7 @@ export const BUILDINGS = {
   },
   mill: {
     id: 'mill',
+    material: 'wood',
     name: 'Mill',
     description: 'Its miller grinds grain from storage into flour.',
     modelPath: hexagonModel('building_windmill'),
@@ -196,6 +201,7 @@ export const BUILDINGS = {
   },
   bakery: {
     id: 'bakery',
+    material: 'wood',
     name: 'Bakery',
     description: 'Its baker bakes bread from flour: 2 food per sack.',
     // Temporary: the Hexagon pack's blacksmith (a shed with a domed oven and chimney)
@@ -221,6 +227,7 @@ export const BUILDINGS = {
   },
   lumbermill: {
     id: 'lumbermill',
+    material: 'wood',
     name: 'Lumbermill',
     description: 'Its woodcutter fells trees nearby. Build it near the forest.',
     modelPath: hexagonModel('building_lumbermill'),
@@ -244,6 +251,7 @@ export const BUILDINGS = {
   },
   quarry: {
     id: 'quarry',
+    material: 'stone',
     name: 'Quarry',
     description: 'Its stonecutter breaks rocks nearby. Build it near rocks.',
     modelPath: model('mine'),
@@ -264,6 +272,7 @@ export const BUILDINGS = {
   },
   goldMine: {
     id: 'goldMine',
+    material: 'stone',
     name: 'Gold Mine',
     description: 'Must be built on a gold deposit. Its miner digs gold ore, eating 1 food per ore.',
     modelPath: hexagonModel('building_mine'),
@@ -286,6 +295,7 @@ export const BUILDINGS = {
   },
   ironMine: {
     id: 'ironMine',
+    material: 'stone',
     name: 'Iron Mine',
     description:
       'Must be built on an iron deposit. Its miner digs iron ore, eating 1 food per ore.',
@@ -309,6 +319,7 @@ export const BUILDINGS = {
   },
   storehouse: {
     id: 'storehouse',
+    material: 'wood',
     name: 'Storehouse',
     description:
       'A storage yard: villagers drop off goods and pick up building materials here, like at the Town Hall. Build it near your workers.',
@@ -325,6 +336,7 @@ export const BUILDINGS = {
   },
   market: {
     id: 'market',
+    material: 'wood',
     name: 'Market',
     description: 'Trade goods with neighbours.',
     modelPath: hexagonModel('building_market'),
@@ -339,6 +351,7 @@ export const BUILDINGS = {
   },
   barracks: {
     id: 'barracks',
+    material: 'wood',
     name: 'Barracks',
     description: 'Trains swordsmen and spearmen.',
     modelPath: hexagonModel('building_barracks'),
@@ -354,6 +367,7 @@ export const BUILDINGS = {
   },
   archeryRange: {
     id: 'archeryRange',
+    material: 'wood',
     name: 'Archery Range',
     description: 'Trains archers.',
     modelPath: hexagonModel('building_archeryrange'),
@@ -369,6 +383,7 @@ export const BUILDINGS = {
   },
   siegeWorkshop: {
     id: 'siegeWorkshop',
+    material: 'wood',
     requires: 'engineering',
     name: 'Siege Workshop',
     description: 'Builds battering rams and catapults.',
@@ -386,6 +401,7 @@ export const BUILDINGS = {
   },
   library: {
     id: 'library',
+    material: 'stone',
     name: 'Library',
     description: 'Scholars research technologies: new buildings, units and tower types.',
     modelPath: hexagonModel('building_church'),
@@ -402,6 +418,7 @@ export const BUILDINGS = {
   },
   palisade: {
     id: 'palisade',
+    material: 'wood',
     name: 'Palisade',
     description: 'Wooden wall: cheap and quick to build, but weak.',
     modelPath: hexagonModel('fence_wood_straight'),
@@ -427,6 +444,7 @@ export const BUILDINGS = {
   },
   stoneWall: {
     id: 'stoneWall',
+    material: 'stone',
     requires: 'masonry',
     name: 'Stone Wall',
     description: 'Strong wall of stone: slow to build and hard to break.',
@@ -457,6 +475,7 @@ export const BUILDINGS = {
   },
   palisadeGate: {
     id: 'palisadeGate',
+    material: 'wood',
     name: 'Palisade Gate',
     description: 'A gate in a palisade: your people pass, enemies must break it.',
     modelPath: hexagonModel('fence_wood_straight_gate'),
@@ -483,6 +502,7 @@ export const BUILDINGS = {
   },
   stoneGate: {
     id: 'stoneGate',
+    material: 'stone',
     requires: 'masonry',
     name: 'Stone Gate',
     description: 'A gate in a stone wall: your people pass, enemies must break it.',
@@ -518,6 +538,7 @@ export const BUILDINGS = {
   },
   woodenTower: {
     id: 'woodenTower',
+    material: 'wood',
     name: 'Wooden Tower',
     description: 'A lookout with archers: shoots at enemies in range by itself.',
     modelPath: hexagonModel('building_tower_base'),
@@ -535,6 +556,7 @@ export const BUILDINGS = {
     upgradesTo: ['stoneTower'],
     tower: {
       attack: {
+        weapon: 'arrow',
         kind: 'ranged',
         damage: 8,
         cooldown: 1.6,
@@ -548,6 +570,7 @@ export const BUILDINGS = {
   },
   stoneTower: {
     id: 'stoneTower',
+    material: 'stone',
     requires: 'masonry',
     name: 'Stone Tower',
     description: 'Sturdy walls and better archers. Can be specialized.',
@@ -565,6 +588,7 @@ export const BUILDINGS = {
     upgradesTo: ['crossbowTower', 'magicTower', 'fireTower'],
     tower: {
       attack: {
+        weapon: 'arrow',
         kind: 'ranged',
         damage: 12,
         cooldown: 1.5,
@@ -578,6 +602,7 @@ export const BUILDINGS = {
   },
   crossbowTower: {
     id: 'crossbowTower',
+    material: 'stone',
     requires: 'mechanics',
     name: 'Crossbow Tower',
     description: 'Slow, heavy bolts that go through armor. Longest reach.',
@@ -596,6 +621,7 @@ export const BUILDINGS = {
     sight: BUILDING_SIGHT.crossbowTower,
     tower: {
       attack: {
+        weapon: 'bolt',
         kind: 'ranged',
         damage: 42,
         cooldown: 3.6,
@@ -611,6 +637,7 @@ export const BUILDINGS = {
   },
   magicTower: {
     id: 'magicTower',
+    material: 'stone',
     requires: 'arcaneStudies',
     name: 'Magic Tower',
     description: 'Bolts of magic that slow whoever they hit.',
@@ -629,6 +656,7 @@ export const BUILDINGS = {
     sight: BUILDING_SIGHT.magicTower,
     tower: {
       attack: {
+        weapon: 'magic',
         kind: 'ranged',
         damage: 16,
         cooldown: 1.6,
@@ -644,6 +672,7 @@ export const BUILDINGS = {
   },
   fireTower: {
     id: 'fireTower',
+    material: 'stone',
     requires: 'alchemy',
     name: 'Fire Tower',
     description: 'Fire that bursts among enemies and keeps burning.',
@@ -662,6 +691,7 @@ export const BUILDINGS = {
     sight: BUILDING_SIGHT.fireTower,
     tower: {
       attack: {
+        weapon: 'fire',
         kind: 'ranged',
         damage: 6,
         cooldown: 3.8,

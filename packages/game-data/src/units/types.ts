@@ -1,11 +1,12 @@
 import type { ResourceCost } from '../resources/definitions.js';
 import type { TechId } from '../research/technologies.js';
-import type { CombatStats } from './combat.js';
+import type { CombatStats, Material } from './combat.js';
 
 export interface UnitDefinition {
   id: string;
   name: string;
   description: string;
+  material: Material;
   /**
    * How far the unit sees (world units, center of its cell to cell centers): what it
    * reveals in the fog of war for its owner.

@@ -21,6 +21,7 @@ import { cameraRig } from '../../render/camera/cameraRig';
 import { useGameStore } from '../../state/gameStore';
 import { seatOf } from '../../state/matchConfig';
 import { useSettingsStore } from '../../state/settingsStore';
+import { describeEvent, eventLog } from './eventLog';
 
 const clock = (tick: number) => {
   const seconds = Math.floor(tick / SIMULATION_TICK_RATE);
@@ -209,23 +210,43 @@ function AiEntry({ player, ai }: { player: PlayerId; ai: AiState }) {
   );
 }
 
+/** The simulation events the local player has been told of (what sound will play). */
+function EventLog() {
+  const { counts, latest } = eventLog();
+  return (
+    <article className="dev-ai-entry">
+      <header>
+        <strong>Events you can perceive</strong>
+      </header>
+      <p>{counts.map(([kind, n]) => `${kind} ${n}`).join(' · ') || 'none yet'}</p>
+      <ol>
+        {latest.map(({ tick, event }, i) => (
+          <li key={`${tick}-${i}`}>
+            {clock(tick)} {event.kind}: {describeEvent(event)}
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
+}
+
 /**
  * Development only: what each computer player is doing, and a switch to see the map
- * through its fog of war. Reads the whole state (it is a debugging tool). Refreshed once
- * a game second; nothing in a match without computer players.
+ * through its fog of war; below them, the log of simulation events. Reads the whole state
+ * (it is a debugging tool). Refreshed once a game second.
  */
 export function AiInspector() {
   useGameStore((s) => Math.floor(s.state.tick / SIMULATION_TICK_RATE));
   // Also redrawn at once when watching changes.
   useSettingsStore((s) => s.watchSeat);
   const players = Object.entries(useGameStore.getState().state.ai);
-  if (players.length === 0) return null;
   return (
     <details className="hud-panel dev-ai" aria-label="AI inspector">
       <summary>AI inspector ({players.length})</summary>
       {players.map(([player, ai]) => (
         <AiEntry key={player} player={player} ai={ai} />
       ))}
+      <EventLog />
     </details>
   );
 }

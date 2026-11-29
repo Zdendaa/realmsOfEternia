@@ -147,13 +147,13 @@ export function applySplashImpacts(
         damageAgainst(attack, unitStats(research, unit.ownerId, unit.type).combat),
         p.boost ?? 1,
       );
-      hits.add(unit.id, damage, p.ownerId, p.attackerId);
+      hits.add(unit.id, damage, p.ammo, p.ownerId, p.attackerId);
     }
     for (const building of buildings) {
       if (!areEnemies(teams, p.ownerId, building.ownerId)) continue;
       if (buildingReach(p.aim, radius, building) > 0) continue;
       const damage = scaled(damageAgainst(attack, BUILDING_COMBAT), p.boost ?? 1);
-      hits.add(building.id, damage, p.ownerId, p.attackerId);
+      hits.add(building.id, damage, p.ammo, p.ownerId, p.attackerId);
     }
   }
 }

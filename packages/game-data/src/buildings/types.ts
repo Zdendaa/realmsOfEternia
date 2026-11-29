@@ -1,6 +1,6 @@
 import type { DecorationKind, DepositKind, Footprint } from '@roe/shared';
 import type { ResourceCost, ResourceId } from '../resources/definitions.js';
-import type { AttackDefinition } from '../units/combat.js';
+import type { AttackDefinition, Material } from '../units/combat.js';
 import type { UnitKind } from '../units/definitions.js';
 import type { ProfessionId } from '../units/professions.js';
 import type { TechId } from '../research/technologies.js';
@@ -154,6 +154,8 @@ export interface TowerDefinition {
 }
 
 export interface BuildingDefinition {
+  /** What it is made of, as far as being hit goes. */
+  material: Material;
   id: string;
   name: string;
   description: string;

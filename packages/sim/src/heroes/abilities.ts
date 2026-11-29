@@ -129,8 +129,9 @@ function takeEffect(
   for (const effect of definition.effects) {
     switch (effect.kind) {
       case 'damage':
-        if (building) hits.add(building.id, effect.amount, caster.ownerId, caster.id);
-        else for (const u of enemies) hits.add(u.id, effect.amount, caster.ownerId, caster.id);
+        for (const target of building ? [building] : enemies) {
+          hits.add(target.id, effect.amount, 'ability', caster.ownerId, caster.id);
+        }
         break;
       case 'heal':
         for (const u of allies)

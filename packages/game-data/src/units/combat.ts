@@ -6,7 +6,14 @@
 export type ArmorClass =
   'villager' | 'infantry' | 'ranged' | 'building' | 'monster' | 'cavalry' | 'siege';
 
+/** What an attack hits with: how a blow or shot is told apart (sound, effects). */
+export type Weapon = 'blade' | 'spear' | 'ram' | 'arrow' | 'bolt' | 'rock' | 'magic' | 'fire';
+
+/** What something is made of, as far as being hit goes. */
+export type Material = 'flesh' | 'armor' | 'bone' | 'wood' | 'stone';
+
 export interface AttackDefinition {
+  weapon: Weapon;
   /** Melee hits on the strike tick; ranged attacks release an arrow that hits later. */
   kind: 'melee' | 'ranged';
   /** Base damage per hit, before bonus and armor. */

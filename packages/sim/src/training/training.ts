@@ -90,10 +90,10 @@ export function progressTraining(
 ): {
   training: Readonly<Record<EntityId, TrainingQueue>>;
   nextEntityId: EntityId;
-  /** The owner of each unit that came out this tick. */
-  trained: PlayerId[];
+  /** The units that came out this tick, with their owners. */
+  trained: { owner: PlayerId; unit: UnitInstance }[];
 } {
-  const trained: PlayerId[] = [];
+  const trained: { owner: PlayerId; unit: UnitInstance }[] = [];
   const ids = Object.keys(training);
   if (ids.length === 0) return { training, nextEntityId, trained };
   const byId = new Map(buildings.map((b) => [b.id, b]));
@@ -127,8 +127,9 @@ export function progressTraining(
     const owner = building.ownerId;
     if (free(owner) <= 0) continue;
     freeHousing.set(owner, free(owner) - 1);
-    units.push(atFullHealth(research, createUnit(next, kind, owner, spawnPoint(building, next))));
-    trained.push(owner);
+    const unit = atFullHealth(research, createUnit(next, kind, owner, spawnPoint(building, next)));
+    units.push(unit);
+    trained.push({ owner, unit });
     next++;
     update(
       id,

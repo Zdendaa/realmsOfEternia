@@ -85,6 +85,7 @@ export function updateTowers(
       attackerId: tower.id,
       ownerId: tower.ownerId,
       targetId: target.id,
+      ammo: attack.weapon,
       damage: definition.splash ? 0 : towerDamage(attack, target, research),
       fromHeight: definition.launchHeight,
       source: tower.type,

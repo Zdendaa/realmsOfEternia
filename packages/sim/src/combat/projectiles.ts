@@ -1,5 +1,11 @@
 import { SIMULATION_TICK_RATE, type EntityId, type PlayerId, type Vec2 } from '@roe/shared';
-import type { BuildingId, UnitKind } from '@roe/game-data';
+import {
+  attackOf,
+  type AttackDefinition,
+  type BuildingId,
+  type UnitKind,
+  type Weapon,
+} from '@roe/game-data';
 import type { UnitInstance } from '../state/units.js';
 import type { Hits } from './damage.js';
 
@@ -14,6 +20,8 @@ export interface Projectile {
   /** The shooter's owner (kept after the shooter dies). */
   ownerId: PlayerId | null;
   targetId: EntityId;
+  /** What flies. */
+  ammo: Weapon;
   fromX: number;
   fromZ: number;
   /** Height above the ground it leaves from; absent: a standing archer's bow (rendering). */
@@ -53,6 +61,7 @@ export function fireProjectile(
     attackerId: attacker.id,
     ownerId: attacker.ownerId,
     targetId,
+    ammo: (attackOf(attacker.type) as AttackDefinition).weapon,
     ...arrowFlight(attacker, target, tick, speed),
     damage,
   };
@@ -80,7 +89,7 @@ export function landProjectiles(
   for (const p of projectiles) {
     // Splash shots carry no damage of their own (see `applyTowerImpacts`).
     if (p.impactAt <= tick) {
-      if (p.damage > 0) hits.add(p.targetId, p.damage, p.ownerId, p.attackerId);
+      if (p.damage > 0) hits.add(p.targetId, p.damage, p.ammo, p.ownerId, p.attackerId);
     } else flying.push(p);
   }
   return flying;

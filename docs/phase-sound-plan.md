@@ -287,7 +287,7 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
 
-**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 built, in review.
+**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 built, in review.
 
 ## As built
 
@@ -300,3 +300,14 @@ As planned, with these details:
 - `uiNoResources` is a sound of its own, apart from `uiError`.
 - Each manifest file has a `gainDb`; the manifest test lives in `apps/client/test/`.
 - The credits screen waits for the first CC-BY file (S.6).
+
+### S.2: the event stream
+
+Two changes from D2, both so that no event can be forgotten:
+
+- **No buffer in `SimContext`, no emission at each rule site.** `events/collect.ts` builds the list at the end of the tick. Hits come from a log in `Hits`, whose `add` now **requires** the damage source (a new source of damage doesn't compile without one). Everything else is told from what the tick changed (deaths, buildings, graves, levels, nodes, mission, outcome) or from lists the tick already had (shots, casts, trained, researched). This also catches what no rule "does" directly, such as the worker lost in a falling building.
+- **Data:** attacks have a `weapon` (not a sound id: the simulation knows no sounds), units and buildings a `material`. A projectile carries its `ammo`.
+
+`eventsFor(state, vision, events)` filters for one player. A hit is judged by its **target** only, so one's own splash shot can't tell what it struck in the fog. `trained`, `researched` and `decided` go to their owner only, `wave` to everyone.
+
+Tests (`events/events.test.ts`): every loss of health and building damage has a hit, one death event per death, equal events and state on two runs, and a separate check of every filtered event against the views on every tick of a battle. Each of three deliberately introduced leaks made a test fail. In a 60 v 60 fight the tick took about 0.22 ms with and without collection (no measurable difference).

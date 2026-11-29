@@ -1,5 +1,6 @@
 import { COMBAT_RULES } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type EntityId, type PlayerId } from '@roe/shared';
+import type { HitSource } from '../events/types.js';
 import type { Death } from '../heroes/heroes.js';
 import { boostOf, scaled } from '../heroes/status.js';
 import { IDLE, isAlive, type UnitInstance } from '../state/units.js';
@@ -9,6 +10,8 @@ import { IDLE, isAlive, type UnitInstance } from '../state/units.js';
  * the order in which attackers act within the tick doesn't matter.
  */
 export class Hits {
+  /** Every hit of the tick one by one, in the order dealt (for the tick's events). */
+  readonly log: { targetId: EntityId; source: HitSource; owner: PlayerId | null }[] = [];
   private readonly damage = new Map<EntityId, number>();
   /** The owner of the last hit on each target this tick (state order: deterministic). */
   private readonly lastOwner = new Map<EntityId, PlayerId | null>();
@@ -18,9 +21,11 @@ export class Hits {
   add(
     targetId: EntityId,
     amount: number,
+    source: HitSource,
     owner: PlayerId | null = null,
     by: EntityId | null = null,
   ): void {
+    this.log.push({ targetId, source, owner });
     this.damage.set(targetId, (this.damage.get(targetId) ?? 0) + amount);
     this.lastOwner.set(targetId, owner);
     this.lastBy.set(targetId, by);

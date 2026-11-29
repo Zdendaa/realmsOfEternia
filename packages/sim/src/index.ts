@@ -197,6 +197,8 @@ export {
   type Vision,
 } from './vision/vision.js';
 export { viewOf, type PlayerView } from './vision/view.js';
+export { eventsFor } from './vision/events.js';
+export type { HitSource, SimEvent, SimEventKind } from './events/types.js';
 export { decideOutcomes, EMPTY_STATS, type Outcome, type PlayerStats } from './rules/outcome.js';
 export {
   planWall,

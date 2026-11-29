@@ -9,6 +9,7 @@ const VILLAGER_COMBAT = { health: 40, armor: 0, armorClass: 'villager' } as cons
 export const UNITS = {
   serf: {
     id: 'serf',
+    material: 'flesh',
     experience: 3,
     sight: 7,
     name: 'Serf',
@@ -24,6 +25,7 @@ export const UNITS = {
   },
   worker: {
     id: 'worker',
+    material: 'flesh',
     experience: 3,
     sight: 7,
     name: 'Worker',
@@ -39,6 +41,7 @@ export const UNITS = {
   },
   swordsman: {
     id: 'swordsman',
+    material: 'armor',
     experience: 20,
     sight: 10,
     name: 'Swordsman',
@@ -55,6 +58,7 @@ export const UNITS = {
       armorClass: 'infantry',
       sightRange: 9,
       attack: {
+        weapon: 'blade',
         kind: 'melee',
         damage: 12,
         cooldown: 1.2,
@@ -66,6 +70,7 @@ export const UNITS = {
   },
   spearman: {
     id: 'spearman',
+    material: 'flesh',
     experience: 18,
     sight: 10,
     name: 'Spearman',
@@ -82,6 +87,7 @@ export const UNITS = {
       armorClass: 'infantry',
       sightRange: 9,
       attack: {
+        weapon: 'spear',
         kind: 'melee',
         damage: 9,
         cooldown: 1.4,
@@ -93,6 +99,7 @@ export const UNITS = {
   },
   archer: {
     id: 'archer',
+    material: 'flesh',
     experience: 18,
     sight: 12,
     name: 'Archer',
@@ -109,6 +116,7 @@ export const UNITS = {
       armorClass: 'ranged',
       sightRange: 11,
       attack: {
+        weapon: 'arrow',
         kind: 'ranged',
         damage: 8,
         cooldown: 1.6,
@@ -122,6 +130,7 @@ export const UNITS = {
   // Siege engines (built at the Siege Workshop). Large and slow; infantry's blows hit them double.
   ram: {
     id: 'ram',
+    material: 'wood',
     requires: 'engineering',
     experience: 30,
     sight: 10,
@@ -142,6 +151,7 @@ export const UNITS = {
       sightRange: 10,
       // About three times a spearman's damage to buildings per second.
       attack: {
+        weapon: 'ram',
         kind: 'melee',
         damage: 34,
         cooldown: 2.5,
@@ -155,6 +165,7 @@ export const UNITS = {
   },
   catapult: {
     id: 'catapult',
+    material: 'wood',
     requires: 'ballistics',
     experience: 35,
     // It sees farther than it shoots, so it needs no spotter.
@@ -175,6 +186,7 @@ export const UNITS = {
       // Center to the target's edge: the range plus its own radius.
       sightRange: 15 + SIEGE_SIZE.radius,
       attack: {
+        weapon: 'rock',
         kind: 'ranged',
         damage: 16,
         cooldown: 6,
@@ -193,6 +205,7 @@ export const UNITS = {
   // level 1's; each level adds to health and damage (`HEROES`).
   commander: {
     id: 'commander',
+    material: 'armor',
     experience: 60,
     sight: 12,
     name: 'Commander',
@@ -208,6 +221,7 @@ export const UNITS = {
       armorClass: 'infantry',
       sightRange: 9,
       attack: {
+        weapon: 'blade',
         kind: 'melee',
         damage: 18,
         cooldown: 1.3,
@@ -219,6 +233,7 @@ export const UNITS = {
   },
   archmage: {
     id: 'archmage',
+    material: 'flesh',
     experience: 60,
     sight: 12,
     name: 'Archmage',
@@ -234,6 +249,7 @@ export const UNITS = {
       armorClass: 'ranged',
       sightRange: 10,
       attack: {
+        weapon: 'magic',
         kind: 'ranged',
         damage: 14,
         cooldown: 1.8,
@@ -248,6 +264,7 @@ export const UNITS = {
   },
   pathfinder: {
     id: 'pathfinder',
+    material: 'flesh',
     experience: 60,
     sight: 14,
     name: 'Pathfinder',
@@ -263,6 +280,7 @@ export const UNITS = {
       armorClass: 'ranged',
       sightRange: 11,
       attack: {
+        weapon: 'bolt',
         kind: 'ranged',
         damage: 16,
         cooldown: 1.7,
@@ -280,6 +298,7 @@ export const UNITS = {
   // units: walls and towers are balanced against that.
   skeletonMinion: {
     id: 'skeletonMinion',
+    material: 'bone',
     experience: 10,
     sight: 11,
     name: 'Skeleton',
@@ -296,6 +315,7 @@ export const UNITS = {
       armorClass: 'monster',
       sightRange: 11,
       attack: {
+        weapon: 'blade',
         kind: 'melee',
         damage: 10,
         cooldown: 1.2,
@@ -307,6 +327,7 @@ export const UNITS = {
   },
   skeletonWarrior: {
     id: 'skeletonWarrior',
+    material: 'bone',
     experience: 22,
     sight: 11,
     name: 'Skeleton Warrior',
@@ -323,6 +344,7 @@ export const UNITS = {
       armorClass: 'monster',
       sightRange: 11,
       attack: {
+        weapon: 'blade',
         kind: 'melee',
         damage: 16,
         cooldown: 1.4,
@@ -334,6 +356,7 @@ export const UNITS = {
   },
   skeletonArcher: {
     id: 'skeletonArcher',
+    material: 'bone',
     experience: 12,
     sight: 12,
     name: 'Skeleton Crossbowman',
@@ -350,6 +373,7 @@ export const UNITS = {
       armorClass: 'monster',
       sightRange: 12,
       attack: {
+        weapon: 'bolt',
         kind: 'ranged',
         damage: 13,
         cooldown: 1.8,

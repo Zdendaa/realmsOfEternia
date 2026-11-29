@@ -384,7 +384,7 @@ function strike(
       aim: { x: at.x, z: at.z },
       fromHeight: attack.launchHeight,
     });
-  } else if (attack.kind === 'melee') hits.add(id, damage, unit.ownerId, unit.id);
+  } else if (attack.kind === 'melee') hits.add(id, damage, attack.weapon, unit.ownerId, unit.id);
   else {
     const at = target.unit ?? target.building;
     const shot = fireProjectile(unit, id, at, tick, attack.projectileSpeed ?? 1, damage);
