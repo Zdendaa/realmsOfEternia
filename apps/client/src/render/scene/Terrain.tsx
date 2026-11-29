@@ -41,7 +41,7 @@ export function Terrain({ map, heights, buildings, wornPatches, lakes }: Terrain
   // Built once from the heights at mount; later changes are applied region by region.
   const [geometry] = useState(() => buildTerrainGeometry(map, heights, colorize));
   const [appliedIds] = useState(() => new Set(buildings.map((b) => b.id)));
-  const material = useMemo(() => createTerrainMaterial(), []);
+  const { material } = useMemo(() => createTerrainMaterial(map.size / 2), [map]);
   const lastHeights = useRef(heights);
 
   useEffect(() => {

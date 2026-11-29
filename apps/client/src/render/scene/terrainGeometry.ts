@@ -46,6 +46,46 @@ const FOREST_FLOOR_STRENGTH = 0.8;
 const BORDER_FOREST = 0.6;
 
 /**
+ * Size of the faceted look's triangles (V.4), in world units: coarser than the mesh grid
+ * (1 unit in the playable area), so facets read from the RTS camera.
+ */
+export const FACET_SIZE = 6;
+
+const facetA = new Vector3();
+const facetB = new Vector3();
+
+/**
+ * The normal of the coarse facet containing (x, z): the terrain is split into a
+ * FACET_SIZE lattice of cells, each cut into two triangles, and the triangle's plane
+ * through the heights at its corners gives the normal. Lighting only; the mesh, colors and
+ * gameplay heights are unchanged.
+ */
+export function facetNormalAt(
+  heights: HeightField,
+  x: number,
+  z: number,
+  target: Vector3,
+): Vector3 {
+  const s = FACET_SIZE;
+  const x0 = Math.floor(x / s) * s;
+  const z0 = Math.floor(z / s) * s;
+  const h = (cx: number, cz: number) => heights.getHeightAt(cx, cz);
+  if (x - x0 + (z - z0) < s) {
+    // Corners (x0, z0), (x0 + s, z0), (x0, z0 + s).
+    const h00 = h(x0, z0);
+    facetA.set(s, h(x0 + s, z0) - h00, 0);
+    facetB.set(0, h(x0, z0 + s) - h00, s);
+  } else {
+    // Corners (x0 + s, z0 + s), (x0, z0 + s), (x0 + s, z0).
+    const h11 = h(x0 + s, z0 + s);
+    facetA.set(-s, h(x0, z0 + s) - h11, 0);
+    facetB.set(0, h(x0 + s, z0) - h11, -s);
+  }
+  // b × a points up for both triangles (a along x, b along z, or both reversed).
+  return target.crossVectors(facetB, facetA).normalize();
+}
+
+/**
  * Maps a grid row offset from the center to a world coordinate. Rows are 1 unit apart
  * in the playable area, BORDER_SPACING apart in the border ring, then grow
  * quadratically out to FAR_EXTENT.
@@ -161,6 +201,13 @@ export function buildTerrainGeometry(
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   // Prepare the adjacency used by region updates now, not during the first placement.
   getVertexFaces(geometry);
+
+  const facets = new Float32Array(positions.count * 3);
+  const facet = new Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    facetNormalAt(heights, positions.getX(i), positions.getZ(i), facet).toArray(facets, i * 3);
+  }
+  geometry.setAttribute('aFacetNormal', new BufferAttribute(facets, 3));
 
   return geometry;
 }
@@ -286,4 +333,28 @@ export function updateTerrainRegion(
     last = Math.max(last, i);
   }
   for (const attribute of [positions, normals, colors]) markRangeDirty(attribute, first, last);
+
+  // Facets whose corners moved: every vertex within one facet of the changed area.
+  const facets = geometry.getAttribute('aFacetNormal') as BufferAttribute | undefined;
+  if (!facets) return;
+  const facet = new Vector3();
+  let firstFacet = Infinity;
+  let lastFacet = -Infinity;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const z = positions.getZ(i);
+    if (
+      x < bounds.minX - FACET_SIZE ||
+      x > bounds.maxX + FACET_SIZE ||
+      z < bounds.minZ - FACET_SIZE ||
+      z > bounds.maxZ + FACET_SIZE
+    ) {
+      continue;
+    }
+    facetNormalAt(heights, x, z, facet);
+    facets.setXYZ(i, facet.x, facet.y, facet.z);
+    firstFacet = Math.min(firstFacet, i);
+    lastFacet = Math.max(lastFacet, i);
+  }
+  if (firstFacet <= lastFacet) markRangeDirty(facets, firstFacet, lastFacet);
 }

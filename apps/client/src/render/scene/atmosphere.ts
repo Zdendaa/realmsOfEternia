@@ -1,3 +1,11 @@
+/**
+ * Faceted terrain (V.4): `all` lights every terrain triangle flat (a low-poly look like
+ * the KayKit models), `mountains` only the border ring and steep slopes, `off` keeps the
+ * smooth shading.
+ */
+export type TerrainFacets = 'off' | 'mountains' | 'all';
+export const TERRAIN_FACETS: TerrainFacets = 'all';
+
 /** Shared look-and-feel constants, so sky, fog and lights stay consistent. */
 export const ATMOSPHERE = {
   skyZenith: '#5f8fc9',

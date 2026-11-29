@@ -208,3 +208,44 @@ Measured after V.3 (same setup as V.1): 2.82–4.26 M triangles and 200–243 FP
 | ![](visual-terrain-audit/v2-04-village-close.jpg)  | ![](visual-terrain-audit/v3-04-village-close.jpg)     |
 | ![](visual-terrain-audit/16-fields-mill-close.jpg) | ![](visual-terrain-audit/v3-16-fields-mill-close.jpg) |
 | ![](visual-terrain-audit/07-forest-close.jpg)      | ![](visual-terrain-audit/v3-rock-open-close.jpg)      |
+
+### V.4: faceted terrain look (built 2026-11-30, mode waiting for the owner's decision)
+
+**What it does:** the terrain is lit with the normal of a coarse facet instead of the smooth per-vertex normal. The terrain is cut into a 6-unit lattice of triangles (`FACET_SIZE`). Each vertex gets the normal of the facet it lies in (`aFacetNormal`, computed from the heights at the facet's corners). The shader blends the lighting normal toward it (`terrainMaterial.ts`). The mesh, the vertex colors, the gameplay heights and the minimap are unchanged. When a building flattens the ground, the facets around it are recomputed with the rest of the region update.
+
+**First try, discarded:** flat shading per mesh triangle (`dFdx`/`dFdy`, like three's `flatShading`). It made no visible difference, because mesh triangles are only 1 unit wide (2 in the border ring). That is why the facets now use a coarser lattice.
+
+**Three modes, one constant** (`TERRAIN_FACETS` in `render/scene/atmosphere.ts`; facet strengths are uniforms, so switching needs no other change):
+
+- `off`: smooth shading, as before.
+- `mountains`: facets only beyond the playable area's edge (the border ring) and on steep slopes inside it.
+- `all`: facets everywhere. Flat ground (the village plateau, fields, flattened building pads) looks the same in every mode, because a flat facet is lit like flat ground.
+
+**Committed default: `all`** (my recommendation; the decision is the owner's):
+
+- In `mountains` mode the effect is almost invisible: pines cover the border slopes, and the fog of war dims the border ring.
+- `all` gives the rolling hills a soft low-poly look, and it doesn't touch the village or the fields.
+- In every mode the effect stays subtle at the default camera distance, because the hills are gentle (neighbouring facets differ by only a few degrees).
+- Possible follow-ups if you want it stronger: bigger facets (`FACET_SIZE` 8–10), or exaggerating the facet slopes in the shader.
+
+**Cost:** one extra vertex attribute (116,000 × 3 floats, about 1.4 MB of GPU memory). Frame time is unchanged: 201–245 FPS and 2.82–4.26 M triangles, the same as after V.3. A house placed on a hillside (-44, 20) shows no odd shading on its flattened pad.
+
+Hills, magnified (camera (70, 40), distance 70):
+
+| Off                                             | Mountains                                             | All (default)                                   |
+| ----------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| ![](visual-terrain-audit/v4-off-crop-hills.jpg) | ![](visual-terrain-audit/v4-mountains-crop-hills.jpg) | ![](visual-terrain-audit/v4-all-crop-hills.jpg) |
+
+Border mountains, magnified (camera (0, -95), distance 80):
+
+| Off                                                | Mountains                                                | All (default)                                      |
+| -------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| ![](visual-terrain-audit/v4-off-crop-mountain.jpg) | ![](visual-terrain-audit/v4-mountains-crop-mountain.jpg) | ![](visual-terrain-audit/v4-all-crop-mountain.jpg) |
+
+Full views:
+
+| Off                                                        | Mountains                                                        | All (default)                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| ![](visual-terrain-audit/v4-off-12-hills-inland.jpg)       | ![](visual-terrain-audit/v4-mountains-12-hills-inland.jpg)       | ![](visual-terrain-audit/v4-all-12-hills-inland.jpg)       |
+| ![](visual-terrain-audit/v4-off-03-village-zoomed-out.jpg) | ![](visual-terrain-audit/v4-mountains-03-village-zoomed-out.jpg) | ![](visual-terrain-audit/v4-all-03-village-zoomed-out.jpg) |
+| ![](visual-terrain-audit/v4-off-slope-house.jpg)           | (as off: the slope isn't steep enough)                           | ![](visual-terrain-audit/v4-all-slope-house.jpg)           |
