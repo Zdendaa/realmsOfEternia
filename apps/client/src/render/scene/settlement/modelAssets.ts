@@ -1,4 +1,4 @@
-import { MEDIEVAL_PACK, type MaterialOverride } from '@roe/game-data';
+import { FOREST_PACK, MEDIEVAL_PACK, type MaterialOverride } from '@roe/game-data';
 import {
   Mesh,
   MeshStandardMaterial,
@@ -13,10 +13,16 @@ export function publicUrl(path: string): string {
   return `${import.meta.env.BASE_URL}${path}`;
 }
 
+/** Overrides for the models drawn as buildings and props: the Builder Pack's, and the Forest pack atlas made matte like the forests. */
+const MODEL_OVERRIDES: Readonly<Record<string, MaterialOverride>> = {
+  ...MEDIEVAL_PACK.materialOverrides,
+  [FOREST_PACK.atlasMaterial]: { roughness: FOREST_PACK.roughness },
+};
+
 /** Applies color/roughness overrides by material name. Idempotent; GLB files are never modified. */
 export function applyMaterialOverrides(
   root: Object3D,
-  overrides: Readonly<Record<string, MaterialOverride>> = MEDIEVAL_PACK.materialOverrides,
+  overrides: Readonly<Record<string, MaterialOverride>> = MODEL_OVERRIDES,
 ): void {
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;

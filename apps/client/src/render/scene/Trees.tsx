@@ -1,12 +1,11 @@
-import { useGLTF } from '@react-three/drei';
 import { FOREST_PACK, type ForestModel } from '@roe/game-data';
 import type { Decoration, MapDefinition } from '@roe/shared';
-import { useEffect, useMemo } from 'react';
-import { Mesh, MeshStandardMaterial, type BufferGeometry } from 'three';
+import { useMemo } from 'react';
+import type { BufferGeometry } from 'three';
 import { createTreeLooks, type TreeLook } from '../../world/treeLooks';
 import { boundsOverlap, GENERATED_GROUND, type GroundLevel } from './groundLevel';
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
-import { publicUrl } from './settlement/modelAssets';
+import { preloadForestModels, useForestModels } from './forestModels';
 import { StaticInstances } from './StaticInstances';
 
 /** Sink trees a little so trunks sit well on slopes (the models' roots reach below 0). */
@@ -16,8 +15,7 @@ const CHUNK_SIZE = 60;
 
 /** Every tree model in one list: conifers first, then leafy trees. */
 const MODELS: readonly ForestModel[] = [...FOREST_PACK.trees.conifer, ...FOREST_PACK.trees.leafy];
-const URLS = MODELS.map((m) => publicUrl(m.modelPath));
-useGLTF.preload(URLS, false);
+preloadForestModels(MODELS);
 
 /** Position of a tree look in `MODELS`. */
 const modelIndex = (look: TreeLook) =>
@@ -80,32 +78,6 @@ const packedChunks = new WeakMap<
   { ground: GroundLevel; standing: number; chunk: TreeChunk }
 >();
 
-/** The single mesh's geometry of each tree model, and one material they all share. */
-function useTreeAssets() {
-  const loaded = useGLTF(URLS, false);
-  const assets = useMemo(() => {
-    const geometries: BufferGeometry[] = [];
-    let source: MeshStandardMaterial | null = null;
-    for (const gltf of loaded) {
-      let geometry: BufferGeometry | null = null;
-      gltf.scene.traverse((o) => {
-        if (geometry || !(o instanceof Mesh)) return;
-        geometry = o.geometry as BufferGeometry;
-        if (!source && o.material instanceof MeshStandardMaterial) source = o.material;
-      });
-      if (!geometry) throw new Error('Tree model has no mesh');
-      geometries.push(geometry);
-    }
-    if (!source) throw new Error('Tree models have no standard material');
-    // All models use the same atlas: one material (and texture) for every variant.
-    const material = (source as MeshStandardMaterial).clone();
-    material.roughness = FOREST_PACK.roughness;
-    return { geometries, material };
-  }, [loaded]);
-  useEffect(() => () => assets.material.dispose(), [assets]);
-  return assets;
-}
-
 /**
  * Forest trees: KayKit Forest pack pines and leafy trees (see `createTreeLooks`). Trees
  * are split into world-space chunks; each chunk draws one instanced mesh per model it
@@ -113,7 +85,7 @@ function useTreeAssets() {
  * terrain are re-seated, and felling repacks only the felled tree's chunk.
  */
 export function Trees({ map, items, groundLevel, resourceNodes }: TreesProps) {
-  const assets = useTreeAssets();
+  const assets = useForestModels(MODELS);
 
   const base = useMemo(() => {
     const lookOf = createTreeLooks(map);

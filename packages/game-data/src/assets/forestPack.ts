@@ -11,7 +11,7 @@ export interface ForestModel {
   triangles: number;
 }
 
-const model = (file: string) => `assets/models/forest/${file}.glb`;
+export const forestModelPath = (file: string) => `assets/models/forest/${file}.glb`;
 
 /**
  * KayKit Forest Nature Pack 1.0 FREE (CC0, Kay Lousberg). Only the models in use are copied
@@ -30,21 +30,33 @@ export const FOREST_PACK = {
      * tall at scale 1 (the old cone trees were 4.4).
      */
     conifer: [
-      { modelPath: model('Tree_4_A'), scale: 1.65, triangles: 404 },
-      { modelPath: model('Tree_4_B'), scale: 1.3, triangles: 522 },
+      { modelPath: forestModelPath('Tree_4_A'), scale: 1.65, triangles: 404 },
+      { modelPath: forestModelPath('Tree_4_B'), scale: 1.3, triangles: 522 },
     ],
     /** Leafy trees: round and boxy crowns, mixed with pines in the lowland forests. */
     leafy: [
-      { modelPath: model('Tree_1_A'), scale: 1.45, triangles: 530 },
-      { modelPath: model('Tree_1_B'), scale: 1.25, triangles: 636 },
-      { modelPath: model('Tree_2_A'), scale: 1.3, triangles: 336 },
-      { modelPath: model('Tree_2_B'), scale: 1.05, triangles: 492 },
+      { modelPath: forestModelPath('Tree_1_A'), scale: 1.45, triangles: 530 },
+      { modelPath: forestModelPath('Tree_1_B'), scale: 1.25, triangles: 636 },
+      { modelPath: forestModelPath('Tree_2_A'), scale: 1.3, triangles: 336 },
+      { modelPath: forestModelPath('Tree_2_B'), scale: 1.05, triangles: 492 },
     ],
   },
+  /**
+   * Quarryable rocks: rounded boulders whose lower half sits below ground (so they seat
+   * well on slopes). Scaled so a rock of scale 1 is about 2 units wide, like its blocking
+   * radius (`PLACEMENT_RULES.rockRadius` 0.9).
+   */
+  rocks: [
+    { modelPath: forestModelPath('Rock_3_A'), scale: 2.3, triangles: 84 },
+    { modelPath: forestModelPath('Rock_3_E'), scale: 1.8, triangles: 84 },
+    { modelPath: forestModelPath('Rock_3_G'), scale: 1.15, triangles: 168 },
+    { modelPath: forestModelPath('Rock_3_J'), scale: 1.1, triangles: 168 },
+  ],
 } as const satisfies {
   atlasMaterial: string;
   roughness: number;
   trees: Record<'conifer' | 'leafy', readonly ForestModel[]>;
+  rocks: readonly ForestModel[];
 };
 
 export type TreeKind = keyof typeof FOREST_PACK.trees;

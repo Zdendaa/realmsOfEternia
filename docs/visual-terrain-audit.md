@@ -194,3 +194,17 @@ Building the terrain still takes about 132 ms for 116,000 vertices (134 ms befor
 | ![](visual-terrain-audit/12-hills-inland.jpg)          | ![](visual-terrain-audit/v2-12-hills-inland.jpg)       |
 
 Left over for V.4: hills still have smooth shading, which faceting addresses.
+
+### V.3: KayKit rocks (done 2026-11-29)
+
+The quarryable rocks are now four Forest pack boulders: `Rock_3_A/E` (84 triangles) and `Rock_3_G/J` (168), picked by rock id. They are scaled to about 2 units wide at scale 1, like their blocking radius, and still shrink as they are quarried. Their lower half sits below the ground, so they seat well on slopes.
+
+The props by the houses are now Forest pack models too: garden trees `Tree_1_A`, `Tree_2_A` and `Tree_1_B` at about 3 units tall, and boulders. The five Builder Pack detail models are no longer used, so they were removed. Prop models get the same matte roughness as the forest (0.9). The ore deposits keep their code-built veined boulders, which match the carried ore loads.
+
+Measured after V.3 (same setup as V.1): 2.82–4.26 M triangles and 200–243 FPS, the same as after V.1 within noise.
+
+| Before                                             | After V.3                                             |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| ![](visual-terrain-audit/v2-04-village-close.jpg)  | ![](visual-terrain-audit/v3-04-village-close.jpg)     |
+| ![](visual-terrain-audit/16-fields-mill-close.jpg) | ![](visual-terrain-audit/v3-16-fields-mill-close.jpg) |
+| ![](visual-terrain-audit/07-forest-close.jpg)      | ![](visual-terrain-audit/v3-rock-open-close.jpg)      |

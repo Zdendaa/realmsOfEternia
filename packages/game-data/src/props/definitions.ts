@@ -1,4 +1,4 @@
-import { MEDIEVAL_PACK } from '../assets/medievalPack.js';
+import { forestModelPath } from '../assets/forestPack.js';
 
 export interface PropDefinition {
   id: string;
@@ -8,20 +8,19 @@ export interface PropDefinition {
   scale: number;
 }
 
-const model = (file: string) => `${MEDIEVAL_PACK.modelDir}${file}.gltf.glb`;
-const S = MEDIEVAL_PACK.worldScale;
-
 /**
- * Small decorative models. The pack has no standalone village clutter (barrels,
- * crates and fences are baked into the buildings), so these are its only small details.
+ * Small decorative models around the houses, from the KayKit Forest pack like the forests
+ * and quarryable rocks, so the village shows the same tree and rock style as the map. The
+ * building packs have no standalone village clutter (barrels, crates and fences are baked
+ * into the buildings).
  */
 export const PROPS = {
-  rocksSmall: { id: 'rocksSmall', modelPath: model('detail_rocks_small'), scale: S },
-  rocks: { id: 'rocks', modelPath: model('detail_rocks'), scale: S * 0.6 },
-  // ~0.75 pack units tall → ~2.3 world units: garden-sized trees next to houses.
-  gardenTreeA: { id: 'gardenTreeA', modelPath: model('detail_treeA'), scale: S },
-  gardenTreeB: { id: 'gardenTreeB', modelPath: model('detail_treeB'), scale: S },
-  gardenTreeC: { id: 'gardenTreeC', modelPath: model('detail_treeC'), scale: S },
+  rocksSmall: { id: 'rocksSmall', modelPath: forestModelPath('Rock_3_A'), scale: 1.3 },
+  rocks: { id: 'rocks', modelPath: forestModelPath('Rock_3_G'), scale: 0.85 },
+  // Young garden trees, about 3 units tall: smaller than the forest trees.
+  gardenTreeA: { id: 'gardenTreeA', modelPath: forestModelPath('Tree_1_A'), scale: 0.72 },
+  gardenTreeB: { id: 'gardenTreeB', modelPath: forestModelPath('Tree_2_A'), scale: 0.65 },
+  gardenTreeC: { id: 'gardenTreeC', modelPath: forestModelPath('Tree_1_B'), scale: 0.6 },
 } as const satisfies Record<string, PropDefinition>;
 
 export type PropId = keyof typeof PROPS;
