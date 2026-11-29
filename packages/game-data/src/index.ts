@@ -145,9 +145,11 @@ export {
   type ProfessionId,
 } from './units/professions.js';
 export { SOUND_FILES, type SoundFileId } from './audio/files.js';
+export { MUSIC, type MusicDefinition } from './audio/music.js';
 export type { Material, Weapon } from './units/combat.js';
 export { SOUND_ROOT, SOUNDS, type SoundId } from './audio/sounds.js';
 export {
+  LICENSE_INFO,
   SOUND_CATEGORIES,
   SOUND_LICENSES,
   type SoundCategory,

@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { audioStatus, playSound, subscribeAudioStatus } from '../../audio/engine';
 import { useAudioSettings, VOLUME_CHANNELS, type VolumeChannel } from '../../state/audioSettings';
+import { Credits } from '../credits/Credits';
 
 const LABELS: Readonly<Record<VolumeChannel, string>> = {
   master: 'Master',
@@ -64,6 +65,7 @@ export function AudioSettings() {
             <input type="checkbox" checked={muteWhenHidden} onChange={toggleMuteWhenHidden} />
             Silent in a hidden tab
           </label>
+          <Credits className="audio-button" />
         </div>
       )}
     </div>

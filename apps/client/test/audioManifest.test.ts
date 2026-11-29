@@ -1,4 +1,7 @@
 import {
+  LICENSE_INFO,
+  MUSIC,
+  type MusicDefinition,
   SOUND_FILES,
   SOUND_LICENSES,
   SOUND_ROOT,
@@ -17,6 +20,10 @@ const shipped = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
   AUDIO.test(f),
 );
 const files = Object.entries(SOUND_FILES) as [string, SoundFile][];
+const music: MusicDefinition = MUSIC;
+const musicFiles = new Set<string>([...music.calm, ...music.battle]);
+const bytesOf = (paths: string[]) =>
+  paths.reduce((sum, f) => sum + statSync(join(root, f)).size, 0);
 
 describe('audio manifest', () => {
   it('lists exactly the audio files that ship', () => {
@@ -33,20 +40,16 @@ describe('audio manifest', () => {
   });
 
   it('allows CC-BY for music only, with a credit line', () => {
-    const music = new Set<string>(
-      Object.values(SOUNDS)
-        .filter((s) => (s.category as string) === 'music')
-        .flatMap((s) => [...s.files]),
-    );
     for (const [path, file] of files) {
       if (!file.license.startsWith('CC-BY')) continue;
-      expect(music.has(path), `${path}: CC-BY outside music`).toBe(true);
-      expect(file.credit, path).toBeTruthy();
+      expect(musicFiles.has(path), `${path}: CC-BY outside music`).toBe(true);
+      expect(file.credit && file.title, path).toBeTruthy();
     }
   });
 
   it('uses every file, and ships real OGG files', () => {
-    const used = new Set<string>(Object.values(SOUNDS).flatMap((s) => [...s.files]));
+    const effects = Object.values(SOUNDS).flatMap((s) => [...s.files]);
+    const used = new Set<string>([...effects, ...musicFiles]);
     for (const [path] of files) {
       expect(used.has(path), `${path} is played by no sound`).toBe(true);
       if (path.endsWith('.ogg')) {
@@ -73,14 +76,29 @@ describe('audio manifest', () => {
     }
   });
 
+  it('streams music: titled tracks under music/, never among the preloaded sounds', () => {
+    const effects = new Set<string>(Object.values(SOUNDS).flatMap((s) => [...s.files]));
+    for (const [path, file] of files) {
+      expect(path.startsWith('music/'), path).toBe(musicFiles.has(path));
+      if (!musicFiles.has(path)) continue;
+      expect(effects.has(path), `${path} would be loaded with the effects`).toBe(false);
+      expect(file.title, path).toBeTruthy();
+      expect(LICENSE_INFO[file.license].url, path).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('keeps the music within 10 MB', () => {
+    expect(bytesOf(shipped.filter((f) => f.startsWith('music/')))).toBeLessThanOrEqual(
+      10 * 1024 * 1024,
+    );
+  });
+
   it('has one file for each sound', () => {
     for (const [id, sound] of Object.entries(SOUNDS)) expect(sound.files, id).toHaveLength(1);
   });
 
   it('keeps the effects within 3 MB', () => {
-    const bytes = shipped
-      .filter((f) => !f.startsWith('music/'))
-      .reduce((sum, f) => sum + statSync(join(root, f)).size, 0);
+    const bytes = bytesOf(shipped.filter((f) => !f.startsWith('music/')));
     expect(bytes).toBeLessThanOrEqual(3 * 1024 * 1024);
   });
 });

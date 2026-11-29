@@ -1144,6 +1144,60 @@ body,
   border-color: var(--hud-accent);
 }
 
+.setup-credits {
+  margin-left: auto;
+}
+
+/* The credits: a native modal dialog over the setup screen or the game. */
+.credits {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 18px 22px;
+  background: #161b19;
+  border: 1px solid var(--hud-border);
+  border-radius: 8px;
+  color: #eae6d8;
+  text-align: left;
+}
+
+.credits::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.credits h2 {
+  margin: 0 0 12px;
+  color: var(--hud-accent);
+  font-size: 18px;
+}
+
+.credits h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.credits ul {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.credits li {
+  margin-bottom: 10px;
+}
+
+.credits li span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.credits a {
+  color: var(--hud-accent);
+}
+
 .hud-menu {
   align-self: flex-start;
   color: var(--hud-accent);

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { startSelectionAnswers } from '../../audio/answers';
 import { initAudio, startLoop } from '../../audio/engine';
+import { startMusic } from '../../audio/music/music';
 import { attachUiSounds } from '../../audio/uiSounds';
 import { startWorldSounds } from '../../audio/worldSounds';
 import { useGameStore } from '../../state/gameStore';
@@ -12,13 +13,14 @@ const isWriting = (target: EventTarget | null) =>
   target instanceof HTMLTextAreaElement ||
   (target instanceof HTMLInputElement && target.type !== 'range' && target.type !== 'checkbox');
 
-/** Sound for the running game: engine, interface, world, ambience, units’ answers; M mutes. */
+/** Sound for the running game: engine, interface, world, ambience, music, units’ answers; M mutes. */
 export function useAudio(): void {
   useEffect(() => {
     initAudio();
     const detach = attachUiSounds();
     const silenceWorld = startWorldSounds(LOCAL_PLAYER);
     const stopAmbience = startLoop('ambForest');
+    const stopMusic = startMusic(LOCAL_PLAYER);
     const stopAnswers = startSelectionAnswers(() => useGameStore.getState().state, LOCAL_PLAYER);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'KeyM' || event.repeat || isWriting(event.target)) return;
@@ -30,6 +32,7 @@ export function useAudio(): void {
       detach();
       silenceWorld();
       stopAmbience();
+      stopMusic();
       stopAnswers();
       window.removeEventListener('keydown', onKeyDown);
     };

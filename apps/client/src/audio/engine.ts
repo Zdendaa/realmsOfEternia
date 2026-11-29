@@ -337,6 +337,12 @@ export function startLoop(sound: SoundId): () => void {
   };
 }
 
+/** A category's bus, for what feeds Web Audio itself (music). Null before `initAudio`. */
+export const audioOutput = (category: SoundCategory) => {
+  const bus = engine?.buses.get(category);
+  return engine && bus ? { context: engine.context, bus } : null;
+};
+
 /** How many sounds have been asked for, played or not. */
 export const soundRequests = () => requests;
 

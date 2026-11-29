@@ -6,6 +6,17 @@
 export const SOUND_LICENSES = ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'Sonniss-GDC'] as const;
 export type SoundLicense = (typeof SOUND_LICENSES)[number];
 
+/** Each license's name and text, for the credits. */
+export const LICENSE_INFO: Readonly<Record<SoundLicense, { name: string; url: string }>> = {
+  'CC0-1.0': { name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  'CC-BY-3.0': { name: 'CC BY 3.0', url: 'https://creativecommons.org/licenses/by/3.0/' },
+  'CC-BY-4.0': { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+  'Sonniss-GDC': {
+    name: 'Sonniss GDC bundle license',
+    url: 'https://sonniss.com/gdc-bundle-license/',
+  },
+};
+
 /** Where one shipped audio file came from. */
 export interface SoundFile {
   /** The pack or collection. */
@@ -13,6 +24,8 @@ export interface SoundFile {
   /** The page it was downloaded from. */
   url: string;
   author: string;
+  /** The work's own title, for the credits (music). */
+  title?: string;
   license: SoundLicense;
   /** The credit line to show; required for CC-BY. */
   credit?: string;

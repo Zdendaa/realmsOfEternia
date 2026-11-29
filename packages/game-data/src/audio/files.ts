@@ -80,6 +80,21 @@ const sonniss = (
 });
 
 /**
+ * A music track by RandomMind from OpenGameArt. The owner confirmed on 2026-11-29 that
+ * all three are CC0.
+ */
+const randomMind = (title: string, slug: string, original: string, gainDb: number): SoundFile => ({
+  source: 'OpenGameArt',
+  url: `https://opengameart.org/content/${slug}`,
+  author: 'RandomMind',
+  title,
+  license: 'CC0-1.0',
+  original,
+  edits: 'converted from MP3 to 128 kbit/s AAC',
+  gainDb,
+});
+
+/**
  * The manifest: every audio file the game ships (paths under `SOUND_ROOT`), where it
  * came from and under which license. A test fails when a shipped file is missing here.
  * Only the Sonniss files are edited (cut from long recordings, see `edits`). Levels are
@@ -182,6 +197,24 @@ export const SOUND_FILES = {
     'AMBSubn_Ambience, Forest Crickets, Birds, Connecticut 02_344 Audio_East Coast America.wav',
     '20.50–50.50 s made into a 28 s loop (2 s equal-power crossfade), 1 s wrapped on each side, 128 kbit/s AAC',
     22.7,
+  ),
+  'music/kings_feast.m4a': randomMind(
+    'King’s Feast',
+    'medieval-kings-feast',
+    'Kings_Feast.mp3',
+    -3.9,
+  ),
+  'music/bards_tale.m4a': randomMind(
+    'The Bard’s Tale',
+    'medieval-the-bards-tale',
+    'The_Bards_Tale.mp3',
+    0.7,
+  ),
+  'music/harvest_season.m4a': randomMind(
+    'Harvest Season',
+    'medieval-harvest-season',
+    'harvestseason.mp3',
+    -6.5,
   ),
 } as const satisfies Record<string, SoundFile>;
 

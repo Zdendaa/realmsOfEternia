@@ -15,6 +15,7 @@ import {
   skirmishQuery,
   type SeatForm,
 } from '../../state/skirmishForm';
+import { Credits } from '../credits/Credits';
 
 /** What each personality does, in a line, for whoever chooses. */
 const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
@@ -200,6 +201,7 @@ export function SkirmishSetup() {
           <button type="button" className="selection-action" onClick={() => go('?map=prototype')}>
             Single player against the skeletons
           </button>
+          <Credits className="selection-action setup-credits" />
         </div>
       </section>
     </main>

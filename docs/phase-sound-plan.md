@@ -366,3 +366,14 @@ Then, from the same playtest: queueing and cancelling at a building now play the
 **Sonniss picks, by ear (2026-11-29).** The GDC 2026 bundle gave a sword hit, a spear hit, an arrow hit (from a cartoon library), a human death cry (one voice, a woman’s), a blade slide for hero abilities, church bells for the settlement alarm (they replace the three-strike pattern) and a forest ambience; the catapult’s rock landing changed to `bfh1_rock_breaking_02`. The bundle has no bow release, bones, pickaxe, tree fall, battle ambience or fanfare. A grunt was picked too, but nothing plays one. 42 files, 2.6 of the 3 MB. Cutting was done with a script and `afconvert`; these are the first edited files (each `edits` field says how).
 
 **The first ambience bed** starts S.6: `startLoop` (engine) plays a sound with a `loop` region until stopped, starting once its file has loaded, outside the voice limits. The 28 s forest loop is crossfaded (2 s, equal power) and stored with 1 s of itself wrapped around each side, with the loop points inside the file: the period stays exact whatever padding the AAC decoder leaves at the edges.
+
+### S.6, music part
+
+Built as planned for playback (streamed through `<audio>` into the music bus, pausing in a hidden tab), with these points:
+
+- Three calm tracks by RandomMind from OpenGameArt, **CC0** (confirmed by the owner, 2026-11-29), so no track needs CC-BY credit yet; the credits screen exists anyway and will show a CC-BY track’s credit line. The MP3s were 17.6 MB, over the 10 MB budget: converted to 128 kbit/s AAC with `afconvert`, 8.2 MB.
+- Instead of crossfading from track to track: fade out, 5–12 s of silence, fade in (the owner’s wish). Shuffle: each track once per round, never twice in a row.
+- No tension track yet. The hook (fight meter and crossfade) is built and tested but off while `MUSIC.battle` is empty. A battle track needs a manifest entry (under `music/`) and its path in `MUSIC.battle`.
+- No victory or defeat stingers (the S.5 stand-ins remain). Ambience by location is left out (the owner’s wish); the one forest loop stays.
+
+Browser check (headless Chrome, autoplay not forced): no track was requested before the first click; then one streamed at a time. Four jumps to a track’s end each faded to silence, waited about 8–11 s (set to 5–12) and started another track, none twice in a row. With the other sliders at 0, the output peak was 0.03 with Music at 50, 0.15 at 100 and 0 at 0 (different moments of a track). A hidden tab held the position and playing resumed there. A 20 + 20 fight left the calm track playing and loaded nothing for battle. With the real decks and a calm track standing in for a battle track, the crossfade reached half and half midway, paused the calm track and returned to it. No console errors. Not judged by ear; Safari not tested.
