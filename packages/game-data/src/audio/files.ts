@@ -125,18 +125,8 @@ export const SOUND_FILES = {
   'alerts/fanfare_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI01.ogg', -4.9),
   'voice/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
   'voice/order.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_003.ogg', -0.4),
-  'combat/hit_blade.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactPlate_medium_000.ogg',
-    0.4,
-  ),
-  'combat/hit_spear.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactPunch_medium_000.ogg',
-    -2.8,
-  ),
+  'combat/hit_blade.ogg': kenney('rpg-audio', 'RPG Audio', 'knifeSlice.ogg', 0.3),
+  'combat/hit_spear.ogg': kenney('rpg-audio', 'RPG Audio', 'handleSmallLeather.ogg', 10.6),
   'combat/hit_arrow.ogg': kenney(
     'impact-sounds',
     'Impact Sounds',
@@ -144,7 +134,7 @@ export const SOUND_FILES = {
     -5.8,
   ),
   'work/mine.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_000.ogg', 0.1),
-  'combat/bow_1.wav': openGameArt('battle', 'Bow.wav', -0.9),
+  'combat/shot_arrow.wav': openGameArt('battle', 'swish_2.wav', -0.8),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;

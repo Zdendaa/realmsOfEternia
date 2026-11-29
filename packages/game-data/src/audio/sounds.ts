@@ -83,10 +83,10 @@ export const SOUNDS = {
     cooldownMs: 80,
     maxInstances: 2,
   },
-  /** Bows and crossbows. */
+  /** Bows and crossbows: a soft whoosh, picked by ear until there is a bow recording. */
   bowShot: {
     category: 'combat',
-    files: ['combat/bow_1.wav'],
+    files: ['combat/shot_arrow.wav'],
     volume: 0.45,
     priority: 25,
     cooldownMs: 70,
@@ -396,7 +396,7 @@ export const SOUNDS = {
     cooldownMs: 150,
     maxInstances: 1,
   },
-  /** Swords and axes: a dull thud on plate. There is no believable sword clash among the files. */
+  /** Swords and axes: a blade’s cut. Picked by ear; a real sword recording is still wanted. */
   bladeHit: {
     category: 'combat',
     files: ['combat/hit_blade.ogg'],
@@ -406,6 +406,7 @@ export const SOUNDS = {
     maxInstances: 2,
     gapMs: 240,
   },
+  /** Spears: a leather slap, picked by ear. */
   spearHit: {
     category: 'combat',
     files: ['combat/hit_spear.ogg'],

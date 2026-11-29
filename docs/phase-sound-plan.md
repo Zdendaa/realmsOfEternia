@@ -356,3 +356,5 @@ Browser check (headless Chrome): selecting serfs and heroes and real orders (rig
 - 42 files, 1.04 MiB (were 128, 2.34 MiB).
 
 Browser check (headless Chrome): selecting serfs and both heroes and ordering them played `unitSelect` and `unitOrder`; the 25 + 25 a side fight started 120 sounds in 15 s (8 a second, about 20 before), combat never above 5 at once; village work played the chop, the pick and the hammer; no console errors.
+
+**Picked by ear (2026-11-29)** from a listening page with four alternatives per slot: sword and axe hit `knifeSlice`, spear hit `handleSmallLeather` (Kenney RPG Audio), arrow shot `swish_2` (Battle Sound Effects; it replaces the bow recording), arrow impact unchanged. **Sound work is paused after the playtest notes until the owner has real sword, bow and death recordings.**
