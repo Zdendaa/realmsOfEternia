@@ -46,4 +46,9 @@ export interface SoundDefinition<Files extends string = string> {
   cooldownMs: number;
   /** At most this many of this sound at once. */
   maxInstances: number;
+  /**
+   * One play made of several strikes of the same file (a bell rung three times, a
+   * rising fanfare): when each starts, in seconds, and at what pitch (playback rate).
+   */
+  pattern?: readonly { at: number; rate: number }[];
 }

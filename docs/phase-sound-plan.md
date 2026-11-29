@@ -287,7 +287,7 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
 
-**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 reviewed 2026-11-29. S.4 built, in review.
+**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 reviewed 2026-11-29. S.4 reviewed 2026-11-29. S.5 built, in review.
 
 ## As built
 
@@ -331,3 +331,16 @@ Browser check (headless Chrome): a fight 150 units away delivered 25 events and 
 One change from D2: strokes don't follow an arbitrary rhythm `(tick + unitId) % strokeTicks` but **the animation**. Villager work clips loop on the render clock from an offset per unit, which at normal speed stays exactly in step with the ticks, and one tick is 3 clip frames. So each tick, `audio/workStrokes.ts` reports the strikes whose frame falls inside it (whole-number arithmetic: none twice, none skipped), with the delay into the tick. Loop lengths and strike frames are data (game-data `audio/work.ts`), measured from the tool's path in each clip: hammering 7 and 47 of 80, chopping 12 of 40, picking 8 and 64 of 112, reaping 4, 24, 43 and 61 of 76; sowing has none. The renderer and the sound share `render/units/unitWork.ts` (what work a unit does, whether it is inside, its animation offset). Strokes are still derived once per tick, never from frames, and only from units the player may know of; the event bus now reports every tick with its state. **Mill and saw loops are skipped** until `ffmpeg` is installed.
 
 Browser check (headless Chrome): the animation clock was 0.0000 s from the tick clock in all samples; serfs and farmers produced picking, reaping, chopping and falling trees; own builders hammered 318 unit-ticks (about 24 strikes expected) and 27 hammer strikes played, villagers hammering elsewhere included; with 305 serfs (about 20–30 chopping at any moment, the rest walking) work never passed 6 voices, and in a fight among them combat reached its 10 and played normally; frames averaged 16.8 ms with sound on and muted (the 60 fps cap).
+
+### S.5: unit answers and alerts
+
+As planned (D5, the alert rules), with these points:
+
+- A sound can be a **pattern**: several strikes of one file at set times and pitches (`SoundDefinition.pattern`), one voice. That makes the stand-ins: no Freesound files were present.
+- Two attack alerts instead of one: settlement (buildings and villagers, three strikes) and army (two). The settlement comes first.
+- An area watched under attack is noted too, so looking away doesn't ring at once. Attack and housing alerts wait 6 s after any alert; waves, a fallen hero and the outcome are always said.
+- **Pacing fix:** fast-forward and catching up thin only the world's sounds; alerts look at every tick (S.3's rule would have lost a wave or the outcome at 4× and 16×).
+- Answers come from the player's own input once an order is accepted (`audio/answers.ts`), and from the selection gaining a unit. The fallen hero's sound moved from the world to the alerts.
+- Which kind answers is data (game-data `audio/acknowledgements.ts`); the rules are pure and tested (`audio/acknowledge.ts`, `audio/alerts.ts`).
+
+Browser check (headless Chrome): selecting serfs and heroes and real orders (right click, X) were answered; right clicks on a house sent no order and no answer; a fight on screen raised no alert, the same fight out of view 2 army alerts in 14 s; filling the housing, a lost village (defeat, with the fight watched, no attack alert) and a wave at 16× each played their alert; no console errors. 128 sound files, 2.34 of the 3 MB.

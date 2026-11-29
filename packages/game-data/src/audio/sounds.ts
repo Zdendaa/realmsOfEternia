@@ -4,7 +4,10 @@ import type { SoundDefinition } from './types.js';
 /** Where the audio files are served from, under the client's base URL. */
 export const SOUND_ROOT = 'assets/audio';
 
-/** What the game plays: the interface (S.1), combat and the world (S.3) and work (S.4). */
+/**
+ * What the game plays: the interface (S.1), combat and the world (S.3), work (S.4),
+ * acknowledgements and alerts (S.5).
+ */
 export const SOUNDS = {
   uiClick: {
     category: 'ui',
@@ -335,14 +338,6 @@ export const SOUNDS = {
     cooldownMs: 500,
     maxInstances: 1,
   },
-  heroFell: {
-    category: 'world',
-    files: ['world/hero_fell_1.ogg'],
-    volume: 0.7,
-    priority: 85,
-    cooldownMs: 1000,
-    maxInstances: 1,
-  },
   heroRevived: {
     category: 'world',
     files: ['world/hero_back_1.ogg'],
@@ -411,6 +406,160 @@ export const SOUNDS = {
     priority: 38,
     cooldownMs: 250,
     maxInstances: 2,
+  },
+  /** Acknowledgements are sounds, not voices: tools and gear (voice lines may take these places later). */
+  ackSerf: {
+    category: 'voice',
+    files: ['voice/serf_1.ogg', 'voice/serf_2.ogg', 'voice/serf_3.ogg', 'voice/serf_4.ogg'],
+    volume: 0.55,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackSoldier: {
+    category: 'voice',
+    files: [
+      'voice/soldier_1.ogg',
+      'voice/soldier_2.ogg',
+      'voice/soldier_3.ogg',
+      'voice/soldier_4.ogg',
+    ],
+    volume: 0.6,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackArcher: {
+    category: 'voice',
+    files: ['voice/archer_1.ogg', 'voice/archer_2.ogg', 'voice/archer_3.ogg'],
+    volume: 0.55,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackSiege: {
+    category: 'voice',
+    files: ['voice/siege_1.ogg', 'voice/siege_2.ogg'],
+    volume: 0.65,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackCommander: {
+    category: 'voice',
+    files: ['voice/commander_1.ogg', 'voice/commander_2.ogg', 'voice/commander_3.ogg'],
+    volume: 0.7,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackArchmage: {
+    category: 'voice',
+    files: ['voice/archmage_1.ogg', 'voice/archmage_2.ogg'],
+    volume: 0.65,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  ackPathfinder: {
+    category: 'voice',
+    files: ['voice/pathfinder_1.ogg', 'voice/pathfinder_2.ogg', 'voice/pathfinder_3.ogg'],
+    volume: 0.65,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 1,
+  },
+  /** Your buildings or villagers are attacked out of view. A stand-in: a bell rung three times. */
+  alertSettlement: {
+    category: 'alerts',
+    files: ['alerts/bell_high_1.ogg'],
+    volume: 0.9,
+    priority: 90,
+    cooldownMs: 3000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 1.2 },
+      { at: 0.3, rate: 1.2 },
+      { at: 0.6, rate: 1.2 },
+    ],
+  },
+  /** Your soldiers are attacked out of view. A stand-in: a bell rung twice. */
+  alertArmy: {
+    category: 'alerts',
+    files: ['alerts/bell_mid_1.ogg'],
+    volume: 0.8,
+    priority: 86,
+    cooldownMs: 3000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 0.95 },
+      { at: 0.35, rate: 0.95 },
+    ],
+  },
+  /** A stand-in: a low bell. */
+  alertHeroFell: {
+    category: 'alerts',
+    files: ['world/hero_fell_1.ogg'],
+    volume: 0.85,
+    priority: 93,
+    cooldownMs: 1000,
+    maxInstances: 1,
+    pattern: [{ at: 0, rate: 0.72 }],
+  },
+  /** A mission’s wave sets out. A stand-in for a distant horn: a deep bell tolling. */
+  alertWave: {
+    category: 'alerts',
+    files: ['world/built_1.ogg'],
+    volume: 1,
+    priority: 95,
+    cooldownMs: 3000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 0.5 },
+      { at: 1.1, rate: 0.5 },
+      { at: 2.2, rate: 0.5 },
+    ],
+  },
+  /** The housing has filled up. */
+  alertHousing: {
+    category: 'alerts',
+    files: ['alerts/housing_1.ogg'],
+    volume: 0.6,
+    priority: 70,
+    cooldownMs: 3000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 0.8 },
+      { at: 0.28, rate: 0.7 },
+    ],
+  },
+  /** A stand-in: a short jingle three times, rising. */
+  stingerVictory: {
+    category: 'alerts',
+    files: ['alerts/fanfare_1.ogg'],
+    volume: 0.8,
+    priority: 100,
+    cooldownMs: 5000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 1 },
+      { at: 0.9, rate: 1.125 },
+      { at: 1.8, rate: 1.333 },
+    ],
+  },
+  /** A stand-in: a bell three times, falling. */
+  stingerDefeat: {
+    category: 'alerts',
+    files: ['world/hero_fell_1.ogg'],
+    volume: 0.9,
+    priority: 100,
+    cooldownMs: 5000,
+    maxInstances: 1,
+    pattern: [
+      { at: 0, rate: 0.75 },
+      { at: 1.3, rate: 0.63 },
+      { at: 2.6, rate: 0.5 },
+    ],
   },
 } as const satisfies Record<string, SoundDefinition<SoundFileId>>;
 

@@ -37,7 +37,8 @@ const BUS_PARENTS: readonly [BusId, BusId | null][] = [
 const FADE = 0.02;
 
 interface Voice extends PlayingVoice {
-  source: AudioBufferSourceNode;
+  /** One, or one per strike of the sound’s pattern. */
+  sources: AudioBufferSourceNode[];
   output: GainNode;
 }
 
@@ -194,7 +195,7 @@ export function initAudio(): void {
 function stopVoice(voice: Voice, context: AudioContext) {
   voices = voices.filter((v) => v !== voice);
   voice.output.gain.setTargetAtTime(0, context.currentTime, FADE / 3);
-  voice.source.stop(context.currentTime + FADE);
+  for (const source of voice.sources) source.stop(context.currentTime + FADE);
 }
 
 /**
@@ -243,16 +244,19 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   }
 
   // Repeated sounds wander a little in pitch and loudness: anything with variants, and
-  // everything in the world, even from a single recording.
-  const varies = files.length > 1 || definition.category !== 'ui';
+  // what is done in the world, even from a single recording. Never a pattern: an alert
+  // sounds the same each time.
+  const inWorld = ['combat', 'work', 'world'].includes(definition.category);
+  const varies = !definition.pattern && (files.length > 1 || inWorld);
   const gainDb = SOUND_FILES[file].gainDb + (varies ? jitter(GAIN_JITTER_DB, Math.random()) : 0);
-  const source = new AudioBufferSourceNode(context, {
-    buffer,
-    playbackRate: varies ? 1 + jitter(PITCH_JITTER, Math.random()) : 1,
-  });
+  const wander = varies ? 1 + jitter(PITCH_JITTER, Math.random()) : 1;
+  const strikes = definition.pattern ?? [{ at: 0, rate: 1 }];
+  const sources = strikes.map(
+    ({ rate }) => new AudioBufferSourceNode(context, { buffer, playbackRate: rate * wander }),
+  );
   const output = new GainNode(context, { gain: request.gain * dbToGain(gainDb) });
   const bus = engine.buses.get(definition.category) as GainNode;
-  source.connect(output);
+  for (const source of sources) source.connect(output);
   const panner = pan === 0 ? null : new StereoPannerNode(context, { pan });
   if (panner) output.connect(panner).connect(bus);
   else output.connect(bus);
@@ -262,18 +266,22 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
     category: definition.category,
     priority: definition.priority,
     gain: request.gain,
-    source,
+    sources,
     output,
   };
-  source.onended = () => {
-    voices = voices.filter((v) => v !== voice);
-    output.disconnect();
-    panner?.disconnect();
-  };
+  let sounding = sources.length;
+  for (const source of sources) {
+    source.onended = () => {
+      if (--sounding > 0) return;
+      voices = voices.filter((v) => v !== voice);
+      output.disconnect();
+      panner?.disconnect();
+    };
+  }
   voices.push(voice);
   lastStarted.set(cooldownKey(request), now);
   lastVariant.set(sound, variant);
-  source.start(context.currentTime + delay);
+  strikes.forEach(({ at }, i) => sources[i]?.start(context.currentTime + delay + at));
   counters.started++;
   startedBySound[sound] = (startedBySound[sound] ?? 0) + 1;
   const { category } = definition;

@@ -1,11 +1,13 @@
 import { WORK_FRAME_RATE } from '@roe/game-data';
 import { SIMULATION_TICK_MS, type PlayerId } from '@roe/shared';
-import { areAllies, isVisible, type GameState, type SimEvent } from '@roe/sim';
+import { areAllies, isVisible, populationOf, type GameState, type SimEvent } from '@roe/sim';
+import { cameraRig } from '../render/camera/cameraRig';
 import { cameraEar } from '../render/camera/cameraFocus';
 import { simClock } from '../render/simulation/simClock';
 import { useGameStore } from '../state/gameStore';
 import { useSettingsStore } from '../state/settingsStore';
 import { subscribeSimEvents } from '../state/simEvents';
+import { alertsFor, createAlertMemory, housingAlert, insideView } from './alerts';
 import { playSound } from './engine';
 import { cueForEvent } from './eventCues';
 import { ticksToPlay } from './mix/pace';
@@ -24,7 +26,7 @@ interface Batch {
   state: GameState;
 }
 
-/** Plays what `player` is told of, and the work they can see. Returns how to stop. */
+/** Plays what `player` is told of, its alerts and the work in sight. Returns how to stop. */
 export function startWorldSounds(player: PlayerId): () => void {
   let waiting: Batch[] = [];
   let stopped = false;
@@ -59,10 +61,33 @@ export function startWorldSounds(player: PlayerId): () => void {
     }));
   };
 
+  const alertMemory = createAlertMemory();
+  /** Alerts are heard wherever one looks, at any speed: no tick of theirs is skipped. */
+  const raiseAlerts = ({ events, state }: Batch) => {
+    const view = cameraRig.current?.viewCorners() ?? [];
+    const now = performance.now();
+    const alerts = alertsFor(
+      events,
+      {
+        player,
+        teams: state.teams,
+        kindOf: (id) => state.units.find((u) => u.id === id)?.type,
+        onScreen: (at) => insideView(view, at),
+        over: state.outcome[player] !== undefined,
+      },
+      now,
+      alertMemory,
+    );
+    const housing = housingAlert(populationOf(state, player), now, alertMemory);
+    for (const sound of alerts) playSound(sound);
+    if (housing && !state.outcome[player]) playSound(housing);
+  };
+
   const flush = () => {
     const batches = waiting;
     waiting = [];
     if (stopped) return;
+    batches.forEach(raiseAlerts);
     const speed = import.meta.env.DEV ? useSettingsStore.getState().gameSpeed : 1;
     for (const { events, state } of ticksToPlay(batches, speed)) {
       const wanted: Wanted[] = strokesOf(state);
