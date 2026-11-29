@@ -5,16 +5,18 @@ import {
   buildingNewlySelected,
   canAnswer,
   createAnswerGate,
+  createOrderSpamGate,
   orderedUnits,
   selectionGrew,
 } from './acknowledge';
 import { playSound } from './engine';
 
 const selectGate = createAnswerGate();
+const orderGate = createOrderSpamGate();
 
 /**
- * The units answer an accepted move or attack order of the local player's. Orders in
- * quick succession are answered once: the sound's own cooldown sees to it.
+ * The units answer an accepted move or attack order of the local player's, unless it
+ * is part of click spam or comes within the sound's cooldown of the last answer.
  */
 export function answerOrder(
   command: Command,
@@ -22,7 +24,8 @@ export function answerOrder(
   player: PlayerId,
 ): void {
   const ids = orderedUnits(command);
-  if (ids && canAnswer(units, ids, player)) playSound('unitOrder');
+  if (!ids || !canAnswer(units, ids, player)) return;
+  if (orderGate(performance.now())) playSound('unitOrder');
 }
 
 /**

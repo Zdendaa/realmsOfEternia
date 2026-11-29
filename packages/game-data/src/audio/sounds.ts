@@ -406,7 +406,7 @@ export const SOUNDS = {
     volume: 0.7,
     priority: 50,
     // Selecting again and again isn’t met by a stream of greetings.
-    cooldownMs: 4000,
+    cooldownMs: 2000,
     maxInstances: 1,
   },
   /** Units told to move or attack answer (`voiceLines.ts`). It cuts a greeting short. */
@@ -415,9 +415,11 @@ export const SOUNDS = {
     files: ORDER_VOICE_LINES,
     volume: 0.7,
     priority: 55,
-    // Quick orders one after another get one answer, not a chorus.
-    cooldownMs: 3000,
+    // Nearly every order is answered; click spam is held back in the client.
+    cooldownMs: 1000,
     maxInstances: 1,
+    // Some lines last longer than the cooldown: the next order cuts them short.
+    restarts: true,
   },
   /** Work finished (`voiceLines.ts`). Ready, but nothing plays it yet. */
   workDone: {

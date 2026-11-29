@@ -46,7 +46,7 @@ function weakest(voices: readonly PlayingVoice[]): PlayingVoice | undefined {
  * Whether a requested sound plays, and which playing voice it replaces. In order: its
  * cooldown here and its gap from the last one anywhere, then the narrowest full limit (this sound's, its category's, the global
  * one). A full limit is only broken into by a sound ranked above the weakest voice in
- * it. `lastStarted` holds when each cooldown key last started.
+ * it, except that a sound that `restarts` always replaces itself. `lastStarted` holds when each cooldown key last started.
  */
 export function selectSound(
   request: SoundRequest,
@@ -83,6 +83,9 @@ export function selectSound(
   if (!rivals) return { play: true, steal: null };
 
   const victim = weakest(rivals);
+  if (victim && definition.restarts && rivals === sameSound) {
+    return { play: true, steal: victim.id };
+  }
   if (!victim || rank(definition.priority, request.gain) <= rank(victim.priority, victim.gain)) {
     return { play: false, reason: 'limit' };
   }

@@ -111,4 +111,9 @@ describe('voices', () => {
     expect(ask('unitGreeting', playing('unitOrder'))).toEqual({ play: false, reason: 'limit' });
     expect(ask('workDone', playing('unitGreeting'))).toEqual({ play: false, reason: 'limit' });
   });
+
+  it('let the next order cut the last answer short, but not a greeting another', () => {
+    expect(ask('unitOrder', playing('unitOrder'))).toEqual({ play: true, steal: 1 });
+    expect(ask('unitGreeting', playing('unitGreeting'))).toEqual({ play: false, reason: 'limit' });
+  });
 });

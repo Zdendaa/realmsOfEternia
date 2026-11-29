@@ -11,6 +11,10 @@ import type { Command, UnitInstance } from '@roe/sim';
 /** No two building clicks closer together than this. */
 export const ACKNOWLEDGE_GAP_MS = 300;
 
+/** This many orders within the window are click spam, which gets no answer. */
+export const ORDER_SPAM_COUNT = 3;
+export const ORDER_SPAM_WINDOW_MS = 1000;
+
 /** Whether any of `ids` is a living unit the player commands. */
 export function canAnswer(
   units: readonly UnitInstance[],
@@ -61,5 +65,17 @@ export function createAnswerGate() {
     if (now - last < ACKNOWLEDGE_GAP_MS) return false;
     last = now;
     return true;
+  };
+}
+
+/**
+ * Told of every order, answered or not; says whether it may be answered. Spam stays
+ * quiet for as long as it goes on.
+ */
+export function createOrderSpamGate() {
+  let recent: number[] = [];
+  return (now: number) => {
+    recent = [...recent.filter((at) => now - at < ORDER_SPAM_WINDOW_MS), now];
+    return recent.length < ORDER_SPAM_COUNT;
   };
 }

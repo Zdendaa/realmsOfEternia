@@ -67,6 +67,8 @@ export interface SoundDefinition<Files extends string = string> {
   cooldownMs: number;
   /** At most this many of this sound at once. */
   maxInstances: number;
+  /** At its instance limit a new play replaces one that ranks no lower. */
+  restarts?: boolean;
   /**
    * At least this long between two starts of it, wherever they are: keeps a big fight
    * from turning into a rattle (`cooldownMs` counts per spot).

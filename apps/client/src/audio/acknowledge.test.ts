@@ -6,6 +6,8 @@ import {
   buildingNewlySelected,
   canAnswer,
   createAnswerGate,
+  createOrderSpamGate,
+  ORDER_SPAM_WINDOW_MS,
   orderedUnits,
   selectionGrew,
 } from './acknowledge';
@@ -60,6 +62,24 @@ describe('answers', () => {
     expect(buildingNewlySelected(1, null, buildings)).toBe(false);
     // Selected ahead of time: a gate still to be made.
     expect(buildingNewlySelected(1, 99, buildings)).toBe(false);
+  });
+
+  it('are held back from the third order within the window, for as long as it goes on', () => {
+    const spam = createOrderSpamGate();
+    expect([0, 300, 600, 900, 1200, 1500].map(spam)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(spam(1500 + ORDER_SPAM_WINDOW_MS)).toBe(true);
+  });
+
+  it('are allowed for orders given at a deliberate pace', () => {
+    const spam = createOrderSpamGate();
+    expect([0, 500, 1000, 1500, 2000].map(spam)).toEqual([true, true, true, true, true]);
   });
 
   it('keep their distance', () => {
