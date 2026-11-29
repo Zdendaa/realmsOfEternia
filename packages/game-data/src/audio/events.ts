@@ -7,14 +7,11 @@ import type { SoundId } from './sounds.js';
  * here, not code. `null`: nothing of its own (another sound tells it).
  */
 
-/**
- * A shot leaving; melee weapons don't shoot. A catapult's release is silent (no file
- * sounds like one): its rock is heard landing.
- */
+/** A shot leaving; melee weapons don't shoot. */
 export const SHOT_SOUNDS: Readonly<Record<Weapon, SoundId | null>> = {
   arrow: 'bowShot',
   bolt: 'bowShot',
-  rock: null,
+  rock: 'catapultShot',
   magic: 'magicShot',
   fire: 'fireShot',
   blade: null,

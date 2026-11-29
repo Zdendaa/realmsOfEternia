@@ -115,9 +115,20 @@ export const SOUNDS = {
     maxInstances: 2,
     gapMs: 300,
   },
+  /** A catapult’s shot: a heavy swoosh, picked by ear. */
+  catapultShot: {
+    category: 'combat',
+    files: ['combat/shot_catapult.wav'],
+    volume: 0.8,
+    priority: 50,
+    cooldownMs: 150,
+    maxInstances: 2,
+    gapMs: 200,
+  },
+  /** A catapult’s rock landing (and the Sapper Charge): picked by ear. */
   rockImpact: {
     category: 'combat',
-    files: ['combat/rock_impact_1.ogg'],
+    files: ['combat/rock_landing.ogg'],
     volume: 0.9,
     priority: 60,
     cooldownMs: 100,

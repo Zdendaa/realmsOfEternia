@@ -77,12 +77,6 @@ export const SOUND_FILES = {
   'ui/place_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactPlank_medium_001.ogg', 0),
   'combat/magic_shot_1.ogg': openGameArt('rpg80', 'spell_01.ogg', -1.2),
   'combat/fire_1.ogg': openGameArt('rpg80', 'spell_fire_06.ogg', 10.4),
-  'combat/rock_impact_1.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactPunch_heavy_000.ogg',
-    -2,
-  ),
   'combat/ram_2.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_heavy_001.ogg', -0.3),
   'combat/death_body_1.ogg': kenney(
     'impact-sounds',
@@ -133,6 +127,8 @@ export const SOUND_FILES = {
   ),
   'work/mine.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_000.ogg', 0.1),
   'combat/shot_arrow.wav': openGameArt('battle', 'swish_2.wav', -0.8),
+  'combat/shot_catapult.wav': openGameArt('battle', 'swish_3.wav', -1),
+  'combat/rock_landing.ogg': openGameArt('bfh', 'bfh1_hit_02.ogg', 4.6),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;
