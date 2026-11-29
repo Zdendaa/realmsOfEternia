@@ -24,7 +24,7 @@ Just Sound Effects - Highlands of Norway
   https://sonniss.com/sound-effects/east-coast-america-vol-1/
 
 Cinematic Sound Design - Cartoon Bloopers
-  combat/hit_arrow.wav, voice/ack_it_shall_be_done.wav
+  combat/hit_arrow.wav
   https://sonniss.com/sound-effects/cartoon-bloopers/
 
 Epic Stock Media - AAA Game Character British Female Detective

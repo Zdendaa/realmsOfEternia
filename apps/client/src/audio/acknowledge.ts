@@ -3,12 +3,12 @@ import type { EntityId, PlayerId } from '@roe/shared';
 import type { Command, UnitInstance } from '@roe/sim';
 
 /**
- * A short sound when units are selected and a voice line when they are told to move or
- * attack, the same for every unit. They come from the player's own input, once an order
+ * A voice line when units are selected and another when they are told to move or attack,
+ * the same for every unit; a click when a building is selected. They come from the player's own input, once an order
  * is accepted: at once, in multiplayer too.
  */
 
-/** No two answers closer together than this. */
+/** No two building clicks closer together than this. */
 export const ACKNOWLEDGE_GAP_MS = 300;
 
 /** Whether any of `ids` is a living unit the player commands. */

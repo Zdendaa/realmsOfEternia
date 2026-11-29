@@ -2,6 +2,8 @@ import {
   LICENSE_INFO,
   MUSIC,
   ORDER_VOICE_LINES,
+  SELECT_VOICE_LINES,
+  WORK_DONE_VOICE_LINES,
   type MusicDefinition,
   SOUND_FILES,
   SOUND_LICENSES,
@@ -23,6 +25,8 @@ const shipped = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
 const files = Object.entries(SOUND_FILES) as [string, SoundFile][];
 const music: MusicDefinition = MUSIC;
 const musicFiles = new Set<string>([...music.calm, ...music.battle]);
+const voiceLists = [ORDER_VOICE_LINES, SELECT_VOICE_LINES, WORK_DONE_VOICE_LINES];
+const voiceFiles = new Set<string>(voiceLists.flat());
 const bytesOf = (paths: string[]) =>
   paths.reduce((sum, f) => sum + statSync(join(root, f)).size, 0);
 
@@ -40,10 +44,11 @@ describe('audio manifest', () => {
     }
   });
 
-  it('allows CC-BY for music only, with a credit line', () => {
+  it('allows CC-BY for music and voice lines only, with a title and a credit line', () => {
     for (const [path, file] of files) {
       if (!file.license.startsWith('CC-BY')) continue;
-      expect(musicFiles.has(path), `${path}: CC-BY outside music`).toBe(true);
+      const allowed = musicFiles.has(path) || voiceFiles.has(path);
+      expect(allowed, `${path}: CC-BY outside music and voices`).toBe(true);
       expect(file.credit && file.title, path).toBeTruthy();
     }
   });
@@ -94,16 +99,20 @@ describe('audio manifest', () => {
     );
   });
 
-  it('has one file for each sound, except the list of voice lines', () => {
-    for (const [id, sound] of Object.entries(SOUNDS)) {
-      if (id !== 'unitOrder') expect(sound.files, id).toHaveLength(1);
+  it('has one file for each sound, except the voices’ lists of lines', () => {
+    for (const [id, sound] of Object.entries(SOUNDS) as [string, SoundDefinition][]) {
+      if (sound.category !== 'voice') expect(sound.files, id).toHaveLength(1);
     }
   });
 
-  it('keeps the voice lines under voice/, none listed twice', () => {
-    expect(SOUNDS.unitOrder.files).toBe(ORDER_VOICE_LINES);
-    expect(new Set(ORDER_VOICE_LINES).size).toBe(ORDER_VOICE_LINES.length);
-    for (const path of ORDER_VOICE_LINES) expect(path).toMatch(/^voice\//);
+  it('gives each voice sound its list: lines under voice/, none in two places', () => {
+    const voices = Object.values(SOUNDS).filter((s) => s.category === 'voice');
+    expect(voices.map((s) => s.files)).toEqual(expect.arrayContaining(voiceLists));
+    expect(voices).toHaveLength(voiceLists.length);
+    expect(voiceFiles.size).toBe(voiceLists.flat().length);
+    for (const path of voiceFiles) expect(path).toMatch(/^voice\//);
+    const shippedVoices = shipped.filter((f) => f.startsWith('voice/'));
+    expect(shippedVoices.sort()).toEqual([...voiceFiles].sort());
   });
 
   it('keeps the effects within 3 MB and the ambience loops within 2 MB', () => {

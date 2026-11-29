@@ -1,6 +1,6 @@
 import type { SoundFileId } from './files.js';
 import type { SoundDefinition } from './types.js';
-import { ORDER_VOICE_LINES } from './voiceLines.js';
+import { ORDER_VOICE_LINES, SELECT_VOICE_LINES, WORK_DONE_VOICE_LINES } from './voiceLines.js';
 
 /** Where the audio files are served from, under the client's base URL. */
 export const SOUND_ROOT = 'assets/audio';
@@ -73,7 +73,7 @@ export const SOUNDS = {
    */
   queueUnit: {
     category: 'ui',
-    files: ['voice/select.ogg'],
+    files: ['ui/select.ogg'],
     volume: 0.5,
     priority: 55,
     cooldownMs: 80,
@@ -82,7 +82,7 @@ export const SOUNDS = {
   /** Cancelling: the same quiet blip. */
   cancel: {
     category: 'ui',
-    files: ['voice/select.ogg'],
+    files: ['ui/select.ogg'],
     volume: 0.5,
     priority: 55,
     cooldownMs: 80,
@@ -390,16 +390,26 @@ export const SOUNDS = {
       { at: 2.6, rate: 0.5 },
     ],
   },
-  /** Selecting units or a building: one short, neutral sound for all. */
-  unitSelect: {
-    category: 'voice',
-    files: ['voice/select.ogg'],
+  /** Selecting a building: one short click. */
+  buildingSelect: {
+    category: 'ui',
+    files: ['ui/select.ogg'],
     volume: 0.5,
     priority: 50,
     cooldownMs: 150,
     maxInstances: 1,
   },
-  /** Units told to move or attack answer with a voice line (`voiceLines.ts`). */
+  /** Units greeting the player as they are selected (`voiceLines.ts`). */
+  unitGreeting: {
+    category: 'voice',
+    files: SELECT_VOICE_LINES,
+    volume: 0.7,
+    priority: 50,
+    // Selecting again and again isn’t met by a stream of greetings.
+    cooldownMs: 4000,
+    maxInstances: 1,
+  },
+  /** Units told to move or attack answer (`voiceLines.ts`). It cuts a greeting short. */
   unitOrder: {
     category: 'voice',
     files: ORDER_VOICE_LINES,
@@ -407,6 +417,15 @@ export const SOUNDS = {
     priority: 55,
     // Quick orders one after another get one answer, not a chorus.
     cooldownMs: 3000,
+    maxInstances: 1,
+  },
+  /** Work finished (`voiceLines.ts`). Ready, but nothing plays it yet. */
+  workDone: {
+    category: 'voice',
+    files: WORK_DONE_VOICE_LINES,
+    volume: 0.7,
+    priority: 40,
+    cooldownMs: 8000,
     maxInstances: 1,
   },
   /** Swords and axes: a sword’s slicing cut, picked by ear. */

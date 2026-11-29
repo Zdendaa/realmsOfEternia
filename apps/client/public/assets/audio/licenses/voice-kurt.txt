@@ -1,0 +1,7 @@
+Voice lines: “voice test” by kurt, from OpenGameArt.
+https://opengameart.org/content/voice-test
+License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+License and author checked by the project owner on the page on 2026-11-29.
+
+Edited: cut into phrases, level normalized, resampled to 48 kHz and converted to AAC
+(voice/kurt_v*.m4a). The game's Credits screen shows this credit.

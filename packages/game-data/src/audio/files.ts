@@ -121,10 +121,26 @@ export const freesound = (
 });
 
 /**
+ * A phrase cut from kurt's “voice test” recording on OpenGameArt, CC BY 3.0. The owner
+ * checked the license and author on the page (2026-11-29).
+ */
+const kurtVoice = (phrase: string, gainDb: number): SoundFile => ({
+  source: 'OpenGameArt',
+  url: 'https://opengameart.org/content/voice-test',
+  author: 'kurt',
+  title: 'voice test',
+  license: 'CC-BY-3.0',
+  credit: '“voice test” by kurt, CC BY 3.0, edited',
+  original: `VOICEtest2.ogg, phrase ${phrase}`,
+  edits: 'cut into phrases, level normalized, resampled to 48 kHz and converted to AAC',
+  gainDb,
+});
+
+/**
  * The manifest: every audio file the game ships (paths under `SOUND_ROOT`), where it
  * came from and under which license. A test fails when a shipped file is missing here.
- * Only the Sonniss files are edited (cut from long recordings, see `edits`). Levels are
- * never changed in a file: `gainDb` evens out their loudness (aiming at −20 dB RMS with
+ * Some files are edited (see `edits`: cuts, conversions; the voice phrases were also
+ * levelled). Otherwise `gainDb` evens out their loudness (aiming at −20 dB RMS with
  * peaks no higher than −1 dBFS).
  */
 export const SOUND_FILES = {
@@ -162,15 +178,7 @@ export const SOUND_FILES = {
   'alerts/bell_mid_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactBell_heavy_003.ogg', 0),
   'alerts/housing_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI16.ogg', -2.7),
   'alerts/fanfare_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI01.ogg', -4.9),
-  'voice/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
-  'voice/ack_it_shall_be_done.wav': sonniss(
-    'Cinematic Sound Design',
-    'Cartoon Bloopers',
-    'cartoon-bloopers',
-    'Character Elf It Shall Be Done.wav',
-    'converted to 48 kHz 16-bit WAV',
-    3.9,
-  ),
+  'ui/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
   'work/mine.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_000.ogg', 0.1),
   'combat/shot_arrow.wav': openGameArt('battle', 'swish_2.wav', -0.8),
   'combat/shot_catapult.wav': openGameArt('battle', 'swish_3.wav', -1),
@@ -272,6 +280,41 @@ export const SOUND_FILES = {
     '55.5–85.5 s, first two of four channels, made into a 28 s loop (2 s equal-power crossfade), 1 s wrapped on each side, 128 kbit/s AAC',
     10,
   ),
+  'voice/kurt_v09.m4a': kurtVoice('V09', 0),
+  'voice/kurt_v10.m4a': kurtVoice('V10', 0.3),
+  'voice/kurt_v11.m4a': kurtVoice('V11', 0.1),
+  'voice/kurt_v12.m4a': kurtVoice('V12', 0),
+  'voice/kurt_v13.m4a': kurtVoice('V13', 0.2),
+  'voice/kurt_v14.m4a': kurtVoice('V14', 0.7),
+  'voice/kurt_v15.m4a': kurtVoice('V15', 0),
+  'voice/kurt_v16.m4a': kurtVoice('V16', 0),
+  'voice/kurt_v17.m4a': kurtVoice('V17', 0),
+  'voice/kurt_v35.m4a': kurtVoice('V35', 0),
+  'voice/kurt_v01.m4a': kurtVoice('V01', 0),
+  'voice/kurt_v02.m4a': kurtVoice('V02', 0),
+  'voice/kurt_v03.m4a': kurtVoice('V03', 0),
+  'voice/kurt_v04.m4a': kurtVoice('V04', 0),
+  'voice/kurt_v07.m4a': kurtVoice('V07', 0),
+  'voice/kurt_v18.m4a': kurtVoice('V18', 0),
+  'voice/kurt_v19.m4a': kurtVoice('V19', 0),
+  'voice/kurt_v20.m4a': kurtVoice('V20', 0),
+  'voice/kurt_v21.m4a': kurtVoice('V21', 0),
+  'voice/kurt_v22.m4a': kurtVoice('V22', 0),
+  'voice/kurt_v24.m4a': kurtVoice('V24', 0),
+  'voice/kurt_v25.m4a': kurtVoice('V25', 0),
+  'voice/kurt_v26.m4a': kurtVoice('V26', 0),
+  'voice/kurt_v27.m4a': kurtVoice('V27', 0),
+  'voice/kurt_v28.m4a': kurtVoice('V28', 0),
+  'voice/kurt_v29.m4a': kurtVoice('V29', 0),
+  'voice/kurt_v30.m4a': kurtVoice('V30', 0),
+  'voice/kurt_v31.m4a': kurtVoice('V31', 0),
+  'voice/kurt_v32.m4a': kurtVoice('V32', 0),
+  'voice/kurt_v33.m4a': kurtVoice('V33', 0),
+  'voice/kurt_v34.m4a': kurtVoice('V34', 0),
+  'voice/kurt_v38.m4a': kurtVoice('V38', 0),
+  'voice/kurt_v39.m4a': kurtVoice('V39', 0),
+  'voice/kurt_v40.m4a': kurtVoice('V40', 0),
+  'voice/kurt_v41.m4a': kurtVoice('V41', 0),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;

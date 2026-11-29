@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { MUSIC_CREDITS } from './musicCredits';
+import { CREDIT_SECTIONS } from './creditList';
 
 const Link = ({ href, children }: { href: string; children: string }) => (
   <a href={href} target="_blank" rel="noreferrer">
@@ -17,20 +17,24 @@ export function Credits({ className }: { className: string }) {
       </button>
       <dialog ref={dialog} className="credits" aria-labelledby="credits-title">
         <h2 id="credits-title">Credits</h2>
-        <h3>Music</h3>
-        <ul>
-          {MUSIC_CREDITS.map((track) => (
-            <li key={track.source}>
-              <strong>{track.title}</strong> by {track.author}
-              <span>
-                <Link href={track.source}>Source</Link> ·{' '}
-                <Link href={track.license.url}>{track.license.name}</Link>
-                {track.changes && ` · ${track.changes}`}
-              </span>
-              {track.credit && <span>{track.credit}</span>}
-            </li>
-          ))}
-        </ul>
+        {CREDIT_SECTIONS.map((section) => (
+          <section key={section.title}>
+            <h3>{section.title}</h3>
+            <ul>
+              {section.works.map((work) => (
+                <li key={work.source}>
+                  <strong>{work.title}</strong> by {work.author}
+                  <span>
+                    <Link href={work.source}>Source</Link> ·{' '}
+                    <Link href={work.license.url}>{work.license.name}</Link>
+                    {work.changes && ` · Edited: ${work.changes}`}
+                  </span>
+                  {work.credit && <span>{work.credit}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
         <form method="dialog">
           <button type="submit" className="selection-action">
             Close

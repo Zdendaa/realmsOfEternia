@@ -1,3 +1,4 @@
+import { SOUNDS } from '@roe/game-data';
 import type { SoundCategory, SoundDefinition } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_LIMITS, GLOBAL_VOICE_LIMIT } from './limits';
@@ -86,5 +87,28 @@ describe('selectSound', () => {
     });
     const allProtected = voices(GLOBAL_VOICE_LIMIT, 'alerts');
     expect(ask(definition({ category: 'ui' }), allProtected).play).toBe(false);
+  });
+});
+
+describe('voices', () => {
+  const playing = (sound: 'unitGreeting' | 'unitOrder'): PlayingVoice => ({
+    id: 1,
+    sound,
+    category: 'voice',
+    priority: SOUNDS[sound].priority,
+    gain: SOUNDS[sound].volume,
+  });
+  const ask = (sound: 'unitGreeting' | 'unitOrder' | 'workDone', now: PlayingVoice) =>
+    selectSound(
+      { sound, definition: SOUNDS[sound], gain: SOUNDS[sound].volume },
+      10_000,
+      [now],
+      new Map(),
+    );
+
+  it('speak one at a time: an order cuts a greeting short, not the reverse', () => {
+    expect(ask('unitOrder', playing('unitGreeting'))).toEqual({ play: true, steal: 1 });
+    expect(ask('unitGreeting', playing('unitOrder'))).toEqual({ play: false, reason: 'limit' });
+    expect(ask('workDone', playing('unitGreeting'))).toEqual({ play: false, reason: 'limit' });
   });
 });

@@ -25,21 +25,23 @@ export function answerOrder(
   if (ids && canAnswer(units, ids, player)) playSound('unitOrder');
 }
 
-/** Selecting units or a building sounds, with one sound. Returns how to stop. */
+/**
+ * Selected units greet the player, and a building clicks. One greeting however many are
+ * selected at once; the greeting’s cooldown keeps repeated selecting quiet.
+ * Returns how to stop.
+ */
 export function startSelectionAnswers(
   game: () => { units: readonly UnitInstance[]; buildings: readonly BuildingInstance[] },
   player: PlayerId,
 ): () => void {
   return useSelectionStore.subscribe((now, before) => {
     if (selectionGrew(before.units, now.units)) {
-      if (canAnswer(game().units, now.units, player) && selectGate(performance.now())) {
-        playSound('unitSelect');
-      }
+      if (canAnswer(game().units, now.units, player)) playSound('unitGreeting');
     } else if (
       buildingNewlySelected(before.building, now.building, game().buildings) &&
       selectGate(performance.now())
     ) {
-      playSound('unitSelect');
+      playSound('buildingSelect');
     }
   });
 }

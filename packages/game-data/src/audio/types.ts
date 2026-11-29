@@ -1,5 +1,6 @@
 /**
- * Licenses a shipped audio file may have. CC-BY only for music (it needs a credit line).
+ * Licenses a shipped audio file may have. CC-BY only for music and voice lines (it needs
+ * a title and a credit line, shown in the credits).
  * Sonniss-GDC is the Sonniss #GameAudioGDC bundle license: royalty-free, commercial use,
  * no attribution; the sounds may not be sold on their own or used to train AI.
  */
@@ -24,7 +25,7 @@ export interface SoundFile {
   /** The page it was downloaded from. */
   url: string;
   author: string;
-  /** The work's own title, for the credits (music). */
+  /** The work's own title, for the credits (music, CC-BY voices). */
   title?: string;
   license: SoundLicense;
   /** The credit line to show; required for CC-BY. */
