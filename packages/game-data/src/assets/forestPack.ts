@@ -1,0 +1,50 @@
+/** One model variant of the Forest pack, as the client draws it. */
+export interface ForestModel {
+  /** Model file, relative to the client's public root. */
+  modelPath: string;
+  /**
+   * Pack units → world units for a decoration of scale 1 (decorations vary 0.5–0.9, so a
+   * typical tree is drawn at about 0.7 × this).
+   */
+  scale: number;
+  /** Triangles of the model, for the frame budget (checked when the model was added). */
+  triangles: number;
+}
+
+const model = (file: string) => `assets/models/forest/${file}.glb`;
+
+/**
+ * KayKit Forest Nature Pack 1.0 FREE (CC0, Kay Lousberg). Only the models in use are copied
+ * in (packed to GLB, color variant 1) and live in apps/client/public/assets/models/forest/.
+ * Every model shares one 1024² gradient texture, so the client draws all of them with one
+ * material. Cosmetic only: the simulation's trees and rocks don't know their model.
+ */
+export const FOREST_PACK = {
+  /** Name of the shared atlas material in every model. */
+  atlasMaterial: 'forest',
+  /** The pack ships roughness 0.6; foliage and stone look better matte under our sun. */
+  roughness: 0.9,
+  trees: {
+    /**
+     * Pines: the whole border ring and the higher ground inside the map. About 8.7 units
+     * tall at scale 1 (the old cone trees were 4.4).
+     */
+    conifer: [
+      { modelPath: model('Tree_4_A'), scale: 1.65, triangles: 404 },
+      { modelPath: model('Tree_4_B'), scale: 1.3, triangles: 522 },
+    ],
+    /** Leafy trees: round and boxy crowns, mixed with pines in the lowland forests. */
+    leafy: [
+      { modelPath: model('Tree_1_A'), scale: 1.45, triangles: 530 },
+      { modelPath: model('Tree_1_B'), scale: 1.25, triangles: 636 },
+      { modelPath: model('Tree_2_A'), scale: 1.3, triangles: 336 },
+      { modelPath: model('Tree_2_B'), scale: 1.05, triangles: 492 },
+    ],
+  },
+} as const satisfies {
+  atlasMaterial: string;
+  roughness: number;
+  trees: Record<'conifer' | 'leafy', readonly ForestModel[]>;
+};
+
+export type TreeKind = keyof typeof FOREST_PACK.trees;

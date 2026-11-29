@@ -145,3 +145,29 @@ V.1 and V.2 alone remove most of the mismatch. After them, take a new set of scr
 1. **Go ahead with the polish phase** (V.1–V.3 at least), or keep it for later and continue the roadmap?
 2. **Tree mix:** conifers only (today's look, done better), or mixed conifer and leafy forests (more variety, and the village's round garden trees would then belong)? Recommendation: mixed, with conifers on the border mountains.
 3. **Faceted terrain (V.4):** try it on the whole map, or only on the mountains? Recommendation: decide from a screenshot comparison in V.4.
+
+## 7. Progress
+
+### V.1: KayKit forest trees (done 2026-11-29)
+
+Six Forest Nature Pack models (`FOREST_PACK` in game-data): pines `Tree_4_A/B` (404 and 522 triangles) on the whole border ring and taking over the higher ground, leafy `Tree_1_A/B` and `Tree_2_A/B` (336–636 triangles) in the lowland forests. The choice per tree is cosmetic and seeded (`apps/client/src/world/treeLooks.ts`); stumps were made bigger to match the thicker trunks. The flat-topped `Tree_3` (acacia) was left out as the wrong biome.
+
+| Before                                              | After                                                  |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| ![](visual-terrain-audit/02-village-default.jpg)    | ![](visual-terrain-audit/v1-02-village-default.jpg)    |
+| ![](visual-terrain-audit/03-village-zoomed-out.jpg) | ![](visual-terrain-audit/v1-03-village-zoomed-out.jpg) |
+| ![](visual-terrain-audit/06-forest-default.jpg)     | ![](visual-terrain-audit/v1-06-forest-default.jpg)     |
+| ![](visual-terrain-audit/07-forest-close.jpg)       | ![](visual-terrain-audit/v1-07-forest-close.jpg)       |
+| ![](visual-terrain-audit/11-hills-border.jpg)       | ![](visual-terrain-audit/v1-11-hills-border.jpg)       |
+
+Measured on the prototype map at 1440×900, in headless Chrome on an Apple GPU (Metal) with no frame cap, 4 s per view. Triangles and draw calls are per frame and include the shadow and fog passes.
+
+| View (camera distance)   | Before: median ms / FPS / triangles / calls | After V.1                |
+| ------------------------ | ------------------------------------------- | ------------------------ |
+| Village (55)             | 3.6 / 278 / 1.28 M / 175                    | 4.1 / 241 / 2.82 M / 253 |
+| Village zoomed out (120) | 3.9 / 257 / 1.42 M / 221                    | 5.7 / 213 / 4.26 M / 316 |
+| Forest (55)              | 3.5 / 290 / 1.22 M / 157                    | 4.4 / 254 / 2.84 M / 223 |
+| Border zoomed out (120)  | 3.6 / 272 / 1.29 M / 179                    | 4.1 / 219 / 3.87 M / 250 |
+| Forest zoomed out (120)  | 3.6 / 259 / 1.34 M / 199                    | 4.6 / 204 / 4.24 M / 283 |
+
+About 3× the triangles and +0.5–1.8 ms per frame on this GPU. If weaker GPUs struggle, the next step would be a distance level of detail for the border forest (e.g. no shadows, or the lightest pine, far from the camera).

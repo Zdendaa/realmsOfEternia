@@ -160,10 +160,15 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
         groundLevel={groundLevel}
         blockers={groundFootprints}
       />
-      <Trees items={trees} groundLevel={groundLevel} resourceNodes={resourceNodes} />
       <Deposits deposits={world.deposits} heights={heights} buildings={buildings} />
       <Rocks items={rocks} groundLevel={groundLevel} resourceNodes={resourceNodes} />
       <Suspense fallback={null}>
+        <Trees
+          map={world.map}
+          items={trees}
+          groundLevel={groundLevel}
+          resourceNodes={resourceNodes}
+        />
         <Settlement buildings={placedBuildings} props={props} />
         <Ruins ruins={exploredRuins} buildings={known} heights={heights} />
         <FieldCrops fields={cropFields} />

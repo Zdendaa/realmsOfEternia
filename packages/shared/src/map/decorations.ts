@@ -21,7 +21,11 @@ const TREELINE_END = 0.95;
 /** Keep trees and rocks off the shoreline (in lake-radius fractions). */
 const WATER_MARGIN = 0.08;
 
-function forestMask(map: MapDefinition, x: number, z: number): number {
+/**
+ * How much forest the map wants at (x, z), 0–1: the noise mask that clusters forest trees.
+ * Exported for cosmetic layers that follow the forests (e.g. the forest floor's color).
+ */
+export function forestMask(map: MapDefinition, x: number, z: number): number {
   const { scale, threshold } = map.forest;
   const mask = fractalNoise2D(map.seed + FOREST_SEED_OFFSET, x / scale, z / scale, 3);
   return smoothstep(threshold, threshold + 0.1, mask);

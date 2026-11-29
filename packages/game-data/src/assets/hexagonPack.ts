@@ -36,7 +36,7 @@ export const HEXAGON_PACK = {
    * `stumpScale` × the tree's own scale. Cosmetic (client).
    */
   stumps: ['assets/models/hexagon/stump_A.glb', 'assets/models/hexagon/stump_B.glb'],
-  stumpScale: 3.5,
+  stumpScale: 5,
   construction: {
     stages: [
       'assets/models/hexagon/construction_stage_A.glb',

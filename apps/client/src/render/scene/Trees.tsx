@@ -1,20 +1,30 @@
-import type { Decoration } from '@roe/shared';
-import { boundsOverlap, GENERATED_GROUND, type GroundLevel } from './groundLevel';
+import { useGLTF } from '@react-three/drei';
+import { FOREST_PACK, type ForestModel } from '@roe/game-data';
+import type { Decoration, MapDefinition } from '@roe/shared';
 import { useEffect, useMemo } from 'react';
-import { Color, ConeGeometry, CylinderGeometry, MeshStandardMaterial } from 'three';
+import { Mesh, MeshStandardMaterial, type BufferGeometry } from 'three';
+import { createTreeLooks, type TreeLook } from '../../world/treeLooks';
+import { boundsOverlap, GENERATED_GROUND, type GroundLevel } from './groundLevel';
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
+import { publicUrl } from './settlement/modelAssets';
 import { StaticInstances } from './StaticInstances';
 
-const TRUNK_HEIGHT = 1.2;
-const CROWN_HEIGHT = 3.2;
-/** Sink trees slightly into the ground so they sit well on slopes. */
-const GROUND_SINK = 0.25;
-const CROWN_DARK = new Color('#1f4d27');
-const CROWN_LIGHT = new Color('#3c7633');
+/** Sink trees a little so trunks sit well on slopes (the models' roots reach below 0). */
+const GROUND_SINK = 0.1;
 /** World-space size of one culling chunk. */
 const CHUNK_SIZE = 60;
 
+/** Every tree model in one list: conifers first, then leafy trees. */
+const MODELS: readonly ForestModel[] = [...FOREST_PACK.trees.conifer, ...FOREST_PACK.trees.leafy];
+const URLS = MODELS.map((m) => publicUrl(m.modelPath));
+useGLTF.preload(URLS, false);
+
+/** Position of a tree look in `MODELS`. */
+const modelIndex = (look: TreeLook) =>
+  look.kind === 'conifer' ? look.variant : FOREST_PACK.trees.conifer.length + look.variant;
+
 interface TreesProps {
+  map: MapDefinition;
   items: readonly Decoration[];
   /** Ground height lookup; trees are re-seated when it changes (flattening near new buildings). */
   groundLevel: GroundLevel;
@@ -22,11 +32,28 @@ interface TreesProps {
   resourceNodes: Readonly<Record<number, number>>;
 }
 
-type TreeChunk = ReturnType<typeof packChunk>;
+interface Placed {
+  tree: Decoration;
+  model: number;
+  shade: number;
+}
 
-function packChunk(key: string, items: readonly Decoration[], ground: GroundLevel) {
-  const xs = items.map((t) => t.x);
-  const zs = items.map((t) => t.z);
+/** One chunk's instances, split by model. */
+function packChunk(key: string, items: readonly Placed[], ground: GroundLevel) {
+  const xs = items.map((p) => p.tree.x);
+  const zs = items.map((p) => p.tree.z);
+  const byModel = MODELS.map((model, index) => {
+    const placed = items.filter((p) => p.model === index);
+    return {
+      model: index,
+      matrices: packMatrices(placed, ({ tree }) => ({
+        position: [tree.x, ground.at(tree.x, tree.z, tree.y) - GROUND_SINK, tree.z],
+        rotation: [0, tree.rotation, 0],
+        scale: model.scale * tree.scale,
+      })),
+      colors: packColors(placed, (p, c) => c.setScalar(p.shade)),
+    };
+  }).filter((part) => part.matrices.length > 0);
   return {
     key,
     items,
@@ -36,12 +63,11 @@ function packChunk(key: string, items: readonly Decoration[], ground: GroundLeve
       minZ: Math.min(...zs),
       maxZ: Math.max(...zs),
     },
-    ...packTrees(items, ground),
-    crownColors: packColors(items, (t, c) =>
-      c.copy(CROWN_DARK).lerp(CROWN_LIGHT, t.rotation / (Math.PI * 2)),
-    ),
+    byModel,
   };
 }
+
+type TreeChunk = ReturnType<typeof packChunk>;
 
 /**
  * Last packed result per base chunk. Felling only ever removes trees, so a chunk whose
@@ -54,57 +80,58 @@ const packedChunks = new WeakMap<
   { ground: GroundLevel; standing: number; chunk: TreeChunk }
 >();
 
+/** The single mesh's geometry of each tree model, and one material they all share. */
 function useTreeAssets() {
-  const assets = useMemo(
-    () => ({
-      trunkGeometry: new CylinderGeometry(0.18, 0.26, TRUNK_HEIGHT, 6),
-      trunkMaterial: new MeshStandardMaterial({ color: '#5e4029', roughness: 1 }),
-      crownGeometry: new ConeGeometry(1.2, CROWN_HEIGHT, 7),
-      crownMaterial: new MeshStandardMaterial({ roughness: 0.9, flatShading: true }),
-    }),
-    [],
-  );
-  useEffect(() => () => Object.values(assets).forEach((asset) => asset.dispose()), [assets]);
+  const loaded = useGLTF(URLS, false);
+  const assets = useMemo(() => {
+    const geometries: BufferGeometry[] = [];
+    let source: MeshStandardMaterial | null = null;
+    for (const gltf of loaded) {
+      let geometry: BufferGeometry | null = null;
+      gltf.scene.traverse((o) => {
+        if (geometry || !(o instanceof Mesh)) return;
+        geometry = o.geometry as BufferGeometry;
+        if (!source && o.material instanceof MeshStandardMaterial) source = o.material;
+      });
+      if (!geometry) throw new Error('Tree model has no mesh');
+      geometries.push(geometry);
+    }
+    if (!source) throw new Error('Tree models have no standard material');
+    // All models use the same atlas: one material (and texture) for every variant.
+    const material = (source as MeshStandardMaterial).clone();
+    material.roughness = FOREST_PACK.roughness;
+    return { geometries, material };
+  }, [loaded]);
+  useEffect(() => () => assets.material.dispose(), [assets]);
   return assets;
 }
 
-function packTrees(items: readonly Decoration[], ground: GroundLevel) {
-  const groundY = (t: Decoration) => ground.at(t.x, t.z, t.y) - GROUND_SINK;
-  return {
-    trunks: packMatrices(items, (t) => ({
-      position: [t.x, groundY(t) + (TRUNK_HEIGHT / 2) * t.scale, t.z],
-      scale: t.scale,
-    })),
-    crowns: packMatrices(items, (t) => ({
-      position: [t.x, groundY(t) + (TRUNK_HEIGHT + CROWN_HEIGHT / 2 - 0.2) * t.scale, t.z],
-      rotation: [0, t.rotation, 0],
-      scale: t.scale,
-    })),
-  };
-}
-
 /**
- * Placeholder conifers. Trees are split into world-space chunks; each chunk is two
- * instanced meshes (trunks + crowns) sharing one geometry and material per part.
- * After a placement only chunks touching the changed terrain are re-seated.
+ * Forest trees: KayKit Forest pack pines and leafy trees (see `createTreeLooks`). Trees
+ * are split into world-space chunks; each chunk draws one instanced mesh per model it
+ * contains, all sharing one material. After a placement only chunks touching the changed
+ * terrain are re-seated, and felling repacks only the felled tree's chunk.
  */
-export function Trees({ items, groundLevel, resourceNodes }: TreesProps) {
+export function Trees({ map, items, groundLevel, resourceNodes }: TreesProps) {
   const assets = useTreeAssets();
 
-  const base = useMemo(
-    () =>
-      groupIntoChunks(items, CHUNK_SIZE).map((chunk) =>
-        packChunk(chunk.key, chunk.items, GENERATED_GROUND),
-      ),
-    [items],
-  );
+  const base = useMemo(() => {
+    const lookOf = createTreeLooks(map);
+    const placed = items.map((tree): Placed & { x: number; z: number } => {
+      const look = lookOf(tree);
+      return { tree, model: modelIndex(look), shade: look.shade, x: tree.x, z: tree.z };
+    });
+    return groupIntoChunks(placed, CHUNK_SIZE).map((chunk) =>
+      packChunk(chunk.key, chunk.items, GENERATED_GROUND),
+    );
+  }, [map, items]);
 
   // Chunks re-seated on flattened ground or missing felled trees get new buffers; the
   // rest keep the base ones.
   const chunks = useMemo(
     () =>
       base.map((chunk) => {
-        const standing = chunk.items.filter((t) => resourceNodes[t.id] !== 0);
+        const standing = chunk.items.filter((p) => resourceNodes[p.tree.id] !== 0);
         const reseat = groundLevel.changed.some((area) => boundsOverlap(area, chunk.bounds));
         if (standing.length === chunk.items.length && !reseat) return chunk;
         const ground = reseat ? groundLevel : GENERATED_GROUND;
@@ -121,17 +148,15 @@ export function Trees({ items, groundLevel, resourceNodes }: TreesProps) {
     <>
       {chunks.map((chunk) => (
         <group key={chunk.key}>
-          <StaticInstances
-            geometry={assets.trunkGeometry}
-            material={assets.trunkMaterial}
-            matrices={chunk.trunks}
-          />
-          <StaticInstances
-            geometry={assets.crownGeometry}
-            material={assets.crownMaterial}
-            matrices={chunk.crowns}
-            colors={chunk.crownColors}
-          />
+          {chunk.byModel.map((part) => (
+            <StaticInstances
+              key={part.model}
+              geometry={assets.geometries[part.model] as BufferGeometry}
+              material={assets.material}
+              matrices={part.matrices}
+              colors={part.colors}
+            />
+          ))}
         </group>
       ))}
     </>
