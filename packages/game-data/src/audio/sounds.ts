@@ -66,19 +66,23 @@ export const SOUNDS = {
     cooldownMs: 80,
     maxInstances: 2,
   },
-  /** Something queued or ordered at a building: training, research, an upgrade. */
+  /**
+   * Something queued or ordered at a building (training, research, an upgrade): for
+   * now the quiet blip of selecting, instead of an arcade-like confirm sound.
+   */
   queueUnit: {
     category: 'ui',
-    files: ['ui/queue_1.ogg'],
-    volume: 0.45,
+    files: ['voice/select.ogg'],
+    volume: 0.5,
     priority: 55,
     cooldownMs: 80,
     maxInstances: 2,
   },
+  /** Cancelling: the same quiet blip. */
   cancel: {
     category: 'ui',
-    files: ['ui/cancel_1.ogg'],
-    volume: 0.55,
+    files: ['voice/select.ogg'],
+    volume: 0.5,
     priority: 55,
     cooldownMs: 80,
     maxInstances: 2,
@@ -378,7 +382,7 @@ export const SOUNDS = {
       { at: 2.6, rate: 0.5 },
     ],
   },
-  /** Selecting units: one short, neutral sound for all of them. */
+  /** Selecting units or a building: one short, neutral sound for all. */
   unitSelect: {
     category: 'voice',
     files: ['voice/select.ogg'],

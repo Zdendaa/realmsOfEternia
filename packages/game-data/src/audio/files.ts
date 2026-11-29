@@ -75,8 +75,6 @@ export const SOUND_FILES = {
   'ui/error_1.ogg': kenney('interface-sounds', 'Interface Sounds', 'error_001.ogg', -1.8),
   'ui/no_resources_1.ogg': kenney('interface-sounds', 'Interface Sounds', 'error_005.ogg', -1.3),
   'ui/place_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactPlank_medium_001.ogg', 0),
-  'ui/queue_1.ogg': kenney('interface-sounds', 'Interface Sounds', 'confirmation_001.ogg', -8.7),
-  'ui/cancel_1.ogg': kenney('interface-sounds', 'Interface Sounds', 'back_001.ogg', 0),
   'combat/magic_shot_1.ogg': openGameArt('rpg80', 'spell_01.ogg', -1.2),
   'combat/fire_1.ogg': openGameArt('rpg80', 'spell_fire_06.ogg', 10.4),
   'combat/rock_impact_1.ogg': kenney(

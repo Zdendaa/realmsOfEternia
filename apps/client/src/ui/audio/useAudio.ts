@@ -18,10 +18,7 @@ export function useAudio(): void {
     initAudio();
     const detach = attachUiSounds();
     const silenceWorld = startWorldSounds(LOCAL_PLAYER);
-    const stopAnswers = startSelectionAnswers(
-      () => useGameStore.getState().state.units,
-      LOCAL_PLAYER,
-    );
+    const stopAnswers = startSelectionAnswers(() => useGameStore.getState().state, LOCAL_PLAYER);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'KeyM' || event.repeat || isWriting(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;

@@ -3,6 +3,7 @@ import type { UnitInstance } from '@roe/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ACKNOWLEDGE_GAP_MS,
+  buildingNewlySelected,
   canAnswer,
   createAnswerGate,
   orderedUnits,
@@ -46,6 +47,16 @@ describe('answers', () => {
     expect(selectionGrew([1, 2], [3])).toBe(true);
     expect(selectionGrew([1, 2], [1])).toBe(false);
     expect(selectionGrew([1], [1])).toBe(false);
+  });
+
+  it('come when a building that stands is newly selected', () => {
+    const buildings = [{ id: 1 }, { id: 2 }];
+    expect(buildingNewlySelected(null, 1, buildings)).toBe(true);
+    expect(buildingNewlySelected(1, 2, buildings)).toBe(true);
+    expect(buildingNewlySelected(1, 1, buildings)).toBe(false);
+    expect(buildingNewlySelected(1, null, buildings)).toBe(false);
+    // Selected ahead of time: a gate still to be made.
+    expect(buildingNewlySelected(1, 99, buildings)).toBe(false);
   });
 
   it('keep their distance', () => {

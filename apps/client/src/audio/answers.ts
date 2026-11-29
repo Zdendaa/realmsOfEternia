@@ -1,8 +1,14 @@
 import type { SoundId } from '@roe/game-data';
 import type { EntityId, PlayerId } from '@roe/shared';
-import type { Command, UnitInstance } from '@roe/sim';
+import type { BuildingInstance, Command, UnitInstance } from '@roe/sim';
 import { useSelectionStore } from '../state/selectionStore';
-import { canAnswer, createAnswerGate, orderedUnits, selectionGrew } from './acknowledge';
+import {
+  buildingNewlySelected,
+  canAnswer,
+  createAnswerGate,
+  orderedUnits,
+  selectionGrew,
+} from './acknowledge';
 import { playSound } from './engine';
 
 // Selecting and ordering each keep their own distance, so an order given right after a
@@ -30,14 +36,19 @@ export function answerOrder(
   if (ids) answer('unitOrder', orderGate, units, ids, player);
 }
 
-/** Units answer when they are selected. Returns how to stop. */
+/** Selecting units or a building sounds, with one sound. Returns how to stop. */
 export function startSelectionAnswers(
-  units: () => readonly UnitInstance[],
+  game: () => { units: readonly UnitInstance[]; buildings: readonly BuildingInstance[] },
   player: PlayerId,
 ): () => void {
   return useSelectionStore.subscribe((now, before) => {
     if (selectionGrew(before.units, now.units)) {
-      answer('unitSelect', selectGate, units(), now.units, player);
+      answer('unitSelect', selectGate, game().units, now.units, player);
+    } else if (
+      buildingNewlySelected(before.building, now.building, game().buildings) &&
+      selectGate(performance.now())
+    ) {
+      playSound('unitSelect');
     }
   });
 }

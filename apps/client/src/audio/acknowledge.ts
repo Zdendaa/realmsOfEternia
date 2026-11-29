@@ -48,6 +48,17 @@ export const selectionGrew = (before: readonly EntityId[], after: readonly Entit
   return after.some((id) => !had.has(id));
 };
 
+/**
+ * Whether a building has just been selected that stands in the game. A building the game
+ * selects ahead of time (the gate a wall segment is turning into) isn't there yet, so it
+ * stays quiet: the order that made it has its own sound.
+ */
+export const buildingNewlySelected = (
+  before: EntityId | null,
+  after: EntityId | null,
+  buildings: readonly { id: EntityId }[],
+) => after !== null && after !== before && buildings.some((b) => b.id === after);
+
 /** Lets an answer through unless one was just given. */
 export function createAnswerGate() {
   let last = -Infinity;
