@@ -1,59 +1,58 @@
-import { MUSIC } from '@roe/game-data';
-import type { SimEvent, Teams } from '@roe/sim';
+import { COMBAT_PRESENTATION, MUSIC } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
-import { createFightMeter, ownHits } from './fight';
+import { createFightMeter } from './fight';
 
-const rules = MUSIC.fight;
+const { start } = COMBAT_PRESENTATION;
+const { endAfterMs } = MUSIC.fight;
+const meterOf = () => createFightMeter(start, MUSIC.fight);
 
-/** Feeds `perSecond` hits a second from `from` to `to` (ms); says when a big fight was on. */
-function fight(
-  meter: ReturnType<typeof createFightMeter>,
-  perSecond: number,
-  from: number,
-  to: number,
-) {
-  const on: number[] = [];
-  for (let now = from; now < to; now += 1000) {
-    meter.note(perSecond, now);
-    if (meter.isBigFight(now)) on.push(now);
+/** Notes one hit at each of the times (ms) and says whether a fight is on at the last. */
+function hits(meter: ReturnType<typeof meterOf>, ...times: number[]) {
+  let on = false;
+  for (const at of times) {
+    meter.note(1, at);
+    on = meter.isFighting(at);
   }
   return on;
 }
 
-describe('own hits', () => {
-  const teams: Teams = { me: 1, foe: 2, other: 3 };
-  const hit = (attackerOwner: string, targetOwner: string, source = 'blade') =>
-    ({ kind: 'hit', attackerOwner, targetOwner, source }) as unknown as SimEvent;
-
-  it('counts hits dealt to and taken from enemies, not others’ fights or burning', () => {
-    const events = [
-      hit('me', 'foe'),
-      hit('foe', 'me'),
-      hit('foe', 'other'),
-      hit('foe', 'me', 'burn'),
-    ];
-    expect(ownHits(events, 'me', teams)).toBe(2);
-  });
-});
-
 describe('fight meter', () => {
-  it('ignores a skirmish, however long', () => {
-    expect(fight(createFightMeter(rules), 3, 0, 60_000)).toEqual([]);
+  it('starts on the third hit of a duel, within two seconds', () => {
+    const meter = meterOf();
+    expect(hits(meter, 0, 100)).toBe(false);
+    expect(hits(meter, 1300)).toBe(true);
   });
 
-  it('ignores a short burst', () => {
-    const meter = createFightMeter(rules);
-    meter.note(rules.heavyHits, 0);
-    expect(meter.isBigFight(0)).toBe(false);
-    expect(meter.isBigFight(rules.windowMs + 1000)).toBe(false);
+  it('ignores stray hits, even regular ones', () => {
+    expect(hits(meterOf(), 0, 800)).toBe(false);
+    expect(hits(meterOf(), 0, 3000, 6000, 9000, 12_000, 15_000)).toBe(false);
   });
 
-  it('starts on heavy fighting that lasts and ends well after the last hit', () => {
-    const meter = createFightMeter(rules);
-    const on = fight(meter, 15, 0, 20_000);
-    expect(on[0]).toBeGreaterThanOrEqual(rules.startAfterMs);
-    expect(on.at(-1)).toBe(19_000);
-    expect(meter.isBigFight(19_000 + rules.endAfterMs - 1)).toBe(true);
-    expect(meter.isBigFight(19_000 + rules.endAfterMs)).toBe(false);
+  it('ignores one burst catching a whole group at once', () => {
+    const meter = meterOf();
+    meter.note(12, 1000);
+    expect(meter.isFighting(1000)).toBe(false);
+    expect(meter.isFighting(2000)).toBe(false);
+  });
+
+  it('stays on while any hit comes, and ends a while after the last', () => {
+    const meter = meterOf();
+    expect(hits(meter, 0, 700, 1400)).toBe(true);
+    // A lone straggler's hit keeps it on.
+    expect(hits(meter, 1400 + endAfterMs - 1)).toBe(true);
+    const last = 1400 + endAfterMs - 1;
+    expect(meter.isFighting(last + endAfterMs - 1)).toBe(true);
+    expect(meter.isFighting(last + endAfterMs)).toBe(false);
+    expect(endAfterMs).toBeGreaterThanOrEqual(10_000);
+    expect(endAfterMs).toBeLessThanOrEqual(15_000);
+  });
+
+  it('takes a new fight, not a stray hit, to start again', () => {
+    const meter = meterOf();
+    hits(meter, 0, 700, 1400);
+    const over = 1400 + endAfterMs;
+    expect(meter.isFighting(over)).toBe(false);
+    expect(hits(meter, over + 100)).toBe(false);
+    expect(hits(meter, over + 900, over + 1700)).toBe(true);
   });
 });

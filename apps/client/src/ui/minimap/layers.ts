@@ -8,6 +8,7 @@ import {
   type Vision,
 } from '@roe/sim';
 import { Color } from 'three';
+import { drawFightBadge, FIGHT_PULSE_MS, FIGHT_RING_COLOR } from '../../combat/fightBadge';
 import { createTerrainColorizer } from '../../render/scene/terrainGeometry';
 import { ownerColor } from '../../render/units/unitColors';
 import { segmentEnds } from '../../render/walls/wallLayout';
@@ -210,7 +211,31 @@ export function paintFog(context: CanvasRenderingContext2D, vision: Vision): voi
   context.putImageData(image, 0, 0);
 }
 
-/** The outline of the ground the camera shows. */
+/** Fights: crossed swords with a ring that pulses outward from them. */
+export function drawFights(
+  context: CanvasRenderingContext2D,
+  fights: readonly { x: number; z: number; strength: number }[],
+  now: number,
+  transform: MinimapTransform,
+  pixelRatio: number,
+): void {
+  const phase = (now % FIGHT_PULSE_MS) / FIGHT_PULSE_MS;
+  for (const fight of fights) {
+    const x = transform.toPixelX(fight.x);
+    const y = transform.toPixelY(fight.z);
+    context.beginPath();
+    context.arc(x, y, (6 + 10 * phase) * pixelRatio, 0, Math.PI * 2);
+    context.globalAlpha = (1 - phase) * fight.strength;
+    context.lineWidth = 2 * pixelRatio;
+    context.strokeStyle = FIGHT_RING_COLOR;
+    context.stroke();
+    context.globalAlpha = fight.strength;
+    drawFightBadge(context, x, y, 7 * pixelRatio);
+    context.globalAlpha = 1;
+  }
+}
+
+/** The outline of the area the camera shows. */
 export function drawView(
   context: CanvasRenderingContext2D,
   corners: readonly { x: number; z: number }[],

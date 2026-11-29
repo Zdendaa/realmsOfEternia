@@ -1,5 +1,6 @@
 import { toPlacedFootprint, VISION_CELL } from '@roe/sim';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { activeFights } from '../../combat/fightWatch';
 import { orderToGround } from '../../input/groundOrders';
 import { orderPoint } from '../../input/pointerTarget';
 import { selectionKinds } from '../../input/selectionKinds';
@@ -9,10 +10,11 @@ import { useCommandModeStore } from '../../state/commandModeStore';
 import { useGameStore } from '../../state/gameStore';
 import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
-import { MINIMAP_REDRAW_MS, MINIMAP_SIZE } from './constants';
+import { MINIMAP_FIGHT_REDRAW_MS, MINIMAP_REDRAW_MS, MINIMAP_SIZE } from './constants';
 import {
   createGroundImage,
   drawBuildings,
+  drawFights,
   drawGraves,
   drawTerrain,
   drawUnits,
@@ -21,6 +23,7 @@ import {
   paintFog,
 } from './layers';
 import { minimapTransform } from './transform';
+import { viewRectangle } from './viewRect';
 
 /** Draws the minimap on `canvas`, reusing the layers that haven't changed. */
 function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
@@ -68,7 +71,9 @@ function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
     const graves = state.graves.filter((g) => shownAt(g.ownerId, g.x, g.z));
     drawGraves(context, graves, transform, pixelRatio);
     const rig = cameraRig.current;
-    if (rig) drawView(context, rig.viewCorners(), transform, pixelRatio);
+    if (rig) drawView(context, viewRectangle(rig.viewCorners()), transform, pixelRatio);
+    // On top: a fight in view must not be crossed out by the view's outline.
+    drawFights(context, activeFights(), performance.now(), transform, pixelRatio);
   };
 }
 
@@ -92,7 +97,8 @@ function sendSelected(type: 'moveUnits' | 'attackMove', x: number, z: number): v
 
 /**
  * The whole playable area, north up, as the local player knows it: terrain, fog, walls,
- * buildings and units in their owners' colors, and what the camera shows. Left click or
+ * buildings and units in their owners' colors, where the player is fighting, and what the
+ * camera shows. Left click or
  * drag moves the camera; right click sends the selected units there. While attack-move
  * waits (F), a left click attack-moves instead.
  */
@@ -109,7 +115,14 @@ export function Minimap() {
     const paint = createPainter(canvas, pixelRatio);
     redrawRef.current = paint;
     paint();
-    const timer = window.setInterval(paint, MINIMAP_REDRAW_MS);
+    let painted = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      // Slack for the timer's own unevenness, so a slow redraw isn't a tick late.
+      if (activeFights().length === 0 && now - painted < MINIMAP_REDRAW_MS - 10) return;
+      painted = now;
+      paint();
+    }, MINIMAP_FIGHT_REDRAW_MS);
     return () => window.clearInterval(timer);
   }, []);
 

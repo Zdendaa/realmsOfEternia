@@ -112,22 +112,22 @@ describe('music player', () => {
 
   it('crossfades to a looped battle track and back to where the calm one was', () => {
     const { calm, battle, player, pass } = setup();
-    const { crossfadeSeconds } = music.fight;
+    const { crossfadeInSeconds, crossfadeOutSeconds } = music.fight;
     pass(3);
     const track = player.state().calm;
     player.setBattle(true);
     expect(battle.calls).toEqual([
       'load music/battle.m4a loop',
       'play',
-      `fade 1 ${crossfadeSeconds}`,
+      `fade 1 ${crossfadeInSeconds}`,
     ]);
-    expect(calm.calls.at(-1)).toBe(`fade 0 ${crossfadeSeconds}`);
-    pass(crossfadeSeconds + 0.25);
+    expect(calm.calls.at(-1)).toBe(`fade 0 ${crossfadeInSeconds}`);
+    pass(crossfadeInSeconds + 0.25);
     expect(calm.sounding).toBe(false);
     player.setBattle(false);
     expect(calm.sounding).toBe(true);
-    expect(calm.calls.at(-1)).toBe(`fade 1 ${crossfadeSeconds}`);
-    pass(crossfadeSeconds + 0.25);
+    expect(calm.calls.at(-1)).toBe(`fade 1 ${crossfadeOutSeconds}`);
+    pass(crossfadeOutSeconds + 0.25);
     expect(battle.sounding).toBe(false);
     expect(player.state()).toEqual({ calm: track, battle: null });
     expect(calm.calls.filter((c) => c.startsWith('load'))).toHaveLength(1);
@@ -137,8 +137,12 @@ describe('music player', () => {
     const { battle, calm, player, pass } = setup();
     pass(3);
     player.setBattle(true);
+    pass(3);
     player.setBattle(false);
+    pass(1);
     player.setBattle(true);
+    // Still fading out: it comes back where it is.
+    expect(battle.calls.filter((c) => c.startsWith('load'))).toHaveLength(1);
     pass(10);
     expect(battle.sounding).toBe(true);
     expect(calm.sounding).toBe(false);

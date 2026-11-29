@@ -1,9 +1,10 @@
-import { MUSIC, type MusicDefinition } from '@roe/game-data';
+import { COMBAT_PRESENTATION, MUSIC, type MusicDefinition } from '@roe/game-data';
 import type { PlayerId } from '@roe/shared';
+import { ownCombatHits } from '../../combat/ownCombat';
 import { useAudioSettings } from '../../state/audioSettings';
 import { subscribeSimEvents } from '../../state/simEvents';
 import { audioStatus } from '../engine';
-import { createFightMeter, ownHits } from './fight';
+import { createFightMeter } from './fight';
 import { createMusicPlayer } from './player';
 import { createWebDeck } from './webDeck';
 
@@ -30,10 +31,11 @@ export function startMusic(player: PlayerId): () => void {
   current = playing;
 
   // Fights are only watched once there is a battle track to play for them.
-  const meter = music.battle.length > 0 ? createFightMeter(music.fight) : null;
+  const meter =
+    music.battle.length > 0 ? createFightMeter(COMBAT_PRESENTATION.start, music.fight) : null;
   const unwatch = meter
     ? subscribeSimEvents((events, _tick, state) =>
-        meter.note(ownHits(events, player, state.teams), performance.now()),
+        meter.note(ownCombatHits(events, player, state.teams).length, performance.now()),
       )
     : null;
 
@@ -45,7 +47,7 @@ export function startMusic(player: PlayerId): () => void {
     last = now;
     const silenced = document.hidden && useAudioSettings.getState().muteWhenHidden;
     playing.setPaused(silenced || audioStatus() !== 'running');
-    if (meter) playing.setBattle(meter.isBigFight(now));
+    if (meter) playing.setBattle(meter.isFighting(now));
     playing.update(dt);
   };
   const timer = window.setInterval(update, UPDATE_MS);

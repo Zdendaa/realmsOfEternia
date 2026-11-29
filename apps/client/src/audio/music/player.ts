@@ -36,7 +36,7 @@ export function createMusicPlayer(
 ) {
   const nextCalm = createShuffle(music.calm.length, random);
   const nextBattle = createShuffle(music.battle.length, random);
-  const { crossfadeSeconds } = music.fight;
+  const { crossfadeInSeconds, crossfadeOutSeconds } = music.fight;
   let calm: SoundFileId | null = null;
   let battle: SoundFileId | null = null;
   let gap = music.startDelaySeconds;
@@ -44,6 +44,8 @@ export function createMusicPlayer(
   /** Seconds until a deck that has been faded away is paused. */
   let calmPauseIn: number | null = null;
   let battlePauseIn: number | null = null;
+  /** The battle track still fading out, if any. */
+  let leaving: SoundFileId | null = null;
   let paused = false;
 
   const countDown = (left: number | null, dt: number, deck: Deck) => {
@@ -87,25 +89,30 @@ export function createMusicPlayer(
     setBattle(on: boolean) {
       if (on === (battle !== null) || music.battle.length === 0) return;
       if (on) {
-        battle = music.battle[nextBattle()] as SoundFileId;
+        // A battle track still fading out comes back where it is, not from its start.
+        if (battlePauseIn !== null && leaving !== null) battle = leaving;
+        else {
+          battle = music.battle[nextBattle()] as SoundFileId;
+          battleDeck.load(battle, true);
+          if (!paused) battleDeck.play();
+        }
         battlePauseIn = null;
-        battleDeck.load(battle, true);
-        if (!paused) battleDeck.play();
-        battleDeck.fade(1, crossfadeSeconds);
+        battleDeck.fade(1, crossfadeInSeconds);
         if (calm !== null) {
-          calmDeck.fade(0, crossfadeSeconds);
-          calmPauseIn = crossfadeSeconds;
+          calmDeck.fade(0, crossfadeInSeconds);
+          calmPauseIn = crossfadeInSeconds;
         }
       } else {
+        leaving = battle;
         battle = null;
-        battleDeck.fade(0, crossfadeSeconds);
-        battlePauseIn = crossfadeSeconds;
+        battleDeck.fade(0, crossfadeOutSeconds);
+        battlePauseIn = crossfadeOutSeconds;
         calmPauseIn = null;
         // The calm track carries on where the fight interrupted it.
         if (calm !== null) {
           fadingOut = false;
           if (!paused) calmDeck.play();
-          calmDeck.fade(1, crossfadeSeconds);
+          calmDeck.fade(1, crossfadeOutSeconds);
         }
       }
     },

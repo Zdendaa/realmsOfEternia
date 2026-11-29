@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
+import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';
+import { LOCAL_PLAYER } from './state/matchConfig';
 import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
 import { ConstructionMenu } from './ui/ConstructionMenu';
@@ -17,6 +20,7 @@ import { ResearchToast } from './ui/research/ResearchToast';
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
   useAudio();
+  useEffect(() => startFightWatch(LOCAL_PLAYER), []);
   return (
     <div className="app">
       <GameCanvas />

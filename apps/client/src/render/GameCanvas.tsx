@@ -14,6 +14,7 @@ import { Projectiles } from './combat/Projectiles';
 import { RockShots } from './combat/RockShots';
 import { AbilityAimPreview } from './combat/AbilityAimPreview';
 import { AbilityBursts } from './combat/AbilityBursts';
+import { FightMarkers } from './combat/FightMarkers';
 import { CommandMarkers } from './commands/CommandMarkers';
 import { PlacementPreview } from './placement/PlacementPreview';
 import { ATMOSPHERE } from './scene/atmosphere';
@@ -87,6 +88,7 @@ export function GameCanvas() {
       <StatusEffects />
       <SelectionMarkers />
       <CommandMarkers />
+      <FightMarkers />
       <PlacementPreview />
       <RtsCameraControls bounds={world.map.size / 2} start={HOME} heights={heights} />
       {/* Rebuilt when the dev inspector switches whose fog is drawn. */}
