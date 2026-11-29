@@ -286,6 +286,7 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 4. **OGG**, with a Safari decoding check in S.0 (M4A only if Safari fails).
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
+7. **Sonniss GDC bundle license** is allowed besides these (decided 2026-11-29): only the excerpts the game plays are committed, the bundle stays outside the repository, and `public/assets/audio/licenses/sonniss-gdc.txt` carries the note.
 
 **Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 reviewed 2026-11-29. S.4 reviewed 2026-11-29. S.5 built, in review.
 
@@ -361,3 +362,7 @@ Browser check (headless Chrome): selecting serfs and both heroes and ordering th
 Then, from the same playtest: queueing and cancelling at a building now play the quiet select blip instead of arcade-like confirm sounds (four medieval alternatives for queue and three for cancel are on the listening page), and selecting a building plays the select sound too, except one selected ahead of time (the gate a wall segment turns into, which has the placing sound). 40 files.
 
 **Catapult, picked by ear (2026-11-29):** the shot is `swish_3` (Battle Sound Effects; before, silent), the rock landing `bfh1_hit_02` (75 breaking / falling / hit; before, a punch thud; the Sapper Charge uses it too). The move-order sound then became a footstep (`footstep00`, Kenney RPG Audio, all unit orders); the queue and cancel blips stay. 41 files. Open: deaths aren't heard in play. **Sound work is paused**; S.6 (ambience and music) and S.7 (mix) haven't started.
+
+**Sonniss picks, by ear (2026-11-29).** The GDC 2026 bundle gave a sword hit, a spear hit, an arrow hit (from a cartoon library), a human death cry (one voice, a woman’s), a blade slide for hero abilities, church bells for the settlement alarm (they replace the three-strike pattern) and a forest ambience; the catapult’s rock landing changed to `bfh1_rock_breaking_02`. The bundle has no bow release, bones, pickaxe, tree fall, battle ambience or fanfare. A grunt was picked too, but nothing plays one. 42 files, 2.6 of the 3 MB. Cutting was done with a script and `afconvert`; these are the first edited files (each `edits` field says how).
+
+**The first ambience bed** starts S.6: `startLoop` (engine) plays a sound with a `loop` region until stopped, starting once its file has loaded, outside the voice limits. The 28 s forest loop is crossfaded (2 s, equal power) and stored with 1 s of itself wrapped around each side, with the loop points inside the file: the period stays exact whatever padding the AAC decoder leaves at the edges.

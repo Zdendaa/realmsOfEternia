@@ -1,5 +1,12 @@
-import { SOUND_FILES, SOUND_LICENSES, SOUND_ROOT, SOUNDS, type SoundFile } from '@roe/game-data';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  SOUND_FILES,
+  SOUND_LICENSES,
+  SOUND_ROOT,
+  SOUNDS,
+  type SoundDefinition,
+  type SoundFile,
+} from '@roe/game-data';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -32,7 +39,7 @@ describe('audio manifest', () => {
         .flatMap((s) => [...s.files]),
     );
     for (const [path, file] of files) {
-      if (file.license === 'CC0-1.0') continue;
+      if (!file.license.startsWith('CC-BY')) continue;
       expect(music.has(path), `${path}: CC-BY outside music`).toBe(true);
       expect(file.credit, path).toBeTruthy();
     }
@@ -45,6 +52,24 @@ describe('audio manifest', () => {
       if (path.endsWith('.ogg')) {
         expect(readFileSync(join(root, path)).subarray(0, 4).toString(), path).toBe('OggS');
       }
+    }
+  });
+
+  it('takes Sonniss files from sonniss.com, notes their edits and ships the license note', () => {
+    for (const [path, file] of files) {
+      if (file.license !== 'Sonniss-GDC') continue;
+      expect(file.url, path).toMatch(/^https:\/\/sonniss\.com\//);
+      expect(file.edits, path).not.toBe('none');
+    }
+    expect(existsSync(join(root, 'licenses/sonniss-gdc.txt'))).toBe(true);
+  });
+
+  it('loops only ambience and music, over a real stretch of the file', () => {
+    for (const [id, sound] of Object.entries(SOUNDS) as [string, SoundDefinition][]) {
+      if (!sound.loop) continue;
+      expect(['ambient', 'music'], id).toContain(sound.category);
+      expect(sound.loop.start, id).toBeGreaterThanOrEqual(0);
+      expect(sound.loop.end, id).toBeGreaterThan(sound.loop.start);
     }
   });
 

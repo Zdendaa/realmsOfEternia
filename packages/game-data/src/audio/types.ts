@@ -1,5 +1,9 @@
-/** Licenses a shipped audio file may have. CC-BY only for music (it needs a credit line). */
-export const SOUND_LICENSES = ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0'] as const;
+/**
+ * Licenses a shipped audio file may have. CC-BY only for music (it needs a credit line).
+ * Sonniss-GDC is the Sonniss #GameAudioGDC bundle license: royalty-free, commercial use,
+ * no attribution; the sounds may not be sold on their own or used to train AI.
+ */
+export const SOUND_LICENSES = ['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'Sonniss-GDC'] as const;
 export type SoundLicense = (typeof SOUND_LICENSES)[number];
 
 /** Where one shipped audio file came from. */
@@ -59,4 +63,9 @@ export interface SoundDefinition<Files extends string = string> {
    * rising fanfare): when each starts, in seconds, and at what pitch (playback rate).
    */
   pattern?: readonly { at: number; rate: number }[];
+  /**
+   * A sound that plays on and on (ambience), started with `startLoop`: the part of the
+   * file that repeats, in seconds.
+   */
+  loop?: { start: number; end: number };
 }

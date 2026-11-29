@@ -6,7 +6,7 @@ export const SOUND_ROOT = 'assets/audio';
 
 /**
  * What the game plays: the interface (S.1), combat and the world (S.3), work (S.4),
- * acknowledgements and alerts (S.5).
+ * acknowledgements and alerts (S.5), ambience (S.6, one bed so far).
  */
 export const SOUNDS = {
   uiClick: {
@@ -153,10 +153,10 @@ export const SOUNDS = {
     maxInstances: 2,
     gapMs: 600,
   },
-  /** A body falling, with no voice. */
+  /** A short dying cry, picked by ear: one for everyone, soldiers and villagers. */
   deathHuman: {
     category: 'combat',
-    files: ['combat/death_body_1.ogg'],
+    files: ['combat/death_human.wav'],
     volume: 0.75,
     priority: 65,
     cooldownMs: 90,
@@ -189,9 +189,10 @@ export const SOUNDS = {
     cooldownMs: 100,
     maxInstances: 3,
   },
+  /** A hero’s ability: a blade sliding, picked by ear. */
   heroCast: {
     category: 'combat',
-    files: ['combat/hero_cast_1.wav'],
+    files: ['combat/hero_cast.wav'],
     volume: 0.75,
     priority: 75,
     cooldownMs: 100,
@@ -301,19 +302,14 @@ export const SOUNDS = {
     cooldownMs: 250,
     maxInstances: 2,
   },
-  /** Your buildings or villagers are attacked out of view. A stand-in: a bell rung three times. */
+  /** Your buildings or villagers are attacked out of view: church bells, picked by ear. */
   alertSettlement: {
     category: 'alerts',
-    files: ['alerts/bell_high_1.ogg'],
+    files: ['alerts/alarm_bell.m4a'],
     volume: 0.9,
     priority: 90,
     cooldownMs: 3000,
     maxInstances: 1,
-    pattern: [
-      { at: 0, rate: 1.2 },
-      { at: 0.3, rate: 1.2 },
-      { at: 0.6, rate: 1.2 },
-    ],
   },
   /** Your soldiers are attacked out of view. A stand-in: a bell rung twice. */
   alertArmy: {
@@ -411,35 +407,45 @@ export const SOUNDS = {
     cooldownMs: 150,
     maxInstances: 1,
   },
-  /** Swords and axes: a blade’s cut. Picked by ear; a real sword recording is still wanted. */
+  /** Swords and axes: a sword’s slicing cut, picked by ear. */
   bladeHit: {
     category: 'combat',
-    files: ['combat/hit_blade.ogg'],
+    files: ['combat/hit_blade.wav'],
     volume: 0.6,
     priority: 40,
     cooldownMs: 120,
     maxInstances: 2,
     gapMs: 240,
   },
-  /** Spears: a leather slap, picked by ear. */
+  /** Spears: a wooden shaft striking, picked by ear. */
   spearHit: {
     category: 'combat',
-    files: ['combat/hit_spear.ogg'],
+    files: ['combat/hit_spear.wav'],
     volume: 0.55,
     priority: 38,
     cooldownMs: 120,
     maxInstances: 2,
     gapMs: 280,
   },
-  /** Arrows and bolts. */
+  /** Arrows and bolts: a hit with a rattling shaft, picked by ear. */
   arrowHit: {
     category: 'combat',
-    files: ['combat/hit_arrow.ogg'],
+    files: ['combat/hit_arrow.wav'],
     volume: 0.5,
     priority: 30,
     cooldownMs: 120,
     maxInstances: 2,
     gapMs: 240,
+  },
+  /** The one ambience bed so far, heard all through a match: forest crickets and birds. */
+  ambForest: {
+    category: 'ambient',
+    files: ['ambient/forest_loop.m4a'],
+    volume: 0.5,
+    priority: 100,
+    cooldownMs: 0,
+    maxInstances: 1,
+    loop: { start: 1, end: 29 },
   },
 } as const satisfies Record<string, SoundDefinition<SoundFileId>>;
 

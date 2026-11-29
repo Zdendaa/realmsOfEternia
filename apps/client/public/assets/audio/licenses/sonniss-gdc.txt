@@ -1,0 +1,32 @@
+Sounds from the Sonniss #GameAudioGDC Bundle 2026 (Part 9).
+License: the Sonniss #GameAudioGDC Bundle Licensing Agreement
+https://sonniss.com/gdc-bundle-license/
+The text was read from "License - GDC Game Audio.pdf" inside the download.
+
+Royalty-free, commercial use in games allowed, no attribution required. The sounds may
+not be sold on their own (only as part of a project), nobody may claim to have made the
+original recordings, and they may not be used to train or develop AI. Copyright stays
+with the suppliers. These files are NOT CC0: don't reuse them outside this game.
+
+Only the excerpts the game plays are in this repository; the bundle itself is not.
+Each file's original name and edits are listed in packages/game-data/src/audio/files.ts.
+
+344 Audio - Historical Weapons Vol. 2
+  combat/hit_blade.wav, combat/hit_spear.wav, combat/hero_cast.wav
+  https://sonniss.com/sound-effects/historical-weapons-vol-2/
+
+344 Audio - East Coast America Vol. 1
+  ambient/forest_loop.m4a
+  https://sonniss.com/sound-effects/east-coast-america-vol-1/
+
+Cinematic Sound Design - Cartoon Bloopers
+  combat/hit_arrow.wav
+  https://sonniss.com/sound-effects/cartoon-bloopers/
+
+Epic Stock Media - AAA Game Character British Female Detective
+  combat/death_human.wav
+  https://sonniss.com/sound-effects/aaa-game-character-british-female-detective/
+
+Ivo Vicic - Church Bells
+  alerts/alarm_bell.m4a
+  https://sonniss.com/sound-effects/church-bells/

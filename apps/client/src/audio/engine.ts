@@ -66,6 +66,10 @@ let initialized = false;
 let voices: Voice[] = [];
 let nextVoiceId = 1;
 let requests = 0;
+/** The loops asked for: their nodes, or null while the file is still loading. */
+const loops = new Map<SoundId, { source: AudioBufferSourceNode; output: GainNode } | null>();
+/** How long a loop takes to fade in, and out (seconds). */
+const LOOP_FADE = 1.5;
 /** The latest requests, played or not (for the browser checks). */
 const recent: SoundId[] = [];
 const RECENT_LIMIT = 20;
@@ -141,6 +145,7 @@ async function loadSounds(target: Engine) {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const buffer = await target.context.decodeAudioData(await response.arrayBuffer());
         target.buffers.set(file, buffer);
+        beginLoops(target);
       } catch (error) {
         // That sound stays silent.
         warn(`could not load ${file}`, error);
@@ -291,6 +296,47 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   return true;
 }
 
+/** Starts every loop that is wanted, not yet running and loaded. */
+function beginLoops({ context, buses, buffers }: Engine) {
+  for (const [sound, running] of loops) {
+    const definition: SoundDefinition<SoundFileId> = SOUNDS[sound];
+    const [file] = definition.files;
+    const buffer = buffers.get(file);
+    if (running || !buffer || !definition.loop) continue;
+    const source = new AudioBufferSourceNode(context, {
+      buffer,
+      loop: true,
+      loopStart: definition.loop.start,
+      loopEnd: definition.loop.end,
+    });
+    const output = new GainNode(context, { gain: 0 });
+    const gain = definition.volume * dbToGain(SOUND_FILES[file].gainDb);
+    output.gain.setTargetAtTime(gain, context.currentTime, LOOP_FADE / 3);
+    source.connect(output).connect(buses.get(definition.category) as GainNode);
+    source.onended = () => output.disconnect();
+    source.start(0, definition.loop.start);
+    loops.set(sound, { source, output });
+  }
+}
+
+/**
+ * Keeps a looping sound playing until the returned function is called. Unlike a one-shot
+ * it isn't dropped when asked for too early: it starts once its file has loaded, and is
+ * heard once the browser allows audio. It takes no voice from the limits.
+ */
+export function startLoop(sound: SoundId): () => void {
+  if (!loops.has(sound)) loops.set(sound, null);
+  if (engine) beginLoops(engine);
+  return () => {
+    const running = loops.get(sound);
+    loops.delete(sound);
+    if (!engine || !running) return;
+    const { currentTime } = engine.context;
+    running.output.gain.setTargetAtTime(0, currentTime, LOOP_FADE / 3);
+    running.source.stop(currentTime + LOOP_FADE);
+  };
+}
+
 /** How many sounds have been asked for, played or not. */
 export const soundRequests = () => requests;
 
@@ -307,6 +353,8 @@ export function audioDebug() {
     context: engine?.context.state ?? null,
     loaded: engine?.buffers.size ?? 0,
     playing: voices.length,
+    /** The loops running now. */
+    loops: [...loops].filter(([, running]) => running).map(([sound]) => sound),
     requests,
     recent: [...recent],
     mostAtOnce: { ...mostAtOnce },

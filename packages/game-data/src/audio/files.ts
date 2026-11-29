@@ -61,10 +61,29 @@ const openGameArt = (
   };
 };
 
+/** An excerpt of a file from the Sonniss #GameAudioGDC Bundle 2026 (Part 9). */
+const sonniss = (
+  author: string,
+  library: string,
+  slug: string,
+  original: string,
+  edits: string,
+  gainDb: number,
+): SoundFile => ({
+  source: `Sonniss GDC 2026 – ${library}`,
+  url: `https://sonniss.com/sound-effects/${slug}/`,
+  author,
+  license: 'Sonniss-GDC',
+  original,
+  edits,
+  gainDb,
+});
+
 /**
  * The manifest: every audio file the game ships (paths under `SOUND_ROOT`), where it
  * came from and under which license. A test fails when a shipped file is missing here.
- * Files aren't edited: `gainDb` evens out their loudness (aiming at −20 dB RMS with
+ * Only the Sonniss files are edited (cut from long recordings, see `edits`). Levels are
+ * never changed in a file: `gainDb` evens out their loudness (aiming at −20 dB RMS with
  * peaks no higher than −1 dBFS).
  */
 export const SOUND_FILES = {
@@ -78,16 +97,9 @@ export const SOUND_FILES = {
   'combat/magic_shot_1.ogg': openGameArt('rpg80', 'spell_01.ogg', -1.2),
   'combat/fire_1.ogg': openGameArt('rpg80', 'spell_fire_06.ogg', 10.4),
   'combat/ram_2.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_heavy_001.ogg', -0.3),
-  'combat/death_body_1.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactSoft_heavy_000.ogg',
-    -2.8,
-  ),
   'combat/death_bones_1.ogg': openGameArt('wm', 'wood_falling_02.ogg', -0.7),
   'combat/wreck_1.ogg': openGameArt('wm', 'wood_breaking_01.ogg', -1.2),
   'combat/spell_cast_1.wav': openGameArt('rpg', 'magic1.wav', -4.4),
-  'combat/hero_cast_1.wav': openGameArt('rpg', 'sword-unsheathe.wav', -2.4),
   'world/collapse_wood_3.ogg': openGameArt('bfh', 'bfh1_falling_04.ogg', 1.1),
   'world/collapse_stone_1.ogg': openGameArt('bfh', 'bfh1_rock_breaking_01.ogg', 2.2),
   'world/site_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactPlank_medium_000.ogg', 0.2),
@@ -106,29 +118,71 @@ export const SOUND_FILES = {
   'work/hammer_1.ogg': openGameArt('wm', 'wood_hammer_01.ogg', -2),
   'work/tree_fall_1.ogg': openGameArt('bfh', 'bfh1_wood_falling_01.ogg', 1.8),
   'work/rock_crumble_1.ogg': openGameArt('bfh', 'bfh1_rock_falling_03.ogg', 0.2),
-  'alerts/bell_high_1.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactBell_heavy_002.ogg',
-    -0.2,
-  ),
   'alerts/bell_mid_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactBell_heavy_003.ogg', 0),
   'alerts/housing_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI16.ogg', -2.7),
   'alerts/fanfare_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI01.ogg', -4.9),
   'voice/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
   'voice/order.ogg': kenney('rpg-audio', 'RPG Audio', 'footstep00.ogg', -1.3),
-  'combat/hit_blade.ogg': kenney('rpg-audio', 'RPG Audio', 'knifeSlice.ogg', 0.3),
-  'combat/hit_spear.ogg': kenney('rpg-audio', 'RPG Audio', 'handleSmallLeather.ogg', 10.6),
-  'combat/hit_arrow.ogg': kenney(
-    'impact-sounds',
-    'Impact Sounds',
-    'impactSoft_medium_000.ogg',
-    -5.8,
-  ),
   'work/mine.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_000.ogg', 0.1),
   'combat/shot_arrow.wav': openGameArt('battle', 'swish_2.wav', -0.8),
   'combat/shot_catapult.wav': openGameArt('battle', 'swish_3.wav', -1),
-  'combat/rock_landing.ogg': openGameArt('bfh', 'bfh1_hit_02.ogg', 4.6),
+  'combat/rock_landing.ogg': openGameArt('bfh', 'bfh1_rock_breaking_02.ogg', 0.9),
+  'combat/hit_blade.wav': sonniss(
+    '344 Audio',
+    'Historical Weapons Vol. 2',
+    'historical-weapons-vol-2',
+    'WEAPSwrd_Sword Slide Cuts, Metallic, Impact CM4 2_344 Audio_Medieval Weapons Vol 2.wav',
+    '10.80–11.45 s, faded, 48 kHz 16-bit',
+    3.4,
+  ),
+  'combat/hit_spear.wav': sonniss(
+    '344 Audio',
+    'Historical Weapons Vol. 2',
+    'historical-weapons-vol-2',
+    'WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.wav',
+    '4.34–4.80 s, faded, 48 kHz 16-bit',
+    3.1,
+  ),
+  'combat/hit_arrow.wav': sonniss(
+    'Cinematic Sound Design',
+    'Cartoon Bloopers',
+    'cartoon-bloopers',
+    'Arrow Hit Rattle.wav',
+    '0–1.00 s, faded, 48 kHz 16-bit',
+    2.3,
+  ),
+  'combat/death_human.wav': sonniss(
+    'Epic Stock Media',
+    'AAA Game Character British Female Detective',
+    'aaa-game-character-british-female-detective',
+    'VOXReac_British Detective Pain Vocal Female Dying High Grunt Breath_ESM_AAAGCBFD.wav',
+    '0–1.55 s, faded, 48 kHz 16-bit',
+    -3,
+  ),
+  'combat/hero_cast.wav': sonniss(
+    '344 Audio',
+    'Historical Weapons Vol. 2',
+    'historical-weapons-vol-2',
+    'WEAPSwrd_Sword Slide Cuts, Metallic, Impact CM4 2_344 Audio_Medieval Weapons Vol 2.wav',
+    '2.24–2.82 s, faded, 48 kHz 16-bit',
+    7.3,
+  ),
+  'alerts/alarm_bell.m4a': sonniss(
+    'Ivo Vicic',
+    'Church Bells',
+    'church-bells',
+    '04 Church Bells, Near Distance, In Church Tower-3 Different Bell 02.wav',
+    '1.55–9.55 s, faded, 128 kbit/s AAC',
+    4.8,
+  ),
+  'ambient/forest_loop.m4a': sonniss(
+    '344 Audio',
+    'East Coast America Vol. 1',
+    'east-coast-america-vol-1',
+    'AMBSubn_Ambience, Forest Crickets, Birds, Connecticut 02_344 Audio_East Coast America.wav',
+    '20.50–50.50 s made into a 28 s loop (2 s equal-power crossfade), 1 s wrapped on each side, 128 kbit/s AAC',
+    22.7,
+  ),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;
