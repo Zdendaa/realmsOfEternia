@@ -136,3 +136,19 @@ Sources: [freesound.org](https://freesound.org) with the license filter **Creati
 ## S.0 status
 
 **Closed 2026-11-29.** The owner's Safari test passed (OGG decodes), so the files ship unchanged. Listening notes may still come; until then picks are by name and volume. The final file choice is recorded in the manifest as each milestone ships its sounds.
+
+## Added 2026-11-29: OpenGameArt packs
+
+Five ZIPs in `assets-incoming/audio/opengameart/`, unpacked one folder each with a `SOURCE.txt`. All 355 files decode in Chrome.
+
+| Pack                                | Author       | Files   |
+| ----------------------------------- | ------------ | ------- |
+| 100 CC0 metal and wood SFX          | rubberduck   | 100 OGG |
+| 80 CC0 RPG SFX                      | rubberduck   | 80 OGG  |
+| 75 CC0 breaking / falling / hit sfx | rubberduck   | 75 OGG  |
+| RPG Sound Pack                      | artisticdude | 96 WAV  |
+| Battle Sound Effects                | artisticdude | 4 WAV   |
+
+**Licenses:** the ZIPs hold no license files, and OpenGameArt refused the automated page requests (HTTP 403). **The owner checked all five pages on 2026-11-29: CC0.** Nothing had to be dropped. The page address of the "75 CC0 breaking…" pack was worked out from its title and isn't confirmed. The author names of the two rubberduck-less packs come from web search results; the three others carry "rubberduck" in their file tags. WAV picks ship as they are (short files).
+
+**Group A:** the **bow** (one take) and **building collapses** (wood and stone) are covered. **Human death** and **skeleton bones** are still missing: no file is a human voice or bones by name (the voices are creatures).

@@ -287,7 +287,7 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
 
-**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 built, in review.
+**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 built, in review.
 
 ## As built
 
@@ -311,3 +311,17 @@ Two changes from D2, both so that no event can be forgotten:
 `eventsFor(state, vision, events)` filters for one player. A hit is judged by its **target** only, so one's own splash shot can't tell what it struck in the fog. `trained`, `researched` and `decided` go to their owner only, `wave` to everyone.
 
 Tests (`events/events.test.ts`): every loss of health and building damage has a hit, one death event per death, equal events and state on two runs, and a separate check of every filtered event against the views on every tick of a battle. Each of three deliberately introduced leaks made a test fail. In a 60 v 60 fight the tick took about 0.22 ms with and without collection (no measurable difference).
+
+### S.3: combat and world sounds
+
+As planned (D3, D4, steps 1–5 of choosing, fast-forward), with these points:
+
+- **No battle din** (step 6): there is no recording for it yet. It moves to S.6.
+- **No gate sounds:** the doors' movement exists only in the renderer.
+- Hearing radius `20 + 0.9 × camera distance`, full strength in its inner quarter, then a squared fall to silence; from camera distance 35 outward each sound also softens (not below 0.55). Pan up to ±0.7.
+- News of one's own (finished, upgraded, trained, researched, hero level, fall, return) isn't positional. One's own new site is left to the placing click.
+- Which event sounds how is data (game-data `audio/events.ts`); the choice is pure code (`audio/eventCues.ts`, `mix/spatial.ts`, `mix/plan.ts`, `mix/pace.ts`), tested.
+- All ticks of one frame are judged together (a microtask): more than two, or a dev speed above 1×, keeps only the newest; 16× plays no world sounds.
+- Sounds in the world vary in pitch and loudness even with a single recording.
+
+Browser check (headless Chrome): a fight 150 units away delivered 25 events and played nothing; in a 25 + 25 a side fight combat never passed 10 voices (507 wanted, 302 started, 204 refused by limits, 92 voices replaced) with no clipping (peak 0.44); the sound's "right" is the screen's right; 16× played nothing; frames averaged 16.8 ms with sound on and muted (the 60 fps cap). Not judged by ear.

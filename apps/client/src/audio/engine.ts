@@ -41,6 +41,18 @@ interface Voice extends PlayingVoice {
   output: GainNode;
 }
 
+/** How one play differs from the sound's definition (sounds in the world). */
+export interface PlayOptions {
+  /** On top of the sound's volume: distance and merging. */
+  gain?: number;
+  /** −1 left … 1 right. */
+  pan?: number;
+  /** Seconds from now. */
+  delay?: number;
+  /** Where it plays: the cooldown counts per spot. */
+  place?: string;
+}
+
 interface Engine {
   context: AudioContext;
   buses: Map<BusId, GainNode>;
@@ -56,6 +68,10 @@ let requests = 0;
 /** The latest requests, played or not (for the browser checks). */
 const recent: SoundId[] = [];
 const RECENT_LIMIT = 20;
+/** The most voices each category has had at once (for the browser checks). */
+const mostAtOnce: Partial<Record<SoundCategory, number>> = {};
+/** How often each sound has started (for the browser checks). */
+const startedBySound: Partial<Record<SoundId, number>> = {};
 const lastStarted = new Map<string, number>();
 const lastVariant = new Map<SoundId, number>();
 const statusListeners = new Set<() => void>();
@@ -185,7 +201,7 @@ function stopVoice(voice: Voice, context: AudioContext) {
  * Asks for a sound. It plays now or not at all: never queued, so nothing plays late.
  * Returns whether it started.
  */
-export function playSound(sound: SoundId): boolean {
+export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   requests++;
   recent.push(sound);
   if (recent.length > RECENT_LIMIT) recent.shift();
@@ -206,7 +222,13 @@ export function playSound(sound: SoundId): boolean {
     counters.notReady++;
     return false;
   }
-  const request = { sound, definition, gain: definition.volume };
+  const { gain: heard = 1, pan = 0, delay = 0, place } = options;
+  const request = {
+    sound,
+    definition,
+    gain: definition.volume * heard,
+    ...(place === undefined ? {} : { place }),
+  };
   const now = performance.now();
   const decision = selectSound(request, now, voices, lastStarted);
   if (!decision.play) {
@@ -220,15 +242,20 @@ export function playSound(sound: SoundId): boolean {
     counters.stolen++;
   }
 
-  // Repeated sounds wander a little in pitch and loudness.
-  const varies = files.length > 1;
+  // Repeated sounds wander a little in pitch and loudness: anything with variants, and
+  // everything in the world, even from a single recording.
+  const varies = files.length > 1 || definition.category !== 'ui';
   const gainDb = SOUND_FILES[file].gainDb + (varies ? jitter(GAIN_JITTER_DB, Math.random()) : 0);
   const source = new AudioBufferSourceNode(context, {
     buffer,
     playbackRate: varies ? 1 + jitter(PITCH_JITTER, Math.random()) : 1,
   });
-  const output = new GainNode(context, { gain: definition.volume * dbToGain(gainDb) });
-  source.connect(output).connect(engine.buses.get(definition.category) as GainNode);
+  const output = new GainNode(context, { gain: request.gain * dbToGain(gainDb) });
+  const bus = engine.buses.get(definition.category) as GainNode;
+  source.connect(output);
+  const panner = pan === 0 ? null : new StereoPannerNode(context, { pan });
+  if (panner) output.connect(panner).connect(bus);
+  else output.connect(bus);
   const voice: Voice = {
     id: nextVoiceId++,
     sound,
@@ -241,12 +268,17 @@ export function playSound(sound: SoundId): boolean {
   source.onended = () => {
     voices = voices.filter((v) => v !== voice);
     output.disconnect();
+    panner?.disconnect();
   };
   voices.push(voice);
   lastStarted.set(cooldownKey(request), now);
   lastVariant.set(sound, variant);
-  source.start();
+  source.start(context.currentTime + delay);
   counters.started++;
+  startedBySound[sound] = (startedBySound[sound] ?? 0) + 1;
+  const { category } = definition;
+  const atOnce = voices.filter((v) => v.category === category).length;
+  mostAtOnce[category] = Math.max(mostAtOnce[category] ?? 0, atOnce);
   return true;
 }
 
@@ -268,6 +300,8 @@ export function audioDebug() {
     playing: voices.length,
     requests,
     recent: [...recent],
+    mostAtOnce: { ...mostAtOnce },
+    startedBySound: { ...startedBySound },
     /** The loudest sample of what goes to the speakers right now. */
     peak,
     ...counters,

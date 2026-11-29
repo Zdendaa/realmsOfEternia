@@ -155,3 +155,11 @@ export {
   type SoundFile,
   type SoundLicense,
 } from './audio/types.js';
+export {
+  CAST_SOUNDS,
+  COLLAPSE_SOUNDS,
+  DEATH_SOUNDS,
+  HIT_SOUNDS,
+  IMPACT_SOUNDS,
+  SHOT_SOUNDS,
+} from './audio/events.js';

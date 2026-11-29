@@ -6,7 +6,7 @@ import { MOUSE, Vector3, type Camera } from 'three';
 import { usePointerTracker, type PointerTrack } from '../../input/usePointerTracker';
 import { usePressedKeys } from '../../input/usePressedKeys';
 import { useSettingsStore } from '../../state/settingsStore';
-import { cameraFocus } from './cameraFocus';
+import { cameraEar, cameraFocus } from './cameraFocus';
 import { cameraRig } from './cameraRig';
 
 type MapControlsImpl = ComponentRef<typeof MapControls>;
@@ -170,6 +170,17 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
     if (camera.position.y < minCameraY) camera.position.y = minCameraY;
     cameraFocus.x = target.x;
     cameraFocus.z = target.z;
+    cameraEar.x = target.x;
+    cameraEar.z = target.z;
+    cameraEar.distance = camera.position.distanceTo(target);
+    // Right of the view, flat on the ground: the forward direction turned a quarter.
+    const aheadX = target.x - camera.position.x;
+    const aheadZ = target.z - camera.position.z;
+    const ahead = Math.hypot(aheadX, aheadZ);
+    if (ahead > 0) {
+      cameraEar.rightX = -aheadZ / ahead;
+      cameraEar.rightZ = aheadX / ahead;
+    }
   });
 
   return (
