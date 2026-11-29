@@ -2,11 +2,15 @@ import type { MusicDefinition } from '@roe/game-data';
 import type { PlayerId } from '@roe/shared';
 import { areEnemies, type SimEvent, type Teams } from '@roe/sim';
 
-/** The hits among `events` that the player dealt to an enemy or took from one. */
+/**
+ * The hits among `events` that the player dealt to an enemy or took from one. Burning
+ * isn't fighting: it ticks on for each unit, so one fire tower would look like a battle.
+ */
 export const ownHits = (events: readonly SimEvent[], player: PlayerId, teams: Teams) =>
   events.filter(
     (event) =>
       event.kind === 'hit' &&
+      event.source !== 'burn' &&
       (event.attackerOwner === player || event.targetOwner === player) &&
       areEnemies(teams, event.attackerOwner, event.targetOwner),
   ).length;

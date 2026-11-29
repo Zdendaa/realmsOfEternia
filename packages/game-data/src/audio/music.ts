@@ -8,10 +8,10 @@ export const MUSIC = {
   /** Shuffled: each plays once before any comes again, and none twice in a row. */
   calm: ['music/kings_feast.m4a', 'music/bards_tale.m4a', 'music/harvest_season.m4a'],
   /**
-   * Tense tracks for big fights, looped while the fight lasts. None yet, so the music
-   * stays calm: adding a file here (and to the manifest) is all it takes.
+   * Tense tracks for big fights, looped while the fight lasts (with none, the music
+   * stays calm).
    */
-  battle: [],
+  battle: ['music/battle.m4a'],
   /** 0–1, under the Music slider. */
   volume: 0.5,
   /** Silence before the first track of a match, in seconds. */
@@ -23,7 +23,9 @@ export const MUSIC = {
   fadeOutSeconds: 5,
   /**
    * When a fight is big enough for battle music, counted in hits dealt or taken by the
-   * player that the player knows of. First guesses, to be tuned with a battle track.
+   * player that the player knows of (burning doesn't count). Measured on simulated
+   * swordsman fights at six spots (most hits in 6 s: 3 against 3, 22; 5 against 5,
+   * 33–35; 8 against 8, 63 or more): 8 a side and more start it, 5 don't.
    */
   fight: {
     /** This many hits within the window are heavy fighting... */

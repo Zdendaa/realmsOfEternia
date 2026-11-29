@@ -1,8 +1,9 @@
 Music by RandomMind, from OpenGameArt. License: CC0 1.0
 (http://creativecommons.org/publicdomain/zero/1.0/), confirmed by the project owner on
 2026-11-29. CC0 asks for no credit; the credits screen names the composer anyway.
-Converted from MP3 to 128 kbit/s AAC.
+Converted from MP3 to 128 kbit/s AAC; the silence at the end of Battle was cut off.
 
 King's Feast      https://opengameart.org/content/medieval-kings-feast
 The Bard's Tale   https://opengameart.org/content/medieval-the-bards-tale
 Harvest Season    https://opengameart.org/content/medieval-harvest-season
+Battle            https://opengameart.org/content/medieval-battle

@@ -31,8 +31,7 @@ function fakeDeck() {
 }
 
 const music: MusicDefinition = MUSIC;
-/** Any file will do as a battle track here. */
-const withBattle: MusicDefinition = { ...music, battle: ['alerts/alarm_bell.m4a'] };
+const withoutBattle: MusicDefinition = { ...music, battle: [] };
 
 function setup(definition = music) {
   const calm = fakeDeck();
@@ -100,9 +99,8 @@ describe('music player', () => {
     expect(calm.sounding).toBe(true);
   });
 
-  it('stays calm in a fight while there is no battle track', () => {
-    expect(music.battle).toEqual([]);
-    const { calm, battle, player, pass } = setup();
+  it('stays calm in a fight when there is no battle track', () => {
+    const { calm, battle, player, pass } = setup(withoutBattle);
     pass(3);
     const before = calm.calls.length;
     player.setBattle(true);
@@ -113,13 +111,13 @@ describe('music player', () => {
   });
 
   it('crossfades to a looped battle track and back to where the calm one was', () => {
-    const { calm, battle, player, pass } = setup(withBattle);
-    const { crossfadeSeconds } = withBattle.fight;
+    const { calm, battle, player, pass } = setup();
+    const { crossfadeSeconds } = music.fight;
     pass(3);
     const track = player.state().calm;
     player.setBattle(true);
     expect(battle.calls).toEqual([
-      'load alerts/alarm_bell.m4a loop',
+      'load music/battle.m4a loop',
       'play',
       `fade 1 ${crossfadeSeconds}`,
     ]);
@@ -136,7 +134,7 @@ describe('music player', () => {
   });
 
   it('keeps the battle music sounding when a fight flares up mid-crossfade', () => {
-    const { battle, calm, player, pass } = setup(withBattle);
+    const { battle, calm, player, pass } = setup();
     pass(3);
     player.setBattle(true);
     player.setBattle(false);

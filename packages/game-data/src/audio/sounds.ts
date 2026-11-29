@@ -6,7 +6,7 @@ export const SOUND_ROOT = 'assets/audio';
 
 /**
  * What the game plays: the interface (S.1), combat and the world (S.3), work (S.4),
- * acknowledgements and alerts (S.5), ambience (S.6, one bed so far).
+ * acknowledgements and alerts (S.5), ambience (S.6).
  */
 export const SOUNDS = {
   uiClick: {
@@ -437,10 +437,31 @@ export const SOUNDS = {
     maxInstances: 2,
     gapMs: 240,
   },
-  /** The one ambience bed so far, heard all through a match: forest crickets and birds. */
+  // Ambience layers, mixed by place (`ambience.ts`).
+  /** Crickets and birds among trees. */
   ambForest: {
     category: 'ambient',
     files: ['ambient/forest_loop.m4a'],
+    volume: 0.55,
+    priority: 100,
+    cooldownMs: 0,
+    maxInstances: 1,
+    loop: { start: 1, end: 29 },
+  },
+  /** Wind in grass, insects and birds, quiet: the bed heard everywhere. */
+  ambMeadow: {
+    category: 'ambient',
+    files: ['ambient/meadow_loop.m4a'],
+    volume: 0.2,
+    priority: 100,
+    cooldownMs: 0,
+    maxInstances: 1,
+    loop: { start: 1, end: 29 },
+  },
+  /** Small waves on rock, by lakes. */
+  ambWater: {
+    category: 'ambient',
+    files: ['ambient/water_loop.m4a'],
     volume: 0.5,
     priority: 100,
     cooldownMs: 0,

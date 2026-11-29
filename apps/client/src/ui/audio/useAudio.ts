@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { startSelectionAnswers } from '../../audio/answers';
-import { initAudio, startLoop } from '../../audio/engine';
+import { startAmbience } from '../../audio/ambience/ambience';
+import { initAudio } from '../../audio/engine';
 import { startMusic } from '../../audio/music/music';
 import { attachUiSounds } from '../../audio/uiSounds';
 import { startWorldSounds } from '../../audio/worldSounds';
@@ -19,7 +20,7 @@ export function useAudio(): void {
     initAudio();
     const detach = attachUiSounds();
     const silenceWorld = startWorldSounds(LOCAL_PLAYER);
-    const stopAmbience = startLoop('ambForest');
+    const stopAmbience = startAmbience(LOCAL_PLAYER);
     const stopMusic = startMusic(LOCAL_PLAYER);
     const stopAnswers = startSelectionAnswers(() => useGameStore.getState().state, LOCAL_PLAYER);
     const onKeyDown = (event: KeyboardEvent) => {

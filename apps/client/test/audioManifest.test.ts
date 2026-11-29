@@ -97,8 +97,10 @@ describe('audio manifest', () => {
     for (const [id, sound] of Object.entries(SOUNDS)) expect(sound.files, id).toHaveLength(1);
   });
 
-  it('keeps the effects within 3 MB', () => {
-    const bytes = bytesOf(shipped.filter((f) => !f.startsWith('music/')));
-    expect(bytes).toBeLessThanOrEqual(3 * 1024 * 1024);
+  it('keeps the effects within 3 MB and the ambience loops within 2 MB', () => {
+    const under = (folder: string) => shipped.filter((f) => f.startsWith(`${folder}/`));
+    const effects = shipped.filter((f) => !/^(music|ambient)\//.test(f));
+    expect(bytesOf(effects)).toBeLessThanOrEqual(3 * 1024 * 1024);
+    expect(bytesOf(under('ambient'))).toBeLessThanOrEqual(2 * 1024 * 1024);
   });
 });

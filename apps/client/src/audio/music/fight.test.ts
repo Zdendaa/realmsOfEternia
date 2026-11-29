@@ -1,6 +1,7 @@
 import { MUSIC } from '@roe/game-data';
+import type { SimEvent, Teams } from '@roe/sim';
 import { describe, expect, it } from 'vitest';
-import { createFightMeter } from './fight';
+import { createFightMeter, ownHits } from './fight';
 
 const rules = MUSIC.fight;
 
@@ -18,6 +19,22 @@ function fight(
   }
   return on;
 }
+
+describe('own hits', () => {
+  const teams: Teams = { me: 1, foe: 2, other: 3 };
+  const hit = (attackerOwner: string, targetOwner: string, source = 'blade') =>
+    ({ kind: 'hit', attackerOwner, targetOwner, source }) as unknown as SimEvent;
+
+  it('counts hits dealt to and taken from enemies, not others’ fights or burning', () => {
+    const events = [
+      hit('me', 'foe'),
+      hit('foe', 'me'),
+      hit('foe', 'other'),
+      hit('foe', 'me', 'burn'),
+    ];
+    expect(ownHits(events, 'me', teams)).toBe(2);
+  });
+});
 
 describe('fight meter', () => {
   it('ignores a skirmish, however long', () => {

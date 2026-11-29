@@ -15,6 +15,10 @@ Each file's original name and edits are listed in packages/game-data/src/audio/f
   combat/hit_blade.wav, combat/hit_spear.wav, combat/hero_cast.wav
   https://sonniss.com/sound-effects/historical-weapons-vol-2/
 
+Just Sound Effects - Highlands of Norway
+  ambient/meadow_loop.m4a, ambient/water_loop.m4a
+  https://sonniss.com/sound-effects/highlands-of-norway/
+
 344 Audio - East Coast America Vol. 1
   ambient/forest_loop.m4a
   https://sonniss.com/sound-effects/east-coast-america-vol-1/

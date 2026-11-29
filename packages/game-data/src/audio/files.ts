@@ -81,16 +81,22 @@ const sonniss = (
 
 /**
  * A music track by RandomMind from OpenGameArt. The owner confirmed on 2026-11-29 that
- * all three are CC0.
+ * every one of them is CC0.
  */
-const randomMind = (title: string, slug: string, original: string, gainDb: number): SoundFile => ({
+const randomMind = (
+  title: string,
+  slug: string,
+  original: string,
+  gainDb: number,
+  edits = 'converted from MP3 to 128 kbit/s AAC',
+): SoundFile => ({
   source: 'OpenGameArt',
   url: `https://opengameart.org/content/${slug}`,
   author: 'RandomMind',
   title,
   license: 'CC0-1.0',
   original,
-  edits: 'converted from MP3 to 128 kbit/s AAC',
+  edits,
   gainDb,
 });
 
@@ -215,6 +221,29 @@ export const SOUND_FILES = {
     'medieval-harvest-season',
     'harvestseason.mp3',
     -6.5,
+  ),
+  'music/battle.m4a': randomMind(
+    'Battle',
+    'medieval-battle',
+    'battle.mp3',
+    -4.3,
+    'converted from MP3 to 128 kbit/s AAC, the silence after 71 s cut off so that it loops',
+  ),
+  'ambient/meadow_loop.m4a': sonniss(
+    'Just Sound Effects',
+    'Highlands of Norway',
+    'highlands-of-norway',
+    'AMBSwmp_Meadow Pipits calling many Insects humming Wind blowing through Grass_JSE_HoN_Stereo.wav',
+    '8–38 s made into a 28 s loop (2 s equal-power crossfade), 1 s wrapped on each side, 128 kbit/s AAC',
+    26.5,
+  ),
+  'ambient/water_loop.m4a': sonniss(
+    'Just Sound Effects',
+    'Highlands of Norway',
+    'highlands-of-norway',
+    'WATRLap_Small Waves sloshing onto Rock Slabs at huge Glacial Lake _JSE_HoN_Quad.wav',
+    '55.5–85.5 s, first two of four channels, made into a 28 s loop (2 s equal-power crossfade), 1 s wrapped on each side, 128 kbit/s AAC',
+    10,
   ),
 } as const satisfies Record<string, SoundFile>;
 

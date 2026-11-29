@@ -66,8 +66,13 @@ let initialized = false;
 let voices: Voice[] = [];
 let nextVoiceId = 1;
 let requests = 0;
-/** The loops asked for: their nodes, or null while the file is still loading. */
-const loops = new Map<SoundId, { source: AudioBufferSourceNode; output: GainNode } | null>();
+interface LoopState {
+  /** How much of the sound's volume it is meant to play at, 0–1. */
+  level: number;
+  /** Its nodes and its gain at full level; null while the file is still loading. */
+  playing: { source: AudioBufferSourceNode; output: GainNode; full: number } | null;
+}
+const loops = new Map<SoundId, LoopState>();
 /** How long a loop takes to fade in, and out (seconds). */
 const LOOP_FADE = 1.5;
 /** The latest requests, played or not (for the browser checks). */
@@ -296,13 +301,17 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   return true;
 }
 
+/** Moves a gain smoothly toward `value`, most of the way within `seconds`. */
+const glide = (gain: AudioParam, value: number, context: AudioContext, seconds: number) =>
+  gain.setTargetAtTime(value, context.currentTime, seconds / 3);
+
 /** Starts every loop that is wanted, not yet running and loaded. */
 function beginLoops({ context, buses, buffers }: Engine) {
-  for (const [sound, running] of loops) {
+  for (const [sound, loop] of loops) {
     const definition: SoundDefinition<SoundFileId> = SOUNDS[sound];
     const [file] = definition.files;
     const buffer = buffers.get(file);
-    if (running || !buffer || !definition.loop) continue;
+    if (loop.playing || !buffer || !definition.loop) continue;
     const source = new AudioBufferSourceNode(context, {
       buffer,
       loop: true,
@@ -310,30 +319,49 @@ function beginLoops({ context, buses, buffers }: Engine) {
       loopEnd: definition.loop.end,
     });
     const output = new GainNode(context, { gain: 0 });
-    const gain = definition.volume * dbToGain(SOUND_FILES[file].gainDb);
-    output.gain.setTargetAtTime(gain, context.currentTime, LOOP_FADE / 3);
+    const full = definition.volume * dbToGain(SOUND_FILES[file].gainDb);
+    glide(output.gain, full * loop.level, context, LOOP_FADE);
     source.connect(output).connect(buses.get(definition.category) as GainNode);
     source.onended = () => output.disconnect();
     source.start(0, definition.loop.start);
-    loops.set(sound, { source, output });
+    loop.playing = { source, output, full };
   }
 }
 
+export interface Loop {
+  /** Plays at this share of the sound's volume (0–1), getting there over `seconds`. */
+  setLevel: (level: number, seconds: number) => void;
+  stop: () => void;
+}
+
 /**
- * Keeps a looping sound playing until the returned function is called. Unlike a one-shot
- * it isn't dropped when asked for too early: it starts once its file has loaded, and is
- * heard once the browser allows audio. It takes no voice from the limits.
+ * Keeps a looping sound playing until stopped. Unlike a one-shot it isn't dropped when
+ * asked for too early: it starts once its file has loaded, and is heard once the
+ * browser allows audio. It takes no voice from the limits, and one at level 0 runs on
+ * silently, ready to come back.
  */
-export function startLoop(sound: SoundId): () => void {
-  if (!loops.has(sound)) loops.set(sound, null);
+export function startLoop(sound: SoundId, level = 1): Loop {
+  const loop: LoopState = loops.get(sound) ?? { level, playing: null };
+  loops.set(sound, loop);
   if (engine) beginLoops(engine);
-  return () => {
-    const running = loops.get(sound);
-    loops.delete(sound);
-    if (!engine || !running) return;
-    const { currentTime } = engine.context;
-    running.output.gain.setTargetAtTime(0, currentTime, LOOP_FADE / 3);
-    running.source.stop(currentTime + LOOP_FADE);
+  return {
+    setLevel(value, seconds) {
+      // Small steps are skipped, but silence is always reached exactly.
+      if (value === loop.level || (value > 0 && Math.abs(value - loop.level) < 0.01)) return;
+      loop.level = value;
+      if (engine && loop.playing) {
+        const { output, full } = loop.playing;
+        glide(output.gain, full * value, engine.context, seconds);
+      }
+    },
+    stop() {
+      if (loops.get(sound) !== loop) return;
+      loops.delete(sound);
+      if (!engine || !loop.playing) return;
+      const { source, output } = loop.playing;
+      glide(output.gain, 0, engine.context, LOOP_FADE);
+      source.stop(engine.context.currentTime + LOOP_FADE);
+    },
   };
 }
 
@@ -360,7 +388,13 @@ export function audioDebug() {
     loaded: engine?.buffers.size ?? 0,
     playing: voices.length,
     /** The loops running now. */
-    loops: [...loops].filter(([, running]) => running).map(([sound]) => sound),
+    loops: [...loops].filter(([, loop]) => loop.playing).map(([sound]) => sound),
+    /** Each running loop's gain right now, as a share of its full volume. */
+    loopGains: Object.fromEntries(
+      [...loops].flatMap(([sound, { playing }]) =>
+        playing ? [[sound, +(playing.output.gain.value / playing.full).toFixed(3)]] : [],
+      ),
+    ),
     requests,
     recent: [...recent],
     mostAtOnce: { ...mostAtOnce },
