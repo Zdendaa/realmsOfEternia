@@ -402,7 +402,7 @@ export const SOUNDS = {
     cooldownMs: 150,
     maxInstances: 1,
   },
-  /** Units taking an order: likewise one sound for all. */
+  /** Units taking an order, one sound for all: a footstep, picked by ear. */
   unitOrder: {
     category: 'voice',
     files: ['voice/order.ogg'],

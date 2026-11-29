@@ -116,7 +116,7 @@ export const SOUND_FILES = {
   'alerts/housing_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI16.ogg', -2.7),
   'alerts/fanfare_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI01.ogg', -4.9),
   'voice/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
-  'voice/order.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_003.ogg', -0.4),
+  'voice/order.ogg': kenney('rpg-audio', 'RPG Audio', 'footstep00.ogg', -1.3),
   'combat/hit_blade.ogg': kenney('rpg-audio', 'RPG Audio', 'knifeSlice.ogg', 0.3),
   'combat/hit_spear.ogg': kenney('rpg-audio', 'RPG Audio', 'handleSmallLeather.ogg', 10.6),
   'combat/hit_arrow.ogg': kenney(
