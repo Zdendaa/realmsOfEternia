@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { abilityOf, attackOf, combatOf, productionOf, type ProfessionId } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type Decoration, type EntityId } from '@roe/shared';
+import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import {
   combatTicks,
   plotCenter,
@@ -12,7 +12,8 @@ import { useRef } from 'react';
 import { useGameStore } from '../../state/gameStore';
 import { simClock } from '../simulation/simClock';
 import { shownAt } from '../fog/knowledge';
-import { renderedUnitList, renderedUnits, type RenderedUnit, type UnitWork } from './renderedUnits';
+import { renderedUnitList, renderedUnits, type RenderedUnit } from './renderedUnits';
+import { isInside, workOf } from './unitWork';
 
 /** How quickly units turn toward their walking direction (per second). */
 const TURN_RATE = 12;
@@ -66,26 +67,6 @@ const angleDelta = (a: number, b: number) => {
   return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d;
 };
 
-/**
- * Builders and repairers hammer (as do workers processing at their building); gatherers and workers
- * at a node chop trees and pick at rocks; farmers sow and reap.
- */
-function workOf(unit: UnitInstance, decorations: readonly Decoration[]): UnitWork {
-  const task = unit.task;
-  if (task.kind === 'gather') return decorations[task.nodeId]?.kind === 'rock' ? 'mine' : 'chop';
-  if (task.kind !== 'work') return 'build';
-  switch (task.phase) {
-    case 'working':
-      return decorations[task.target]?.kind === 'rock' ? 'mine' : 'chop';
-    case 'sowing':
-      return 'sow';
-    case 'harvesting':
-      return 'reap';
-    default:
-      return 'build';
-  }
-}
-
 /** A worker's profession, from the production building it works for. */
 function professionOf(
   unit: UnitInstance,
@@ -94,13 +75,6 @@ function professionOf(
   if (unit.task.kind !== 'work') return null;
   const building = buildings.get(unit.task.buildingId);
   return building ? (productionOf(building.type)?.profession ?? null) : null;
-}
-
-/** Millers and bakers process inside their building, so they aren't drawn meanwhile. */
-function isInside(unit: UnitInstance, buildings: ReadonlyMap<EntityId, BuildingInstance>) {
-  if (unit.task.kind !== 'work' || unit.task.phase !== 'processing') return false;
-  const building = buildings.get(unit.task.buildingId);
-  return building ? productionOf(building.type)?.kind === 'process' : false;
 }
 
 /**

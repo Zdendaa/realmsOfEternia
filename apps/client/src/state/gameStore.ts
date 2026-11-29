@@ -75,6 +75,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ previous, state, heights: ctx.heights });
     // Only what the local player may know leaves the store, as a server would send it.
     const vision = ctx.visions.get(LOCAL_PLAYER);
-    if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick);
+    if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick, state);
   },
 }));

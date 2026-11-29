@@ -287,7 +287,7 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
 
-**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 built, in review.
+**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 reviewed 2026-11-29 (no notes). S.2 reviewed 2026-11-29. S.3 reviewed 2026-11-29. S.4 built, in review.
 
 ## As built
 
@@ -325,3 +325,9 @@ As planned (D3, D4, steps 1–5 of choosing, fast-forward), with these points:
 - Sounds in the world vary in pitch and loudness even with a single recording.
 
 Browser check (headless Chrome): a fight 150 units away delivered 25 events and played nothing; in a 25 + 25 a side fight combat never passed 10 voices (507 wanted, 302 started, 204 refused by limits, 92 voices replaced) with no clipping (peak 0.44); the sound's "right" is the screen's right; 16× played nothing; frames averaged 16.8 ms with sound on and muted (the 60 fps cap). Not judged by ear.
+
+### S.4: work sounds
+
+One change from D2: strokes don't follow an arbitrary rhythm `(tick + unitId) % strokeTicks` but **the animation**. Villager work clips loop on the render clock from an offset per unit, which at normal speed stays exactly in step with the ticks, and one tick is 3 clip frames. So each tick, `audio/workStrokes.ts` reports the strikes whose frame falls inside it (whole-number arithmetic: none twice, none skipped), with the delay into the tick. Loop lengths and strike frames are data (game-data `audio/work.ts`), measured from the tool's path in each clip: hammering 7 and 47 of 80, chopping 12 of 40, picking 8 and 64 of 112, reaping 4, 24, 43 and 61 of 76; sowing has none. The renderer and the sound share `render/units/unitWork.ts` (what work a unit does, whether it is inside, its animation offset). Strokes are still derived once per tick, never from frames, and only from units the player may know of; the event bus now reports every tick with its state. **Mill and saw loops are skipped** until `ffmpeg` is installed.
+
+Browser check (headless Chrome): the animation clock was 0.0000 s from the tick clock in all samples; serfs and farmers produced picking, reaping, chopping and falling trees; own builders hammered 318 unit-ticks (about 24 strikes expected) and 27 hammer strikes played, villagers hammering elsewhere included; with 305 serfs (about 20–30 chopping at any moment, the rest walking) work never passed 6 voices, and in a fight among them combat reached its 10 and played normally; frames averaged 16.8 ms with sound on and muted (the 60 fps cap).

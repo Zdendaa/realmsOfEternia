@@ -11,6 +11,8 @@ export const MERGE_DB_CAP = 6;
 export interface Wanted {
   sound: SoundId;
   at: Vec2 | null;
+  /** Seconds from now, when the sound has its own moment (work strokes). */
+  delay?: number;
 }
 
 export interface Planned {
@@ -20,6 +22,7 @@ export interface Planned {
   pan: number;
   /** The spot, for cooldowns; absent for sounds without a place. */
   place?: string;
+  delay?: number;
 }
 
 const spotOf = ({ x, z }: Vec2) => `${Math.floor(x / SPOT_SIZE)},${Math.floor(z / SPOT_SIZE)}`;
@@ -31,7 +34,7 @@ const spotOf = ({ x, z }: Vec2) => `${Math.floor(x / SPOT_SIZE)},${Math.floor(z 
  */
 export function planTick(wanted: readonly Wanted[], ear: Ear): Planned[] {
   const merged = new Map<string, Planned & { count: number; rank: number }>();
-  for (const { sound, at } of wanted) {
+  for (const { sound, at, delay } of wanted) {
     const definition: SoundDefinition = SOUNDS[sound];
     const heard = at ? place(ear, at) : { gain: 1, pan: 0 };
     if (!heard || heard.gain * definition.volume < SPATIAL_RULES.minGain) continue;
@@ -52,6 +55,7 @@ export function planTick(wanted: readonly Wanted[], ear: Ear): Planned[] {
       gain: heard.gain,
       pan: heard.pan,
       ...(spot === undefined ? {} : { place: spot }),
+      ...(delay === undefined ? {} : { delay }),
       count: 1,
       rank: 0,
     });

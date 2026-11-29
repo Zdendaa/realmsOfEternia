@@ -39,7 +39,6 @@ const OPEN_GAME_ART = {
   },
   bfh: {
     title: '75 CC0 breaking / falling / hit sfx',
-    // The page address was worked out from the title and has not been confirmed.
     slug: '75-cc0-breaking-falling-hit-sfx',
     author: 'rubberduck',
   },
@@ -265,6 +264,23 @@ export const SOUND_FILES = {
   'world/researched_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI10.ogg', -4.6),
   'world/level_up_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI07.ogg', -2.7),
   'world/hero_back_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI03.ogg', -5.8),
+  'work/chop_1.ogg': kenney('rpg-audio', 'RPG Audio', 'chop.ogg', -1.5),
+  'work/chop_2.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_heavy_003.ogg', -0.1),
+  'work/chop_3.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_heavy_004.ogg', 0),
+  'work/pick_1.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_003.ogg', 0.1),
+  'work/pick_2.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_004.ogg', -0.2),
+  'work/hammer_1.ogg': openGameArt('wm', 'wood_hammer_01.ogg', -2),
+  'work/hammer_2.ogg': openGameArt('wm', 'wood_hammer_02.ogg', -2.4),
+  'work/hammer_3.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_medium_000.ogg', 0),
+  'work/hammer_4.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_medium_001.ogg', 0),
+  'work/hammer_5.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactWood_medium_002.ogg', 0.1),
+  'work/sickle_1.wav': openGameArt('battle', 'swish_2.wav', -0.8),
+  'work/sickle_2.wav': openGameArt('battle', 'swish_3.wav', -1),
+  'work/sickle_3.wav': openGameArt('battle', 'swish_4.wav', -0.5),
+  'work/tree_fall_1.ogg': openGameArt('bfh', 'bfh1_wood_falling_01.ogg', 1.8),
+  'work/tree_fall_2.ogg': openGameArt('bfh', 'bfh1_wood_falling_02.ogg', 1.5),
+  'work/rock_crumble_1.ogg': openGameArt('bfh', 'bfh1_rock_falling_03.ogg', 0.2),
+  'work/rock_crumble_2.ogg': openGameArt('bfh', 'bfh1_rock_falling_09.ogg', 0.6),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;

@@ -4,7 +4,7 @@ import type { SoundDefinition } from './types.js';
 /** Where the audio files are served from, under the client's base URL. */
 export const SOUND_ROOT = 'assets/audio';
 
-/** What the game plays: the interface (S.1), and combat and the world (S.3). */
+/** What the game plays: the interface (S.1), combat and the world (S.3) and work (S.4). */
 export const SOUNDS = {
   uiClick: {
     category: 'ui',
@@ -350,6 +350,67 @@ export const SOUNDS = {
     priority: 78,
     cooldownMs: 1000,
     maxInstances: 1,
+  },
+  axeChop: {
+    category: 'work',
+    files: ['work/chop_1.ogg', 'work/chop_2.ogg', 'work/chop_3.ogg'],
+    volume: 0.3,
+    priority: 14,
+    cooldownMs: 90,
+    maxInstances: 3,
+  },
+  pickStone: {
+    category: 'work',
+    files: [
+      'work/pick_1.ogg',
+      'work/pick_2.ogg',
+      'combat/stone_blow_1.ogg',
+      'combat/stone_blow_2.ogg',
+      'combat/stone_blow_3.ogg',
+    ],
+    volume: 0.28,
+    priority: 13,
+    cooldownMs: 90,
+    maxInstances: 3,
+  },
+  hammerBuild: {
+    category: 'work',
+    files: [
+      'work/hammer_1.ogg',
+      'work/hammer_2.ogg',
+      'work/hammer_3.ogg',
+      'work/hammer_4.ogg',
+      'work/hammer_5.ogg',
+    ],
+    volume: 0.26,
+    priority: 15,
+    cooldownMs: 90,
+    maxInstances: 3,
+  },
+  /** A stand-in: weapon swishes. */
+  sickle: {
+    category: 'work',
+    files: ['work/sickle_1.wav', 'work/sickle_2.wav', 'work/sickle_3.wav'],
+    volume: 0.2,
+    priority: 12,
+    cooldownMs: 120,
+    maxInstances: 2,
+  },
+  treeFall: {
+    category: 'work',
+    files: ['work/tree_fall_1.ogg', 'work/tree_fall_2.ogg'],
+    volume: 0.65,
+    priority: 40,
+    cooldownMs: 250,
+    maxInstances: 2,
+  },
+  rockCrumble: {
+    category: 'work',
+    files: ['work/rock_crumble_1.ogg', 'work/rock_crumble_2.ogg'],
+    volume: 0.6,
+    priority: 38,
+    cooldownMs: 250,
+    maxInstances: 2,
   },
 } as const satisfies Record<string, SoundDefinition<SoundFileId>>;
 

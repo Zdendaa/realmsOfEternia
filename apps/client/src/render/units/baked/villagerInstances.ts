@@ -23,6 +23,7 @@ import {
   type Texture,
 } from 'three';
 import type { RenderedUnit } from '../renderedUnits';
+import { animationPhase } from '../unitWork';
 import { ownerColor } from '../unitColors';
 import { createAttachedProp, type AttachedProp } from './attachedProps';
 import type { BakedCharacter, BakedClip } from './bakeCharacter';
@@ -239,7 +240,7 @@ export function createVillagerInstances(
         } else {
           animValues[0] = clip.start;
           animValues[1] = clip.frames;
-          animValues[2] = (unit.id * 0.37) % clip.duration;
+          animValues[2] = animationPhase(unit.id, clip.duration);
           animValues[3] = rate;
         }
         animArray.set(animValues, i * 4);

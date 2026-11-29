@@ -163,3 +163,10 @@ export {
   IMPACT_SOUNDS,
   SHOT_SOUNDS,
 } from './audio/events.js';
+export {
+  DEPLETED_SOUNDS,
+  WORK_FRAME_RATE,
+  WORK_STROKES,
+  type StrokeWork,
+  type WorkStroke,
+} from './audio/work.js';

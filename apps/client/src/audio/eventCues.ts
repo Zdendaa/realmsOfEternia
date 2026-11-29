@@ -2,6 +2,7 @@ import {
   CAST_SOUNDS,
   COLLAPSE_SOUNDS,
   DEATH_SOUNDS,
+  DEPLETED_SOUNDS,
   HIT_SOUNDS,
   IMPACT_SOUNDS,
   SHOT_SOUNDS,
@@ -25,7 +26,7 @@ const notice = (sound: SoundId): EventCue => ({ sound, at: null });
  * What an event sounds like to `player`, who receives it (already through the fog).
  * Things done in the world sound where they happen; news of one's own (finished,
  * trained, researched, a hero's fortunes) sounds wherever the camera is, and others'
- * news doesn't sound at all. Alerts, work and the mission come in later steps.
+ * news doesn't sound at all. Alerts and the mission come later (S.5).
  */
 export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null {
   switch (event.kind) {
@@ -57,8 +58,9 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
       return event.ownerId === player ? notice('heroFell') : null;
     case 'heroRevived':
       return event.ownerId === player ? notice('heroRevived') : null;
-    // Trees and rocks: work sounds (S.4). Waves and the outcome: alerts (S.5).
     case 'nodeDepleted':
+      return at(DEPLETED_SOUNDS[event.node], event);
+    // Waves and the outcome: alerts (S.5).
     case 'wave':
     case 'decided':
       return null;

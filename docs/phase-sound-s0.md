@@ -149,6 +149,6 @@ Five ZIPs in `assets-incoming/audio/opengameart/`, unpacked one folder each with
 | RPG Sound Pack                      | artisticdude | 96 WAV  |
 | Battle Sound Effects                | artisticdude | 4 WAV   |
 
-**Licenses:** the ZIPs hold no license files, and OpenGameArt refused the automated page requests (HTTP 403). **The owner checked all five pages on 2026-11-29: CC0.** Nothing had to be dropped. The page address of the "75 CC0 breaking…" pack was worked out from its title and isn't confirmed. The author names of the two rubberduck-less packs come from web search results; the three others carry "rubberduck" in their file tags. WAV picks ship as they are (short files).
+**Licenses:** the ZIPs hold no license files, and OpenGameArt refused the automated page requests (HTTP 403). **The owner checked all five pages on 2026-11-29: CC0.** Nothing had to be dropped. The owner confirmed the page address of the "75 CC0 breaking…" pack. The author names of the two rubberduck-less packs come from web search results; the three others carry "rubberduck" in their file tags. WAV picks ship as they are (short files).
 
 **Group A:** the **bow** (one take) and **building collapses** (wood and stone) are covered. **Human death** and **skeleton bones** are still missing: no file is a human voice or bones by name (the voices are creatures).
