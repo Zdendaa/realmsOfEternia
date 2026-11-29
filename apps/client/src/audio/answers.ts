@@ -15,7 +15,7 @@ const selectGate = createAnswerGate();
 const orderGate = createOrderSpamGate();
 
 /**
- * The units answer an accepted move or attack order of the local player's, unless it
+ * The units answer an accepted order of the local player's, unless it
  * is part of click spam or comes within the sound's cooldown of the last answer.
  */
 export function answerOrder(

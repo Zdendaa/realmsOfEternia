@@ -39,10 +39,14 @@ describe('canAnswer', () => {
 });
 
 describe('answers', () => {
-  it('come for move and attack orders, not for other commands', () => {
+  it('come for orders to units, not for other commands', () => {
     expect(orderedUnits({ type: 'moveUnits', unitIds: [1], x: 0, z: 0 })).toEqual([1]);
     expect(orderedUnits({ type: 'attackMove', unitIds: [2], x: 0, z: 0 })).toEqual([2]);
     expect(orderedUnits({ type: 'attack', unitIds: [3], targetId: 7 } as Command)).toEqual([3]);
+    expect(orderedUnits({ type: 'gather', unitIds: [1], nodeId: 7 } as Command)).toEqual([1]);
+    expect(orderedUnits({ type: 'assignBuilders', unitIds: [2], siteId: 7 })).toEqual([2]);
+    expect(orderedUnits({ type: 'repair', unitIds: [3], buildingId: 7 })).toEqual([3]);
+    expect(orderedUnits({ type: 'revive', unitIds: [4], graveId: 7 })).toEqual([4]);
     expect(orderedUnits({ type: 'stop', unitIds: [1] })).toBeNull();
     expect(orderedUnits({ type: 'recruitSerf', buildingId: 1 })).toBeNull();
   });

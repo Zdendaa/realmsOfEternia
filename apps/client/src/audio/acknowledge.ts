@@ -3,7 +3,7 @@ import type { EntityId, PlayerId } from '@roe/shared';
 import type { Command, UnitInstance } from '@roe/sim';
 
 /**
- * A voice line when units are selected and another when they are told to move or attack,
+ * A voice line when units are selected and another when they are given an order,
  * the same for every unit; a click when a building is selected. They come from the player's own input, once an order
  * is accepted: at once, in multiplayer too.
  */
@@ -28,14 +28,18 @@ export function canAnswer(
   );
 }
 
-/** The units told to move or attack; null for every other command. */
+/** The units given an order they answer; null for every other command. */
 export function orderedUnits(command: Command): readonly EntityId[] | null {
   switch (command.type) {
     case 'moveUnits':
     case 'attack':
     case 'attackMove':
+    case 'gather':
+    case 'assignBuilders':
+    case 'repair':
+    case 'revive':
       return command.unitIds;
-    // Work orders and stopping are quiet; abilities are heard as they take effect.
+    // Stopping is quiet; abilities are heard as they take effect.
     default:
       return null;
   }
