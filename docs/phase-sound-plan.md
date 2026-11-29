@@ -1,0 +1,290 @@
+# Phase plan: sound
+
+_Written 2026-11-29. A plan only: no code, no downloads. Approved 2026-11-29 with the decisions at the end._
+
+The game is completely silent today: the client has no audio code ([current-game-audit.md](current-game-audit.md), 1.2). This phase adds sound effects, alerts, acknowledgements, ambience and music. The game should sound like a calm, living Settlers village that turns sharp when a fight starts.
+
+## What exists to build on (checked in the code)
+
+- **No event stream.** `stepGame` returns only `{ state, results, ai }` ([stepGame.ts:36](../packages/sim/src/tick/stepGame.ts#L36)). The client notices one-off moments by comparing states. The research toast, for example, watches the length of the researched list ([ResearchToast.tsx](../apps/client/src/ui/research/ResearchToast.tsx)).
+- **The tick runs from the render loop:** `SimulationDriver` calls `advance()` from `useFrame`, several times per frame at dev speeds 4× and 16×. It drops ticks after a long pause ([SimulationDriver.tsx](../apps/client/src/render/simulation/SimulationDriver.tsx)). Rendering draws between the previous and the current tick (`simClock.alpha`), so **what you see lags the simulation by up to one tick (100 ms)**.
+- **Where the player looks:** `cameraFocus` is a plain module value with the ground point under the camera, written every frame ([cameraFocus.ts](../apps/client/src/render/camera/cameraFocus.ts)).
+- **Settings aren't saved:** `settingsStore` is a plain Zustand store with no persistence ([settingsStore.ts](../apps/client/src/state/settingsStore.ts)). The settings panel is in [Hud.tsx](../apps/client/src/ui/Hud.tsx).
+- **Fog-filtered views** (`viewOf`, [vision/view.ts](../packages/sim/src/vision/view.ts)) are what the multiplayer server will send. Sound must obey the same rules: you must not hear a battle you can't see.
+- **The client has no `test` script.** `vitest` is already a root dev dependency, so client tests need a script and a config, but no new package.
+
+---
+
+## Key decisions (recommendations)
+
+### D1. Audio library: plain Web Audio, no Howler
+
+| Option                                       | For                                                                                                                                                            | Against                                                                                                                                                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plain Web Audio API** (recommended)        | No dependency. Precise scheduling (needed for D4). Gain buses, stereo panning and filters built in. Everything we need is about 400–600 lines of our own code. | We write the loading, unlock and voice handling ourselves.                                                                                                                                                        |
+| Howler.js                                    | Mature; handles unlocking, sprites, HTML5 streaming and old browsers.                                                                                          | **A new dependency** (CLAUDE.md: avoid unless agreed). It doesn't give us the hard parts anyway: priorities, voice limits per category, merging, RTS-style distance. Its spatial plugin is camera-position based. |
+| three.js `AudioListener` / `PositionalAudio` | Already installed                                                                                                                                              | Sounds become objects in the scene graph, which ties them to rendering (against the requirements). Distance is measured from the camera's position, not the ground point an RTS player watches.                   |
+
+The "hard parts" in our case are deciding _which_ sounds to play, not playing them. That logic is ours either way, so Howler would add a dependency without removing much work.
+
+### D2. Where sounds come from: a semantic event stream from the simulation
+
+| Option                                                                                     | For                                                                                                                                                                                                                                                                                                              | Against                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. The sim reports events** (`StepResult.events`), fog-filtered per player (recommended) | Exact meaning (who hit whom, with what weapon, where; "a building fell" vs "a building was removed"). Emitted where the rule happens, so it can't drift from gameplay. The server can send exactly the same filtered list next to each view in Phase 10. Also useful for minimap pings, combat text and replays. | Touches about 15 rule sites in the sim. Needs a visibility filter and a leak test like `viewOf` has.                                                                                           |
+| B. The client compares consecutive states or views                                         | No sim change; works on views automatically                                                                                                                                                                                                                                                                      | Guesswork: a health drop doesn't say if it was a sword or fire; a missing unit could be dead or out of sight. Every system reinvents its own comparison. It doesn't scale to a second faction. |
+
+**How A works:**
+
+- `SimContext` gets a per-tick event buffer (it is already the one mutable part). `stepGame` clears it at the start and returns it as `StepResult.events`. Events are **output only**: never part of `GameState`, never read by rules, so determinism and state size are untouched.
+- An event is plain data with a `kind`, a position and the ids involved, for example `{ kind: 'hit', x, z, targetId, targetOwner, attackerOwner, weapon: 'blade' | 'arrow' | 'bolt' | 'rock' | 'fire' | 'magic' }`. Weapon and material come from game-data (an `attack.sound` field on units, `material` on buildings), never from unit names.
+- `eventsFor(world, vision, events)` in `vision/` keeps what the viewer may know: everything about their own and allied things, others' events only on visible cells. A test like the existing view leak test checks a moving battle tick by tick.
+- In single player `gameStore.advance()` filters with the local player's vision and hands the result to the audio module. In Phase 10 the server does the same per client and sends `{ view, events }`. The audio module can't tell the difference.
+
+**What isn't an event:** sounds that repeat on a rhythm while someone works (chopping, mining, hammering). Sending 200 serfs' axe strokes over the network would waste bandwidth. Instead the client **derives them once per tick from the state or view** it already has. A unit whose `activity` is `chopping` makes a stroke on ticks where `(tick + unitId) % strokeTicks == 0` (`strokeTicks` per activity in game-data). That is deterministic, ticks with the simulation (not with frames), and works the same on a view in multiplayer.
+
+### D3. Mixing in RTS style: the listener is the ground point the player looks at
+
+- **Distance** is measured on the ground from `cameraFocus` to the event, and the audible radius grows with zoom (zoomed out you hear a wider area, each sound quieter). Gain falls off smoothly (an inverse curve) to silence at the edge. Events outside the radius are **dropped before a voice is created**.
+- **Stereo pan** comes from the event's position along the camera's right direction (`StereoPannerNode`, limited to ±0.7 so nothing is hard left or right). No HRTF or 3D panner: it sounds odd from a top-down view and costs more.
+- **Exceptions:** UI, alerts, acknowledgements and music are not positional.
+
+### D4. Sync with what you see
+
+Visuals lag the simulation by up to one tick (see above), and the melee animations are timed to land on the tick of the blow. So **world events are scheduled one tick (100 ms) later** with `AudioContext` timing. The sword clang then meets the sword on screen. UI sounds and acknowledgements play at once.
+
+### D5. Acknowledgements: non-verbal first
+
+Voice lines ("Yes, my lord") are the most memorable kind of RTS sound, but good CC0 voices in a medieval tone are rare, and they need a voice per faction and translations. Recommended: **non-verbal acknowledgements** for now (a serf's "hm" or a tool clink, armour rattle and a sword drawn for soldiers, a bow creak for archers, a short horn or a unique sound per hero). Voice lines can be recorded or commissioned later in the same slots.
+
+### D6. File format
+
+The masters (WAV or OGG, as downloaded) stay in the gitignored `assets-incoming/audio/`. What ships goes to `apps/client/public/assets/audio/<category>/`.
+
+- **Recommended: OGG Vorbis** for effects and ambience (small, loops without gaps, what Kenney ships). Chrome, Firefox, Edge and Electron (Steam) decode it. **Safari is the open question**, to be tested in S.0. If it fails there, convert to M4A/AAC with `ffmpeg` (a system tool, not a project dependency; whether it is installed is checked in S.0).
+- **Music** streams through an `<audio>` element hooked into the music gain bus (`MediaElementAudioSourceNode`), so a 3-minute track never has to be decoded into memory.
+- **Size budget:** effects ≤ 3 MB in total, loaded at match start. Music ≤ 10 MB, streamed and never preloaded. The production build is about 15 MB today.
+
+---
+
+## The audio system
+
+### Buses and volume
+
+```text
+master ─┬─ music
+        ├─ ambient
+        ├─ effects ─┬─ combat
+        │           ├─ work
+        │           └─ world   (buildings, training, impacts)
+        ├─ voice     (acknowledgements)
+        ├─ alerts
+        └─ ui
+```
+
+One `GainNode` per bus, plus a gentle compressor on master so a big battle doesn't clip. The **settings panel** has sliders for Master, Music, Effects (combat, work and world together), Ambient, Voice and Alerts, and UI. There is a mute toggle, and **M** mutes or unmutes. "Mute when the tab is hidden" is on by default. The client already pauses the game in a hidden tab, and the audio context is suspended as well.
+
+### Persistent settings
+
+An `audioSettings` store (separate from the game state, as the architecture rules require). It is saved to `localStorage` under a versioned key (`roe.audio.v1`) with Zustand's built-in `persist` middleware (part of Zustand, no new package). Reads and writes are wrapped so a blocked storage (private mode) falls back to defaults. The other client settings (shadows, edge scroll) can move into the same mechanism later; that's not part of this phase.
+
+### Autoplay and starting up
+
+Browsers keep an `AudioContext` suspended until the user clicks or presses a key on the page.
+
+- The context is created when the module loads (suspended) and resumed on the **first `pointerdown` or `keydown`** anywhere (one listener, removed after it succeeds). A match page loaded from the setup screen starts silent until the first click, which is natural in an RTS.
+- While it is still locked, a small muted-speaker icon by the settings says "Click to enable sound".
+- Decoding starts right away (decoding works while suspended), so the first click already has the effects ready.
+- Errors never break the game: a file that fails to load or decode is logged once in dev builds and that sound stays silent.
+
+### Choosing what to play: priority and anti-spam
+
+Every sound definition in data has a `category`, `priority` (0–100), `cooldownMs`, `maxInstances` and a merge rule. Each tick's candidates go through these steps, in order:
+
+1. **Audibility:** outside the hearing radius → dropped. Gain below about −40 dB → dropped.
+2. **Merge:** identical sounds in the same tick and the same 6 × 6-unit area become one play, a little louder (+2 dB per doubling, up to a cap). Ten arrows landing together are one volley sound, not ten.
+3. **Cooldown:** the same sound id at the same place within its cooldown is skipped (for example an arrow impact 60 ms; "under attack" 20 s per area).
+4. **Category limits:** at most N voices per category at once (starting values: combat 10, work 6, world 6, voice 1, alerts 2, UI 4, ambient 3 loops, music 1). The global cap is 32 voices.
+5. **Priority and stealing:** when a limit is full, a new sound replaces the playing voice with the lowest priority × current gain if it ranks above it; otherwise it is dropped. Alerts and UI never lose to effects.
+6. **Battle bed:** when the effects for one area exceed what the limits let through, a looped "battle din" ambience fades in, scaled by how many combat events per second are within hearing range. Large fights then sound large while single hits stay countable.
+
+**Fast-forward:** at dev speeds above 1×, or when one frame runs more than 2 ticks, only the newest tick's events are considered, and at 16× only alerts and UI play. Events older than 150 ms of real time are dropped, so nothing plays late after a stall.
+
+This logic is plain functions (candidates in → voices out) in `apps/client/src/audio/mix/`, with no Web Audio inside, so it can be **unit-tested without a browser**.
+
+### Variations
+
+Repeated sounds (chops, hits, footsteps of a big group, clicks) have **3–6 variant files**. A random variant is picked but never the same twice in a row, with a small random pitch shift (±4%) and gain shift (±1.5 dB). This randomness is cosmetic and lives only in the client, so it may use `Math.random` (the rule against `Math.random` applies to `shared` and `sim`).
+
+### The manifest: one place for files, sources and licenses
+
+`packages/game-data/src/audio/` holds two tables, next to the other asset configs (`MEDIEVAL_PACK`, `CHARACTER_PACK`):
+
+```ts
+// What files exist and where they came from (one entry per file)
+SOUND_FILES = {
+  'combat/sword_hit_1.ogg': {
+    source: 'Kenney – Impact Sounds',
+    url: 'https://kenney.nl/assets/impact-sounds',
+    author: 'Kenney',
+    license: 'CC0-1.0',
+    original: 'impactMetal_heavy_000.ogg', // name in the download
+    edits: 'trimmed, -3 dB',
+  },
+  ...
+} as const satisfies Record<string, SoundFile>;
+
+// What the game plays (one entry per sound id)
+SOUNDS = {
+  swordHit: {
+    category: 'combat', files: ['combat/sword_hit_1.ogg', ...],
+    volume: 0.8, priority: 50, cooldownMs: 40, maxInstances: 6, positional: true,
+  },
+  ...
+} as const satisfies Record<string, SoundDefinition>;
+```
+
+The mapping from sim events to sounds (event kind + weapon or material → sound id) is a third small table. A second faction or a new unit then adds data, not code.
+
+**A manifest check** runs in `check`: every file in `public/assets/audio/` is listed, every listed file exists, every `license` is in an allow list (`CC0-1.0` for everything; `CC-BY-3.0` and `CC-BY-4.0` for music only, and those entries must carry an author and a credit line), and every sound points to existing files. The credits screen lists every CC-BY file from it (author, title, license, link), as CC-BY requires.
+
+### Where the code goes
+
+| Package     | What                                                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game-data` | `audio/`: `SOUND_FILES`, `SOUNDS`, event-to-sound table, `strokeTicks` per work activity; `attack.sound` and building `material` fields                                                                                             |
+| `sim`       | `SimEvent` types, the per-tick buffer in `SimContext`, emission at rule sites, `StepResult.events`, `eventsFor` in `vision/` with a leak test. **No sound ids, no audio**                                                           |
+| `client`    | `audio/engine.ts` (context, unlock, buses, loading, voices), `audio/mix/` (pure selection logic, tested), `audio/events.ts` (event → sound, derived work strokes), `state/audioSettings.ts`, the settings sliders, `audio/music.ts` |
+| `server`    | Nothing in this phase. In Phase 10 it sends `eventsFor(...)` with each view                                                                                                                                                         |
+
+---
+
+## Sound categories and their triggers
+
+| Category             | Sounds                                                                                                                                                                                                                                    | Trigger                                                                                                                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **UI**               | Click, hover (very quiet, rate-limited), open and close panel, place building, invalid action, not enough resources, queue unit, cancel                                                                                                   | UI handlers and local command results (`dispatch` returns the check)                                                                                                                                                                            |
+| **Combat**           | Sword on armour or flesh, spear thrust, bow release, arrow impact (flesh, wood, stone), crossbow bolt, catapult release and rock impact, fire burst and burning, magic orb, slow, unit deaths (human, skeleton bones), hero ability casts | Sim events: `strike`, `shot`, `impact`, `death`, `cast`                                                                                                                                                                                         |
+| **World**            | Construction started (thud), construction complete (chime), building collapse, wall segment falls, gate opens and closes, tower upgrade complete, unit trained, research complete, hero level up, hero falls, hero revived                | Sim events: `siteStarted`, `built`, `destroyed`, `upgraded`, `trained`, `researched`, `levelUp`, `heroFell`, `heroRevived`. Gates opening is client-side cosmetics already (door swing): that one is driven by the door state, sampled per tick |
+| **Work**             | Axe chop, tree falls, pickaxe on stone, hammering on a site, sickle, mill grinding (loop while working), saw at the lumbermill, baking (oven fire)                                                                                        | Derived once per tick from activities (D2); tree falling and node exhausted are sim events                                                                                                                                                      |
+| **Acknowledgements** | On selection and on an accepted order, by unit class (serf, soldier, archer, siege, each hero)                                                                                                                                            | Local input after `dispatch` validates (instant feedback, also in multiplayer); one at a time, 300 ms cooldown                                                                                                                                  |
+| **Alerts**           | "Your settlement is under attack" (buildings), "Your soldiers are under attack" (units away from the camera), hero fell, wave incoming horn, housing full, victory and defeat stingers                                                    | Sim events filtered to own things, plus mission announcements; per-area and global cooldowns; suppressed when the attack is on screen                                                                                                           |
+| **Ambient**          | Meadow (wind, birds), forest (leaves, distant birds) near trees, water near lakes, village murmur near own buildings, battle din (see above), night later                                                                                 | Continuous loops; their mix is updated 4 times a second from what is around `cameraFocus` (a low-rate timer, not the render loop)                                                                                                               |
+| **Music**            | 3–5 calm building tracks, 1–2 tension tracks, victory and defeat stingers                                                                                                                                                                 | A playlist with crossfades; the tension track fades in when own forces fight for more than a few seconds and fades out 20 s after the last fight                                                                                                |
+
+**Alert rules** (where players notice spam first): an attack alert needs an enemy hit on an own building or unit **outside the screen**. Each 40 × 40 area has its own 20 s cooldown, and there is a global gap of at least 6 s between alerts. A minimap ping (a later feature) can use the same event.
+
+---
+
+## Milestones
+
+Each one can be tested on its own and ends with a browser check. **I can't hear the result.** My checks use an `AnalyserNode` on master (it shows signal when something should play) and engine counters (voices started and dropped per category). Whether it _sounds_ right is your review.
+
+| Step    | Content                                                                                                                                                                                                                                                                                                                                      | Test                                                                                                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S.0** | You download the P1 assets (checklist below) into `assets-incoming/audio/`. I list what arrived, check every license page, pick the files, check Safari decoding of OGG and whether `ffmpeg` is installed, and fix format and loudness targets. No code                                                                                      | A short report: chosen files, licenses, format decision                                                                                                                                                          |
+| **S.1** | **Audio core and UI sounds:** engine (context, unlock on first input, buses, loading, one-shots, variations), the selection logic with limits and cooldowns, the `audioSettings` store with persistence, volume sliders, mute and **M**, the manifest with its check, UI sounds (click, place, invalid, not enough resources, train, cancel) | Unit tests for selection, variation and cooldown logic, and the manifest check. Browser: the context unlocks on the first click, settings survive a reload, the analyser shows signal on a click. **You listen** |
+| **S.2** | **Sim event stream (no sound yet):** `SimEvent` types, buffer in `SimContext`, emission at the rule sites, `StepResult.events`, `eventsFor` with a fog leak test and a determinism test; a dev-only event log in the AI inspector                                                                                                            | Sim tests: events match what happened (one `death` per death, and so on), identical across runs, no hidden event reaches another player                                                                          |
+| **S.3** | **World and combat sounds:** distance and pan from `cameraFocus`, the one-tick delay, merging, battle din; combat, building and training sounds; research and level-up chimes                                                                                                                                                                | Unit tests for falloff, pan and merging. Browser: a dev-spawned 50 v 50 fight stays under the voice limits (counters), nothing plays off-screen beyond the radius, the frame time is unchanged. **You listen**   |
+| **S.4** | **Work sounds:** strokes derived per tick (chop, pick, hammer, sickle), loops for mill and saw, tree falling                                                                                                                                                                                                                                 | 300 serfs working (dev): the work category stays capped, other sounds still get through. **You listen** for whether a busy village sounds alive or annoying                                                      |
+| **S.5** | **Acknowledgements and alerts:** non-verbal acknowledgements per unit class; under-attack, hero-fell, wave horn, housing full; victory and defeat stingers                                                                                                                                                                                   | Unit tests for alert cooldowns and suppression on screen. Browser: an attack outside the view alerts once per area, not every hit                                                                                |
+| **S.6** | **Ambience and music:** the beds and their mix by location, the playlist with crossfades, the tension switch, pausing in a hidden tab                                                                                                                                                                                                        | Browser: the music streams (no preloading in the network log), the tension track follows a dev fight. **You listen**                                                                                             |
+| **S.7** | **Mix pass and docs:** loudness levels between categories, priority tuning after your listening notes, performance measured (audio CPU in a 120 v 120 battle), architecture and status docs                                                                                                                                                  | Measurements before and after; `check` and `build`                                                                                                                                                               |
+
+S.1 and S.2 don't depend on each other and could be done in either order. S.3–S.6 each need S.1 and S.2.
+
+---
+
+## Prioritized asset checklist
+
+**Licensing rules for every download:** take only files whose page says **CC0** (Creative Commons Zero / public domain). On freesound every sound has **its own license**. Use the license filter "Creative Commons 0" and check each sound's page; CC-BY and especially CC-BY-NC must not slip in. Put each download in its own folder in `assets-incoming/audio/<source>/`, and keep the page URL (a text file next to it is enough); the URL goes into the manifest.
+
+**Sources:**
+
+- **Kenney** (kenney.nl, all CC0): _Interface Sounds_, _UI Audio_, _RPG Audio_, _Impact Sounds_, _Music Jingles_. I know these packs exist and are CC0; their exact contents have to be checked after download.
+- **OpenGameArt** (opengameart.org) with the license filter **CC0**: collections such as "100 CC0 SFX" and "75 CC0 breaking / falling / hit sfx" (by rubberduck), plus searches below. Music: search the CC0 filter for "medieval", "fantasy", "village", "ambient".
+- **freesound.org**, filter "Creative Commons 0" (needs a free account to download), for specific sounds the packs lack.
+
+**Variants:** "×4" means four different takes of the same action.
+
+### P1: needed for S.1–S.3 (a game that answers you and fights audibly)
+
+| Sound id              | What                                                 | Variants | Where to look                                                        |
+| --------------------- | ---------------------------------------------------- | -------- | -------------------------------------------------------------------- |
+| `uiClick`             | Button click (soft, wooden or paper, not digital)    | ×3       | Kenney Interface Sounds / UI Audio                                   |
+| `uiOpen`, `uiClose`   | Panel open and close                                 | ×1 each  | Kenney Interface Sounds                                              |
+| `uiError`             | Invalid action, not enough resources                 | ×2       | Kenney Interface Sounds                                              |
+| `placeBuilding`       | Placing a site: a wooden thud or a stake hammered in | ×3       | Kenney RPG Audio / Impact Sounds                                     |
+| `queueUnit`, `cancel` | Train and cancel                                     | ×1 each  | Kenney Interface Sounds                                              |
+| `swordHit`            | Sword on metal or shield                             | ×5       | Kenney Impact Sounds (metal), freesound "sword clash"                |
+| `bladeFlesh`          | Sword or spear on an unarmoured body                 | ×4       | freesound "sword hit flesh", OGA CC0 hit packs                       |
+| `bowRelease`          | Bow twang                                            | ×4       | freesound "bow release" / "arrow shot"                               |
+| `arrowImpact`         | Arrow into body, wood, stone                         | ×3 each  | freesound "arrow impact", Kenney Impact Sounds (wood)                |
+| `deathHuman`          | A short grunt or fall (no gore)                      | ×4       | freesound "male grunt death", OGA CC0 voice packs                    |
+| `deathSkeleton`       | Bones clattering apart                               | ×3       | freesound "bones rattle" / "skeleton collapse"                       |
+| `buildingComplete`    | A short positive chime or village bell               | ×1       | Kenney Music Jingles                                                 |
+| `buildingCollapse`    | Timber and stone collapsing                          | ×2       | OGA "75 CC0 breaking / falling / hit", freesound "building collapse" |
+| `unitTrained`         | Short horn or drum                                   | ×1       | Kenney Music Jingles, freesound "medieval horn short"                |
+| `researchComplete`    | Page turn plus chime                                 | ×1       | Kenney RPG Audio (book) + Music Jingles                              |
+
+### P2: needed for S.4–S.5 (a living village and good alerts)
+
+| Sound id                        | What                                                         | Variants | Where to look                                                  |
+| ------------------------------- | ------------------------------------------------------------ | -------- | -------------------------------------------------------------- |
+| `axeChop`                       | Axe into wood                                                | ×5       | Kenney RPG Audio (chop), freesound "axe chop wood"             |
+| `treeFall`                      | A tree creaks and falls                                      | ×2       | freesound "tree falling"                                       |
+| `pickStone`                     | Pickaxe on rock                                              | ×5       | freesound "pickaxe stone"                                      |
+| `hammerBuild`                   | Hammer on wood                                               | ×5       | Kenney Impact Sounds (wood), freesound "hammer nail wood"      |
+| `sickle`                        | Cutting grain                                                | ×3       | freesound "scythe swish" / "cutting grass"                     |
+| `millLoop`, `sawLoop`           | Mill grinding, saw (loops, 3–6 s, seamless)                  | ×1 each  | freesound "windmill creak loop", "hand saw loop"               |
+| `ackSerf`                       | A short "hm" or tool clink                                   | ×4       | freesound CC0 "male hmm" / OGA CC0 voice grunts                |
+| `ackSoldier`                    | Armour rattle, sword drawn                                   | ×4       | Kenney RPG Audio (metal, draw knife), freesound "armor rattle" |
+| `ackArcher`                     | Bow creak, quiver rustle                                     | ×3       | freesound "bow draw creak"                                     |
+| `ackSiege`                      | Wooden wheels creak                                          | ×2       | freesound "wooden cart creak"                                  |
+| `ackHero` (each hero)           | A distinct short sound per hero (horn, magical shimmer, ...) | ×2 each  | Kenney Music Jingles, freesound "magic shimmer"                |
+| `alertUnderAttack`              | A war horn or alarm bell (must cut through)                  | ×1       | freesound "war horn", "alarm bell medieval"                    |
+| `alertHeroFell`                 | A low, sad horn or bell                                      | ×1       | freesound "funeral bell", Kenney Music Jingles                 |
+| `waveHorn`                      | A deep, distant horn                                         | ×1       | freesound "distant war horn"                                   |
+| `victory`, `defeat`             | Stingers (3–6 s)                                             | ×1 each  | Kenney Music Jingles                                           |
+| `catapultRelease`, `rockImpact` | Wooden thump and a heavy impact                              | ×2 each  | freesound "catapult", OGA CC0 hit packs                        |
+| `fireBurst`, `burningLoop`      | Whoosh and a short crackle loop                              | ×2 / ×1  | freesound "fire whoosh", "fire crackle loop"                   |
+| `magicOrb`, `slow`              | Magic tower shot, slow effect                                | ×2 each  | freesound "magic spell" (check each is CC0)                    |
+| `crossbowShot`                  | Crossbow thunk                                               | ×3       | freesound "crossbow shot"                                      |
+| `abilityCast` (per ability)     | Rally horn, shockwave thump, fireball whoosh, frost, heal    | ×1 each  | freesound / OGA, matched to each of the 9 abilities            |
+
+### P3: needed for S.6 (atmosphere)
+
+| Sound id       | What                                                            | Where to look                                                                    |
+| -------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `ambMeadow`    | Wind and birds, 60–120 s loop                                   | freesound "meadow ambience birds" (CC0)                                          |
+| `ambForest`    | Leaves, distant birds                                           | freesound "forest ambience"                                                      |
+| `ambWater`     | Calm lake shore                                                 | freesound "lake shore ambience"                                                  |
+| `ambVillage`   | Distant village murmur, a dog, a bell                           | freesound "medieval village ambience"                                            |
+| `battleDin`    | Distant battle crowd loop                                       | freesound "battle ambience loop"                                                 |
+| Music: calm    | 3–5 medieval or fantasy tracks (lute, flute, strings), loopable | OpenGameArt, CC0 first, **CC-BY allowed for music** (credited from the manifest) |
+| Music: tension | 1–2 tracks with drums                                           | OpenGameArt CC0                                                                  |
+
+---
+
+## Risks
+
+| Risk                                                         | Mitigation                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Annoying repetition in a busy village                        | Variants, pitch shifts, the work category cap, quiet work sounds by default; your listening review in S.4     |
+| Hearing through the fog (a cheat in multiplayer)             | `eventsFor` and its leak test; derived work strokes only from units in the view                               |
+| Events missing in some rule path (silent kills, for example) | Sim tests compare events with state changes (every death has a `death` event, every finished site a `built`)  |
+| Mixed sources sound inconsistent                             | Loudness targets set in S.0; a mix pass in S.7; prefer few sources                                            |
+| CC0 music too thin                                           | CC-BY is allowed for music (decided), credited from the manifest                                              |
+| Safari can't decode OGG                                      | Tested in S.0; convert to M4A if needed                                                                       |
+| I can't judge sound quality                                  | Counters and analyser for "it plays and respects the limits"; quality is your review at S.1, S.3, S.4 and S.6 |
+
+## Decisions (2026-11-29)
+
+1. **Web Audio without a library** (no Howler).
+2. **Sim events:** `StepResult.events` with a fog filter (`eventsFor`) and a leak test.
+3. **Non-verbal acknowledgements** now; voice lines later in the same slots.
+4. **OGG**, with a Safari decoding check in S.0 (M4A only if Safari fails).
+5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
+6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
+
+**Next:** S.0. The owner downloads the assets into `assets-incoming/audio/` and sends the folder.
