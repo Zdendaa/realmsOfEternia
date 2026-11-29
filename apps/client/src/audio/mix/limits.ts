@@ -3,7 +3,7 @@ import type { SoundCategory } from '@roe/game-data';
 /** How many sounds of one category may play at once (ambient and music: loops). */
 export const CATEGORY_LIMITS: Readonly<Record<SoundCategory, number>> = {
   ui: 4,
-  combat: 10,
+  combat: 5,
   work: 6,
   world: 6,
   voice: 1,

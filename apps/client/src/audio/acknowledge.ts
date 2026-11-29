@@ -1,30 +1,27 @@
-import { ACKNOWLEDGEMENT_ORDER, UNIT_ACKNOWLEDGEMENTS, type SoundId } from '@roe/game-data';
+import { UNITS } from '@roe/game-data';
 import type { EntityId, PlayerId } from '@roe/shared';
 import type { Command, UnitInstance } from '@roe/sim';
 
 /**
- * A short answer from the units when they are selected or take an order. It comes from
- * the player's own input, once the order is accepted: at once, in multiplayer too.
+ * A short sound when units are selected or take an order: one for selecting and one for
+ * ordering, the same for every unit. It comes from the player's own input, once an order
+ * is accepted: at once, in multiplayer too.
  */
 
-/** No two answers closer together than this, whoever gives them. */
+/** No two answers closer together than this. */
 export const ACKNOWLEDGE_GAP_MS = 300;
 
-/** Which of `ids` answers: one voice for the group; null when none of them can. */
-export function speakerOf(
+/** Whether any of `ids` is a living unit the player commands. */
+export function canAnswer(
   units: readonly UnitInstance[],
   ids: readonly EntityId[],
   player: PlayerId,
-): SoundId | null {
+): boolean {
   const wanted = new Set(ids);
-  let best = ACKNOWLEDGEMENT_ORDER.length;
-  for (const unit of units) {
-    if (!wanted.has(unit.id) || unit.ownerId !== player || unit.diedAt !== null) continue;
-    const sound = UNIT_ACKNOWLEDGEMENTS[unit.type];
-    const rank = sound ? ACKNOWLEDGEMENT_ORDER.indexOf(sound) : -1;
-    if (rank >= 0 && rank < best) best = rank;
-  }
-  return ACKNOWLEDGEMENT_ORDER[best] ?? null;
+  return units.some(
+    (u) =>
+      wanted.has(u.id) && u.ownerId === player && u.diedAt === null && UNITS[u.type].controllable,
+  );
 }
 
 /** The units an order is given to; null for commands that aren't orders to units. */

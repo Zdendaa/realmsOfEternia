@@ -22,9 +22,10 @@ const built = (ownerId: string): SimEvent => ({
 });
 
 describe('cueForEvent', () => {
-  it('tells hits apart by weapon and material, where they land', () => {
-    expect(cueForEvent(hit('blade', 'armor'), 'me')).toEqual({ sound: 'bladeOnArmor', at: where });
-    expect(cueForEvent(hit('arrow', 'bone'), 'me')?.sound).toBe('blowOnBone');
+  it('gives each weapon one sound, whatever it strikes, where it lands', () => {
+    expect(cueForEvent(hit('blade', 'armor'), 'me')).toEqual({ sound: 'bladeHit', at: where });
+    expect(cueForEvent(hit('blade', 'bone'), 'me')?.sound).toBe('bladeHit');
+    expect(cueForEvent(hit('arrow', 'bone'), 'me')?.sound).toBe('arrowHit');
     expect(cueForEvent(hit('burn', 'armor'), 'me')).toBeNull();
   });
 

@@ -28,6 +28,9 @@ const rank = (priority: number, gain: number) => priority * gain;
 export const cooldownKey = (request: Pick<SoundRequest, 'sound' | 'place'>) =>
   request.place === undefined ? request.sound : `${request.sound}@${request.place}`;
 
+/** Where a sound's last start anywhere is kept, for its `gapMs`. */
+export const anywhereKey = (sound: string) => `anywhere:${sound}`;
+
 /** The lowest ranked of `voices` (the oldest on a tie: they are in starting order). */
 function weakest(voices: readonly PlayingVoice[]): PlayingVoice | undefined {
   let found: PlayingVoice | undefined;
@@ -41,7 +44,7 @@ function weakest(voices: readonly PlayingVoice[]): PlayingVoice | undefined {
 
 /**
  * Whether a requested sound plays, and which playing voice it replaces. In order: its
- * cooldown, then the narrowest full limit (this sound's, its category's, the global
+ * cooldown here and its gap from the last one anywhere, then the narrowest full limit (this sound's, its category's, the global
  * one). A full limit is only broken into by a sound ranked above the weakest voice in
  * it. `lastStarted` holds when each cooldown key last started.
  */
@@ -55,6 +58,10 @@ export function selectSound(
   const { category } = definition;
   const last = lastStarted.get(cooldownKey(request));
   if (last !== undefined && now - last < definition.cooldownMs) {
+    return { play: false, reason: 'cooldown' };
+  }
+  const anywhere = lastStarted.get(anywhereKey(sound));
+  if (anywhere !== undefined && now - anywhere < (definition.gapMs ?? 0)) {
     return { play: false, reason: 'cooldown' };
   }
 

@@ -36,7 +36,10 @@ export type SoundCategory = (typeof SOUND_CATEGORIES)[number];
 /** One sound the game can play. `Files` is the set of manifest paths. */
 export interface SoundDefinition<Files extends string = string> {
   category: SoundCategory;
-  /** Variants: one is picked each time, never the same twice in a row. */
+  /**
+   * Usually one: one good sound per action. With several, one is picked each time,
+   * never the same twice in a row.
+   */
   files: readonly [Files, ...Files[]];
   /** 0–1, how loud this sound is meant to be among the others. */
   volume: number;
@@ -46,6 +49,11 @@ export interface SoundDefinition<Files extends string = string> {
   cooldownMs: number;
   /** At most this many of this sound at once. */
   maxInstances: number;
+  /**
+   * At least this long between two starts of it, wherever they are: keeps a big fight
+   * from turning into a rattle (`cooldownMs` counts per spot).
+   */
+  gapMs?: number;
   /**
    * One play made of several strikes of the same file (a bell rung three times, a
    * rising fanfare): when each starts, in seconds, and at what pitch (playback rate).

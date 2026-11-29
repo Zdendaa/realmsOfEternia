@@ -344,3 +344,15 @@ As planned (D5, the alert rules), with these points:
 - Which kind answers is data (game-data `audio/acknowledgements.ts`); the rules are pure and tested (`audio/acknowledge.ts`, `audio/alerts.ts`).
 
 Browser check (headless Chrome): selecting serfs and heroes and real orders (right click, X) were answered; right clicks on a house sent no order and no answer; a fight on screen raised no alert, the same fight out of view 2 army alerts in 14 s; filling the housing, a lost village (defeat, with the fight watched, no attack alert) and a wave at 16× each played their alert; no console errors. 128 sound files, 2.34 of the 3 MB.
+
+## Changes after the playtest (2026-11-29)
+
+**The rule from now on: one good, natural sound per action rather than many random ones. When no good file exists, say so and name what to download; no stand-in that sounds wrong.** This replaces the requirement for several variations of frequent actions: every sound is now one file (a test enforces it), varied only slightly in pitch and loudness in the world.
+
+- **Units:** one select sound and one order sound for all (`unitSelect`, `unitOrder`); the per-kind answers are gone.
+- **Combat:** one sound per weapon, whatever it strikes. The ping-pong came from the metal impacts: the arrow-on-armor files had about 40% of their energy in one tone at 2.4–3 kHz, and three of the four sword-on-armor files over 80% above 4 kHz. The new hit files are low and don't ring (energy-weighted brightness about 100–400 Hz). New `gapMs`: a least time between two plays of a sound anywhere; at most 2 of each hit; the combat limit went from 10 to 5.
+- **Work:** one chop (an axe chop), one pick (a low mining impact), one hammer on wood.
+- **Silent instead of wrong:** reaping (was weapon swishes), the catapult's release and the crossbow (were wooden knocks; the crossbow now uses the bow).
+- 42 files, 1.04 MiB (were 128, 2.34 MiB).
+
+Browser check (headless Chrome): selecting serfs and both heroes and ordering them played `unitSelect` and `unitOrder`; the 25 + 25 a side fight started 120 sounds in 15 s (8 a second, about 20 before), combat never above 5 at once; village work played the chop, the pick and the hammer; no console errors.

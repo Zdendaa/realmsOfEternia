@@ -4,7 +4,7 @@ import type { Ear } from './spatial';
 
 const ear: Ear = { x: 0, z: 0, distance: 35, rightX: 1, rightZ: 0 };
 const arrows = (count: number, x = 1): Wanted[] =>
-  Array.from({ length: count }, () => ({ sound: 'arrowOnArmor', at: { x, z: 1 } }));
+  Array.from({ length: count }, () => ({ sound: 'arrowHit', at: { x, z: 1 } }));
 
 describe('planTick', () => {
   it('drops what is out of earshot and keeps what has no place', () => {
@@ -29,6 +29,6 @@ describe('planTick', () => {
 
   it('puts the important first', () => {
     const planned = planTick([...arrows(1), { sound: 'collapseStone', at: { x: 1, z: 1 } }], ear);
-    expect(planned.map((p) => p.sound)).toEqual(['collapseStone', 'arrowOnArmor']);
+    expect(planned.map((p) => p.sound)).toEqual(['collapseStone', 'arrowHit']);
   });
 });

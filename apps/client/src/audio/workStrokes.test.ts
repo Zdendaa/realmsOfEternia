@@ -73,6 +73,11 @@ describe('workStrokes', () => {
     expect(sounds([unit(3, build)])).toEqual(['hammerBuild']);
   });
 
+  it('has no sound for reaping yet', () => {
+    const reap = { kind: 'work', buildingId: 5, phase: 'harvesting', target: 0, progress: 0 };
+    expect(sounds([unit(1, reap as UnitInstance['task'])])).toEqual([]);
+  });
+
   it('is silent for those not working, or not perceived', () => {
     expect(sounds([unit(1, gather(0), { activity: 'walking' })])).toEqual([]);
     expect(sounds([unit(1, gather(0))], { perceives: () => false })).toEqual([]);

@@ -1,7 +1,7 @@
 import type { SoundCategory, SoundDefinition } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_LIMITS, GLOBAL_VOICE_LIMIT } from './limits';
-import { cooldownKey, selectSound, type PlayingVoice } from './select';
+import { anywhereKey, cooldownKey, selectSound, type PlayingVoice } from './select';
 
 const definition = (over: Partial<SoundDefinition> = {}): SoundDefinition => ({
   category: 'combat',
@@ -42,6 +42,14 @@ describe('selectSound', () => {
     expect(selectSound(request, 1000, [], last)).toEqual({ play: false, reason: 'cooldown' });
     expect(selectSound(request, 1050, [], last)).toEqual({ play: true, steal: null });
     expect(selectSound({ ...request, place: 'b' }, 1000, [], last).play).toBe(true);
+  });
+
+  it('keeps a sound’s starts apart wherever they are, when it asks for a gap', () => {
+    const def = definition({ gapMs: 200 });
+    const last = new Map([[anywhereKey('hit'), 900]]);
+    const request = { sound: 'hit', definition: def, gain: 1, place: 'far' };
+    expect(selectSound(request, 1000, [], last)).toEqual({ play: false, reason: 'cooldown' });
+    expect(selectSound(request, 1100, [], last).play).toBe(true);
   });
 
   it('replaces its own weakest voice at its instance limit, only when ranked above it', () => {

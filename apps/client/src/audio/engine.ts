@@ -8,7 +8,7 @@ import {
   type SoundId,
 } from '@roe/game-data';
 import { useAudioSettings, type VolumeChannel } from '../state/audioSettings';
-import { cooldownKey, selectSound, type PlayingVoice } from './mix/select';
+import { anywhereKey, cooldownKey, selectSound, type PlayingVoice } from './mix/select';
 import { dbToGain, GAIN_JITTER_DB, jitter, pickVariant, PITCH_JITTER } from './mix/variation';
 
 /**
@@ -280,6 +280,7 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   }
   voices.push(voice);
   lastStarted.set(cooldownKey(request), now);
+  lastStarted.set(anywhereKey(sound), now);
   lastVariant.set(sound, variant);
   strikes.forEach(({ at }, i) => sources[i]?.start(context.currentTime + delay + at));
   counters.started++;

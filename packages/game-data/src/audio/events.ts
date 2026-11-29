@@ -7,11 +7,14 @@ import type { SoundId } from './sounds.js';
  * here, not code. `null`: nothing of its own (another sound tells it).
  */
 
-/** A shot leaving; melee weapons don't shoot. */
+/**
+ * A shot leaving; melee weapons don't shoot. A catapult's release is silent (no file
+ * sounds like one): its rock is heard landing.
+ */
 export const SHOT_SOUNDS: Readonly<Record<Weapon, SoundId | null>> = {
   arrow: 'bowShot',
-  bolt: 'crossbowShot',
-  rock: 'catapultShot',
+  bolt: 'bowShot',
+  rock: null,
   magic: 'magicShot',
   fire: 'fireShot',
   blade: null,
@@ -25,43 +28,20 @@ export const IMPACT_SOUNDS: Readonly<Partial<Record<Weapon, SoundId>>> = {
   fire: 'fireBurst',
 };
 
-type ByMaterial = Readonly<Record<Material, SoundId>>;
-
-const BLADE: ByMaterial = {
-  flesh: 'bladeOnFlesh',
-  armor: 'bladeOnArmor',
-  bone: 'blowOnBone',
-  wood: 'blowOnWood',
-  stone: 'blowOnStone',
-};
-
-const ARROW: ByMaterial = {
-  flesh: 'arrowOnFlesh',
-  armor: 'arrowOnArmor',
-  bone: 'blowOnBone',
-  wood: 'arrowOnWood',
-  stone: 'arrowOnStone',
-};
-
-const RAM: ByMaterial = {
-  flesh: 'ramHit',
-  armor: 'ramHit',
-  bone: 'ramHit',
-  wood: 'ramHit',
-  stone: 'ramHit',
-};
-
 /**
- * A hit, by what dealt it and what it struck. Absent: rocks and fire (their burst is
- * heard once), a magic bolt landing, burning and abilities (the cast is heard).
+ * A hit, by what dealt it: one sound per weapon, whatever it strikes. Absent: rocks and
+ * fire (their burst is heard once), a magic bolt landing, burning and abilities (the
+ * cast is heard).
  */
-export const HIT_SOUNDS: Readonly<Partial<Record<Weapon | 'burn' | 'ability', ByMaterial>>> = {
-  blade: BLADE,
-  spear: BLADE,
-  arrow: ARROW,
-  bolt: ARROW,
-  ram: RAM,
+export const HIT_SOUNDS: Readonly<Partial<Record<Weapon | 'burn' | 'ability', SoundId>>> = {
+  blade: 'bladeHit',
+  spear: 'spearHit',
+  arrow: 'arrowHit',
+  bolt: 'arrowHit',
+  ram: 'ramHit',
 };
+
+type ByMaterial = Readonly<Record<Material, SoundId>>;
 
 /** Something dying, by what it is made of (wood: siege engines). */
 export const DEATH_SOUNDS: ByMaterial = {

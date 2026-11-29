@@ -8,7 +8,8 @@ export const WORK_FRAME_RATE = 30;
 export type StrokeWork = 'build' | 'chop' | 'mine' | 'reap';
 
 export interface WorkStroke {
-  sound: SoundId;
+  /** Null: silent for now (no file sounds right). */
+  sound: SoundId | null;
   /** Frames of one loop of the work's animation clip. */
   loopFrames: number;
   /** The frames on which the tool strikes, measured from the tool's path in the clip. */
@@ -20,8 +21,8 @@ export const WORK_STROKES: Readonly<Record<StrokeWork, WorkStroke>> = {
   build: { sound: 'hammerBuild', loopFrames: 80, strikeFrames: [7, 47] },
   chop: { sound: 'axeChop', loopFrames: 40, strikeFrames: [12] },
   mine: { sound: 'pickStone', loopFrames: 112, strikeFrames: [8, 64] },
-  /** Working_B: the sweeps of reaping. */
-  reap: { sound: 'sickle', loopFrames: 76, strikeFrames: [4, 24, 43, 61] },
+  /** Working_B: the sweeps of reaping. Silent until there is a scythe recording. */
+  reap: { sound: null, loopFrames: 76, strikeFrames: [4, 24, 43, 61] },
 };
 
 /** A tree felled or a rock used up. */

@@ -36,7 +36,7 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
     case 'impact':
       return at(IMPACT_SOUNDS[event.weapon], event);
     case 'hit':
-      return at(HIT_SOUNDS[event.source]?.[event.material], event);
+      return at(HIT_SOUNDS[event.source], event);
     case 'death':
       return at(DEATH_SOUNDS[event.material], event);
     case 'destroyed':

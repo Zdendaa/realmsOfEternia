@@ -170,4 +170,3 @@ export {
   type StrokeWork,
   type WorkStroke,
 } from './audio/work.js';
-export { ACKNOWLEDGEMENT_ORDER, UNIT_ACKNOWLEDGEMENTS } from './audio/acknowledgements.js';

@@ -3,10 +3,10 @@ import type { UnitInstance } from '@roe/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ACKNOWLEDGE_GAP_MS,
+  canAnswer,
   createAnswerGate,
   orderedUnits,
   selectionGrew,
-  speakerOf,
 } from './acknowledge';
 
 const unit = (id: number, type: UnitKind, ownerId = 'me') =>
@@ -22,20 +22,16 @@ const ARMY = [
   unit(7, 'swordsman', 'foe'),
 ];
 
-describe('speakerOf', () => {
-  it('gives one answer for a group: hero, soldier, archer, engine, serf', () => {
-    const speaks = (...ids: number[]) => speakerOf(ARMY, ids, 'me');
-    expect(speaks(1, 2, 3, 4, 5)).toBe('ackArchmage');
-    expect(speaks(1, 2, 3, 4)).toBe('ackSoldier');
-    expect(speaks(1, 2, 3)).toBe('ackArcher');
-    expect(speaks(1, 2)).toBe('ackSiege');
-    expect(speaks(1)).toBe('ackSerf');
+describe('canAnswer', () => {
+  it('answers for any unit the player commands', () => {
+    for (const id of [1, 2, 3, 4, 5]) expect(canAnswer(ARMY, [id], 'me')).toBe(true);
+    expect(canAnswer(ARMY, [6, 1], 'me')).toBe(true);
   });
 
   it('is silent for workers, others’ units and no units', () => {
-    expect(speakerOf(ARMY, [6], 'me')).toBeNull();
-    expect(speakerOf(ARMY, [7], 'me')).toBeNull();
-    expect(speakerOf(ARMY, [], 'me')).toBeNull();
+    expect(canAnswer(ARMY, [6], 'me')).toBe(false);
+    expect(canAnswer(ARMY, [7], 'me')).toBe(false);
+    expect(canAnswer(ARMY, [], 'me')).toBe(false);
   });
 });
 

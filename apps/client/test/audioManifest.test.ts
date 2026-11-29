@@ -48,6 +48,10 @@ describe('audio manifest', () => {
     }
   });
 
+  it('has one file for each sound', () => {
+    for (const [id, sound] of Object.entries(SOUNDS)) expect(sound.files, id).toHaveLength(1);
+  });
+
   it('keeps the effects within 3 MB', () => {
     const bytes = shipped
       .filter((f) => !f.startsWith('music/'))
