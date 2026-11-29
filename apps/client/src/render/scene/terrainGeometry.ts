@@ -1,5 +1,7 @@
 import {
+  forestMask,
   fractalNoise2D,
+  isInPlayableArea,
   lakeDistance,
   smoothstep,
   type HeightField,
@@ -22,16 +24,26 @@ const FAR_ROWS = 20;
 /** Half-size of the whole terrain mesh, well beyond the fog's far distance. */
 const FAR_EXTENT = 700;
 
-const GRASS_DARK = new Color('#3b6829');
-const GRASS_LIGHT = new Color('#588a35');
-const GRASS_DRY = new Color('#86924a');
-const DIRT = new Color('#6e5d3d');
-const ROCK = new Color('#7a776c');
-/** Trampled ground around entrances and squares; close to the path color, a bit greener. */
-const WORN = new Color('#76694c');
+/*
+ * Palette taken from the KayKit atlases (Medieval Hexagon grass, road and stone swatches),
+ * a step darker than the Forest pack foliage so tree crowns stand out from the ground.
+ */
+const GRASS_DARK = new Color('#5a9236');
+const GRASS_LIGHT = new Color('#76a842');
+const GRASS_DRY = new Color('#a3ae55');
+/** Under the forests: a darker, olive floor, so woods read as woods. */
+const FOREST_FLOOR = new Color('#4c7a2f');
+const DIRT = new Color('#8f7148');
+const ROCK = new Color('#8d857c');
+/** Trampled ground around entrances and squares; the same warm dirt as the paths. */
+const WORN = new Color('#987a57');
 /** Sandy banks just above the water line, and muddy lake beds below it. */
-const SAND = new Color('#a3956d');
-const LAKE_BED = new Color('#4d5038');
+const SAND = new Color('#d6bd8a');
+const LAKE_BED = new Color('#5d6a45');
+/** How much of the forest floor color the densest forest gets. */
+const FOREST_FLOOR_STRENGTH = 0.8;
+/** The border ring is forest everywhere (its trees are dense), at least this much. */
+const BORDER_FOREST = 0.6;
 
 /**
  * Maps a grid row offset from the center to a world coordinate. Rows are 1 unit apart
@@ -87,28 +99,34 @@ export function createTerrainColorizer(
   const { mountainHeight } = map.border;
 
   return (x, y, z, flatness, color) => {
-    // Mid-green base with only gentle variation; grass tufts provide the detail.
+    // Grass in broad patches of two greens; grass tufts provide the fine detail.
     const patches = fractalNoise2D(map.seed + 101, x / 22, z / 22, 3);
-    const detail = fractalNoise2D(map.seed + 202, x / 3, z / 3, 2);
-    color.copy(GRASS_DARK).lerp(GRASS_LIGHT, 0.55 + (patches - 0.5) * 0.3 + (detail - 0.5) * 0.2);
+    color.copy(GRASS_DARK).lerp(GRASS_LIGHT, smoothstep(0.38, 0.62, patches));
+    const forest = isInPlayableArea(map, x, z)
+      ? forestMask(map, x, z)
+      : Math.max(BORDER_FOREST, forestMask(map, x, z));
+    color.lerp(FOREST_FLOOR, forest * FOREST_FLOOR_STRENGTH);
 
     // Drier grass higher up, bare dirt on slopes, rock on high or steep mountainsides.
-    color.lerp(GRASS_DRY, smoothstep(0.45, 1, y / hillHeight) * 0.6);
-    color.lerp(DIRT, smoothstep(0.93, 0.8, flatness) * 0.7);
+    // Narrow blends: KayKit ground is flat color areas with clear edges, not gradients.
+    color.lerp(GRASS_DRY, smoothstep(0.6, 0.7, y / hillHeight) * 0.5);
+    // Steepness changes slowly across a hill, so the window has to be very narrow to give
+    // an edge rather than a smear.
+    color.lerp(DIRT, smoothstep(0.875, 0.865, flatness) * 0.75);
     const rockiness = Math.max(
-      smoothstep(0.6, 0.9, y / mountainHeight),
-      smoothstep(0.75, 0.55, flatness),
+      smoothstep(0.66, 0.74, y / mountainHeight),
+      smoothstep(0.72, 0.66, flatness),
     );
-    color.lerp(ROCK, rockiness * 0.85);
-    color.lerp(WORN, wearAt(x, z) * 0.6);
+    color.lerp(ROCK, rockiness * 0.9);
+    color.lerp(WORN, wearAt(x, z) * 0.9);
 
     for (const lake of lakes) {
       const d = lakeDistance(lake, x, z);
       if (d > 1.6) continue;
       // Sand only in a narrow band along the shoreline, not on every low-lying field.
-      const nearShore = 1 - smoothstep(1.02, 1.16, d);
-      color.lerp(SAND, smoothstep(lake.level + 0.9, lake.level + 0.15, y) * nearShore * 0.7);
-      color.lerp(LAKE_BED, smoothstep(lake.level - 0.1, lake.level - 1.2, y));
+      const nearShore = 1 - smoothstep(1.03, 1.08, d);
+      color.lerp(SAND, smoothstep(lake.level + 0.6, lake.level + 0.4, y) * nearShore * 0.85);
+      color.lerp(LAKE_BED, smoothstep(lake.level - 0.1, lake.level - 0.8, y));
     }
     return color;
   };

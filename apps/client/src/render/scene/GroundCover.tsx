@@ -17,7 +17,7 @@ const CHUNK_SIZE = 40;
  */
 const FADE_START = 100;
 const FADE_END = 140;
-const TUFT_COLORS = ['#5f9539', '#4e8331', '#70a040', '#86a248'];
+const TUFT_COLORS = ['#6fa33f', '#5c9136', '#82b148', '#9aae4e'];
 const FLOWER_COLORS = ['#f3f0e4', '#f2cd42', '#a77bd8'];
 
 /** One wind clock for all ground cover (module-level, so no hook state is mutated). */

@@ -4,11 +4,12 @@ import { BufferAttribute, BufferGeometry, Color } from 'three';
 /** Height above the terrain, so the ribbon doesn't z-fight with the ground. */
 const LIFT = 0.07;
 /** Width of the soft edge on each side, fading from opaque dirt to grass. */
-const EDGE_SOFTNESS = 0.7;
+const EDGE_SOFTNESS = 0.22;
 /** How far (±) noise moves each edge in and out, so borders look worn, not ruled. */
-const EDGE_WOBBLE = 0.3;
-const DIRT_DARK = new Color('#5f5040');
-const DIRT_LIGHT = new Color('#7d6b55');
+const EDGE_WOBBLE = 0.22;
+/** Warm KayKit road dirt; the same family as the worn ground of yards and squares. */
+const DIRT_DARK = new Color('#927250');
+const DIRT_LIGHT = new Color('#a3845d');
 
 /**
  * Lateral offsets and opacity of the five vertices across a path: transparent outer

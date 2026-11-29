@@ -171,3 +171,26 @@ Measured on the prototype map at 1440×900, in headless Chrome on an Apple GPU (
 | Forest zoomed out (120)  | 3.6 / 259 / 1.34 M / 199                    | 4.6 / 204 / 4.24 M / 283 |
 
 About 3× the triangles and +0.5–1.8 ms per frame on this GPU. If weaker GPUs struggle, the next step would be a distance level of detail for the border forest (e.g. no shadows, or the lightest pine, far from the camera).
+
+### V.2: ground colors and sharp edges (done 2026-11-29)
+
+The palette now comes from the KayKit atlases, sampled from the textures (Medieval Hexagon grass `#a8cc61`→`#558e33`, road `#e8c79a`→`#cd9863`, stone `#a8a29d`→`#6d605c`). It sits a step darker than the Forest pack foliage, so crowns stand out from the ground. The changes:
+
+- **Grass:** two lighter, yellower greens in broad patches (`#5a9236`, `#76a842`).
+- **Forest floor:** a darker olive (`#4c7a2f`), following the map's forest mask (exported from `@roe/shared` as `forestMask`), so woods read as woods.
+- **Dirt:** warm dirt (`#8f7148` on slopes, `#987a57` for yards and squares, `#927250`–`#a3845d` for paths) instead of the dark brown, and a light sand (`#d6bd8a`).
+- **Narrow blends:** the dirt, rock, dry-grass, sand and wear transitions are now a few units wide, or less, instead of 5–15. Paths have a 0.22-unit soft edge (was 0.7), and the worn ground has a ragged but clear edge.
+- **Matching details:** the grass tufts were retuned to the new greens, and the shader's fine ground noise was lowered from ±10 % to ±6 %.
+
+Building the terrain still takes about 132 ms for 116,000 vertices (134 ms before), measured in Node.
+
+| Before (V.1)                                           | After V.2                                              |
+| ------------------------------------------------------ | ------------------------------------------------------ |
+| ![](visual-terrain-audit/v1-02-village-default.jpg)    | ![](visual-terrain-audit/v2-02-village-default.jpg)    |
+| ![](visual-terrain-audit/v1-03-village-zoomed-out.jpg) | ![](visual-terrain-audit/v2-03-village-zoomed-out.jpg) |
+| ![](visual-terrain-audit/04-village-close.jpg)         | ![](visual-terrain-audit/v2-04-village-close.jpg)      |
+| ![](visual-terrain-audit/v1-06-forest-default.jpg)     | ![](visual-terrain-audit/v2-06-forest-default.jpg)     |
+| ![](visual-terrain-audit/10-lake-shore-close.jpg)      | ![](visual-terrain-audit/v2-10-lake-shore-close.jpg)   |
+| ![](visual-terrain-audit/12-hills-inland.jpg)          | ![](visual-terrain-audit/v2-12-hills-inland.jpg)       |
+
+Left over for V.4: hills still have smooth shading, which faceting addresses.

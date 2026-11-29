@@ -12,7 +12,7 @@ const DETAIL_GLSL = /* glsl */ `
   float fineFade = 1.0 - smoothstep(45.0, 140.0, length(vViewPosition));
   float broad = roeNoise(p * 0.19) - 0.5;
   float fine = (roeNoise(p * 0.95) - 0.5) * 0.6 + (roeNoise(p * 2.3) - 0.5) * 0.4;
-  diffuseColor.rgb *= 1.0 + broad * 0.04 + fine * 0.1 * fineFade;
+  diffuseColor.rgb *= 1.0 + broad * 0.04 + fine * 0.06 * fineFade;
 }
 `;
 
