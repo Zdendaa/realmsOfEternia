@@ -12,6 +12,8 @@ import {
   type SimWorld,
 } from '@roe/sim';
 import { create } from 'zustand';
+import { commandCue } from '../audio/commandCues';
+import { playSound } from '../audio/engine';
 import { LOCAL_PLAYER, MATCH } from './matchConfig';
 
 export { LOCAL_PLAYER };
@@ -58,6 +60,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   dispatch: (command) => {
     const check = validateCommand(ctx, get().state, LOCAL_PLAYER, command);
     if (check.ok) queue.push({ issuer: LOCAL_PLAYER, command });
+    // Only the local player's commands come through here (computer players' don't).
+    const cue = commandCue(command, check);
+    if (cue) playSound(cue);
     return check;
   },
   advance: () => {

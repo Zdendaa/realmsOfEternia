@@ -19,8 +19,9 @@ Five Kenney packs, unpacked into one folder each under `assets-incoming/audio/ke
 ## Checks
 
 - **Decoding:** all 420 files decode with Web Audio in headless Chrome.
-- **Safari: still open.** This Mac has Safari 26.6.2. macOS's `afinfo` reads the Vorbis data, and [caniuse](https://caniuse.com/vorbis) lists full Vorbis support from Safari 18.4, but I found nothing that confirms Web Audio decoding, and I didn't run Safari. **Your step:** open `assets-incoming/audio/audition.html` in Safari. The box at the top should say "decodeAudioData OGG: OK".
-- **Tools:** `ffmpeg` isn't installed.
+- **Safari:** open when this was written (result below). This Mac has Safari 26.6.2. macOS's `afinfo` reads the Vorbis data, and [caniuse](https://caniuse.com/vorbis) lists full Vorbis support from Safari 18.4, but I found nothing that confirms Web Audio decoding, and I didn't run Safari. **Your step:** open `assets-incoming/audio/audition.html` in Safari. The box at the top should say "decodeAudioData OGG: OK".
+- **Safari result (2026-11-29, run by the owner):** passed.
+- **Tools:** `ffmpeg` isn't installed. Installing it (approved) failed: Homebrew stops until the Xcode license is accepted.
 - **I haven't heard any of these sounds.** The matches below come from file names, lengths and measured levels.
 
 ## Format and loudness
@@ -134,4 +135,4 @@ Sources: [freesound.org](https://freesound.org) with the license filter **Creati
 
 ## S.0 status
 
-Done: unpacking, licenses, inventory, decoding in Chrome, format and loudness approach, list of what's missing. **Open:** the Safari test and your listening notes. The final file choice is recorded in the manifest as each milestone ships its sounds.
+**Closed 2026-11-29.** The owner's Safari test passed (OGG decodes), so the files ship unchanged. Listening notes may still come; until then picks are by name and volume. The final file choice is recorded in the manifest as each milestone ships its sounds.

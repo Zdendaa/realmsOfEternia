@@ -1,4 +1,5 @@
 import { GameCanvas } from './render/GameCanvas';
+import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
 import { ConstructionMenu } from './ui/ConstructionMenu';
 import { AiInspector } from './ui/dev/AiInspector';
@@ -15,6 +16,7 @@ import { ResearchToast } from './ui/research/ResearchToast';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
+  useAudio();
   return (
     <div className="app">
       <GameCanvas />

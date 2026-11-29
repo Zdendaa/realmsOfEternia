@@ -200,8 +200,9 @@ Work proceeds one milestone at a time.
 | 7     | Fortifications                     | ✅ Completed |
 | 6b    | Siege weapons and heroes           | ✅ Completed |
 | –     | Cavalry (6b.7)                     | Deferred     |
-| 8     | AI opponents                       | In progress  |
-| 9     | Building upgrades and technologies | Planned      |
+| 8     | AI opponents                       | ✅ Completed |
+| 9     | Building upgrades and technologies | In progress  |
+| –     | Sound (before 9b)                  | In progress  |
 | 9b    | AI ready for more factions         | Planned      |
 | 9c    | Second faction (Orcs) and dragons  | Planned      |
 | 10    | Multiplayer                        | Planned      |
@@ -264,7 +265,7 @@ Server-authoritative simulation for 2–4 players, matchmaking, synchronization,
 
 ### Phase 11 – Polish and release
 
-Sound, music, animations, main menu, settings, performance optimization, save/load, tutorial, custom maps, Steam integration.
+Sound and music were moved forward into their own phase (2026-11-29, see [phase-sound-plan.md](phase-sound-plan.md)). Animations, main menu, settings, performance optimization, save/load, tutorial, custom maps, Steam integration.
 
 ### Phase 12 – Campaign and missions
 

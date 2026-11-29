@@ -287,4 +287,16 @@ S.1 and S.2 don't depend on each other and could be done in either order. S.3–
 5. **Client tests:** `apps/client` gets a `test` script and a vitest config (vitest is already a root dev dependency), so the mixing logic and the manifest check run in `check`.
 6. **Music may be CC-BY** (3.0 or 4.0) besides CC0, credited in the manifest and on a credits screen. Everything else stays CC0.
 
-**Next:** S.0. The owner downloads the assets into `assets-incoming/audio/` and sends the folder.
+**Progress:** S.0 closed 2026-11-29 (the owner's Safari test passed: OGG decodes, files ship unchanged). S.1 built, in review.
+
+## As built
+
+### S.1: audio core and interface sounds
+
+As planned, with these details:
+
+- Only one-shot, non-positional sounds so far. Distance, pan, merging and the one-tick delay come with S.3.
+- Command sounds come from one place, `gameStore.dispatch` (`audio/commandCues.ts`), which only the local player's commands go through. Clicks, hover and folding panels come from window listeners (`audio/uiSounds.ts`); a control whose handler asks for its own sound gets no click on top.
+- `uiNoResources` is a sound of its own, apart from `uiError`.
+- Each manifest file has a `gainDb`; the manifest test lives in `apps/client/test/`.
+- The credits screen waits for the first CC-BY file (S.6).

@@ -144,3 +144,13 @@ export {
   type ProfessionDefinition,
   type ProfessionId,
 } from './units/professions.js';
+export { SOUND_FILES, type SoundFileId } from './audio/files.js';
+export { SOUND_ROOT, SOUNDS, type SoundId } from './audio/sounds.js';
+export {
+  SOUND_CATEGORIES,
+  SOUND_LICENSES,
+  type SoundCategory,
+  type SoundDefinition,
+  type SoundFile,
+  type SoundLicense,
+} from './audio/types.js';

@@ -903,7 +903,7 @@ body,
 
 /* The player's heroes: right side, under the settings. */
 .hero-strip {
-  top: 138px;
+  top: 158px;
   right: 12px;
   width: 220px;
   box-sizing: border-box;
@@ -1156,4 +1156,58 @@ body,
     max-width: 100%;
     overflow-x: auto;
   }
+}
+
+/* Sound: a button in the settings panel; the sliders open to its left, so the panel
+   itself doesn't grow over the hero list below it. */
+/* The sound panel opens over the resource bar. The settings panel is its own stacking
+   context (backdrop-filter), so the z-index has to be here. */
+.hud-settings {
+  z-index: 3;
+}
+
+.audio-button {
+  line-height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hud-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.audio-panel {
+  top: 0;
+  background: #161b19;
+  /* Left of both the settings and the hero list (220px wide), whichever is wider. */
+  right: max(100% + 8px, 228px);
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 2;
+}
+
+.audio-settings .audio-slider {
+  display: grid;
+  grid-template-columns: 68px 1fr 26px;
+  gap: 8px;
+}
+
+.audio-slider input {
+  width: 100%;
+  min-width: 0;
+}
+
+.audio-slider output {
+  text-align: right;
+  color: var(--hud-muted);
+}
+
+.hud-footer {
+  line-height: 16px;
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }

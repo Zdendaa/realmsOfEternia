@@ -196,6 +196,17 @@ Rules:
 - **Incremental updates after a placement.** Only terrain vertices within 7 units of the new footprint are re-sampled; normals and colors are recomputed only for those vertices and their direct neighbours (same area-weighted normals as a full pass, using a cached vertex-to-triangle map), and only the changed buffer ranges are uploaded. Trees, grass and props keep their generated heights outside the changed areas (`GroundLevel`), and only chunks touching those areas are rebuilt, so unchanged instance buffers aren't re-uploaded. Grass and props under the new building are removed.
 - **The sun follows the camera.** The directional light and its target track the camera focus point. The shadow frustum scales with zoom in steps of 10 units, and its position is snapped to whole shadow-map texels so shadow edges don't shimmer while panning.
 
+#### Sound (`audio/`)
+
+Plain Web Audio, no library. The plan, including what is still to come, is [phase-sound-plan.md](phase-sound-plan.md).
+
+- **Data** (game-data `audio/`): `SOUND_FILES` is the manifest (source, author, license, `gainDb`), `SOUNDS` what the game plays (category, variants, volume, priority, cooldown, instance limit). A client test fails on an unlisted or missing file, a disallowed license (CC-BY is for music only, with a credit) or effects over 3 MB.
+- **Choosing** (`audio/mix/`, pure and tested): cooldown, then the narrowest full limit (sound, category, 32 voices in all); a full limit is broken into only by a higher priority × volume, and interface and alert voices are never taken by others.
+- **Engine** (`audio/engine.ts`): the context, one gain bus per category under the sliders, a compressor, loading (decoding works while locked), unlocking on the first click or key, suspending in a hidden tab. A sound plays at once or not at all. Nothing runs on import, and no audio error reaches the game.
+- **Triggers:** never the render loop. So far the interface (`uiSounds.ts`) and the local player's commands (`commandCues.ts`, called by `gameStore.dispatch`). World sounds will come from simulation events (S.2).
+- **Settings** (`state/audioSettings.ts`): Zustand `persist` under `roe.audio.v1`, with storage that never throws and saved data sanitized.
+- `audioDebug()` gives browser checks the counters, the latest requests and the output level.
+
 ### `@roe/server`: the authoritative server
 
 A Colyseus server. It uses only `@colyseus/core`, `@colyseus/ws-transport` and `@colyseus/schema`, not the `colyseus` meta-package, which would pull in Redis, the monitor and other extras. `MatchRoom` is a placeholder 2–4 player room whose synchronized `MatchState` holds the map id and the player list.

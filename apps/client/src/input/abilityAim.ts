@@ -1,3 +1,4 @@
+import { playSound } from '../audio/engine';
 import { abilityOf, type AbilityId } from '@roe/game-data';
 import type { EntityId, Vec2 } from '@roe/shared';
 import {
@@ -132,7 +133,10 @@ export function castAimed(pointer: PointerTarget): void {
   const hero = aim && ownHero(aim.unitId);
   if (!aim || !hero) return setMode(null);
   const result = judgeAim(hero, aim.ability, pointer);
-  if (!result?.ok || !result.target) return;
+  if (!result?.ok || !result.target) {
+    playSound('uiError');
+    return;
+  }
   const check = useGameStore.getState().dispatch({
     type: 'useAbility',
     unitId: aim.unitId,

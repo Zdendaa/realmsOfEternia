@@ -1,0 +1,275 @@
+import {
+  SOUND_FILES,
+  SOUND_ROOT,
+  SOUNDS,
+  type SoundCategory,
+  type SoundDefinition,
+  type SoundFileId,
+  type SoundId,
+} from '@roe/game-data';
+import { useAudioSettings, type VolumeChannel } from '../state/audioSettings';
+import { cooldownKey, selectSound, type PlayingVoice } from './mix/select';
+import { dbToGain, GAIN_JITTER_DB, jitter, pickVariant, PITCH_JITTER } from './mix/variation';
+
+/**
+ * The Web Audio side: the context and its unlocking, the volume buses, loading and
+ * playing. Which sounds may play is decided by `mix/` (no Web Audio there). Nothing
+ * happens before `initAudio`, and no failure here ever reaches the game.
+ */
+
+type BusId = VolumeChannel | SoundCategory;
+
+/** Each bus and what it feeds; parents come before their children. */
+const BUS_PARENTS: readonly [BusId, BusId | null][] = [
+  ['master', null],
+  ['music', 'master'],
+  ['ambient', 'master'],
+  ['effects', 'master'],
+  ['voice', 'master'],
+  ['alerts', 'master'],
+  ['ui', 'master'],
+  ['combat', 'effects'],
+  ['work', 'effects'],
+  ['world', 'effects'],
+];
+
+/** How quickly a volume change or a replaced voice fades (seconds). */
+const FADE = 0.02;
+
+interface Voice extends PlayingVoice {
+  source: AudioBufferSourceNode;
+  output: GainNode;
+}
+
+interface Engine {
+  context: AudioContext;
+  buses: Map<BusId, GainNode>;
+  analyser: AnalyserNode;
+  buffers: Map<SoundFileId, AudioBuffer>;
+}
+
+let engine: Engine | null = null;
+let initialized = false;
+let voices: Voice[] = [];
+let nextVoiceId = 1;
+let requests = 0;
+/** The latest requests, played or not (for the browser checks). */
+const recent: SoundId[] = [];
+const RECENT_LIMIT = 20;
+const lastStarted = new Map<string, number>();
+const lastVariant = new Map<SoundId, number>();
+const statusListeners = new Set<() => void>();
+
+const counters = {
+  started: 0,
+  stolen: 0,
+  cooldown: 0,
+  limit: 0,
+  muted: 0,
+  notReady: 0,
+};
+
+export type AudioStatus = 'unavailable' | 'locked' | 'running';
+
+let unlocked = false;
+export const audioStatus = (): AudioStatus =>
+  !engine ? 'unavailable' : unlocked ? 'running' : 'locked';
+
+export function subscribeAudioStatus(listener: () => void) {
+  statusListeners.add(listener);
+  return () => void statusListeners.delete(listener);
+}
+
+const notify = () => statusListeners.forEach((listener) => listener());
+
+const warn = (message: string, error: unknown) => {
+  if (import.meta.env.DEV) console.warn(`[audio] ${message}`, error);
+};
+
+/** A slider position as gain: squared, so the lower half isn't all "nearly full". */
+const sliderGain = (value: number) => value * value;
+
+function applyVolumes() {
+  if (!engine) return;
+  const { volumes, muted } = useAudioSettings.getState();
+  const now = engine.context.currentTime;
+  for (const [channel, value] of Object.entries(volumes) as [VolumeChannel, number][]) {
+    const gain = channel === 'master' && muted ? 0 : sliderGain(value);
+    engine.buses.get(channel)?.gain.setTargetAtTime(gain, now, FADE);
+  }
+}
+
+function createEngine(): Engine {
+  const context = new AudioContext({ latencyHint: 'interactive' });
+  // Keeps many sounds at once from clipping.
+  const compressor = new DynamicsCompressorNode(context, { threshold: -12, ratio: 4 });
+  const analyser = new AnalyserNode(context, { fftSize: 2048 });
+  compressor.connect(analyser).connect(context.destination);
+  const buses = new Map<BusId, GainNode>();
+  for (const [id, parent] of BUS_PARENTS) {
+    const bus = new GainNode(context);
+    bus.connect(parent ? (buses.get(parent) as GainNode) : compressor);
+    buses.set(id, bus);
+  }
+  return { context, buses, analyser, buffers: new Map() };
+}
+
+/** Decoding works while the context is still locked, so the first click has sound. */
+async function loadSounds(target: Engine) {
+  const files = new Set<SoundFileId>(Object.values(SOUNDS).flatMap((s) => [...s.files]));
+  await Promise.all(
+    [...files].map(async (file) => {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}${SOUND_ROOT}/${file}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = await target.context.decodeAudioData(await response.arrayBuffer());
+        target.buffers.set(file, buffer);
+      } catch (error) {
+        // That sound stays silent.
+        warn(`could not load ${file}`, error);
+      }
+    }),
+  );
+}
+
+const hiddenAndSilenced = () => document.hidden && useAudioSettings.getState().muteWhenHidden;
+
+/** Browsers keep audio suspended until the player clicks or presses a key. */
+function listenForUnlock(target: Engine) {
+  const events = ['pointerdown', 'keydown'] as const;
+  const done = () => {
+    if (unlocked || target.context.state !== 'running') return;
+    unlocked = true;
+    for (const event of events) window.removeEventListener(event, attempt, true);
+    notify();
+  };
+  const attempt = () => {
+    target.context.resume().then(done, (error: unknown) => warn('could not start', error));
+  };
+  for (const event of events) window.addEventListener(event, attempt, true);
+  target.context.addEventListener('statechange', done);
+  // Some browsers allow sound at once (the site has been used before).
+  done();
+}
+
+/** Starts the audio system, once per page. */
+export function initAudio(): void {
+  if (initialized) return;
+  initialized = true;
+  try {
+    engine = createEngine();
+  } catch (error) {
+    warn('Web Audio is not available', error);
+    return;
+  }
+  const target = engine;
+  applyVolumes();
+  useAudioSettings.subscribe(applyVolumes);
+  document.addEventListener('visibilitychange', () => {
+    if (!unlocked) return;
+    const change = hiddenAndSilenced() ? target.context.suspend() : target.context.resume();
+    change.catch((error: unknown) => warn('could not suspend or resume', error));
+  });
+  listenForUnlock(target);
+  void loadSounds(target);
+  notify();
+}
+
+function stopVoice(voice: Voice, context: AudioContext) {
+  voices = voices.filter((v) => v !== voice);
+  voice.output.gain.setTargetAtTime(0, context.currentTime, FADE / 3);
+  voice.source.stop(context.currentTime + FADE);
+}
+
+/**
+ * Asks for a sound. It plays now or not at all: never queued, so nothing plays late.
+ * Returns whether it started.
+ */
+export function playSound(sound: SoundId): boolean {
+  requests++;
+  recent.push(sound);
+  if (recent.length > RECENT_LIMIT) recent.shift();
+  if (!engine || engine.context.state !== 'running') {
+    counters.notReady++;
+    return false;
+  }
+  if (useAudioSettings.getState().muted) {
+    counters.muted++;
+    return false;
+  }
+  const definition: SoundDefinition<SoundFileId> = SOUNDS[sound];
+  const { files } = definition;
+  const variant = pickVariant(files.length, lastVariant.get(sound), Math.random());
+  const file = files[variant] as SoundFileId;
+  const buffer = engine.buffers.get(file);
+  if (!buffer) {
+    counters.notReady++;
+    return false;
+  }
+  const request = { sound, definition, gain: definition.volume };
+  const now = performance.now();
+  const decision = selectSound(request, now, voices, lastStarted);
+  if (!decision.play) {
+    counters[decision.reason]++;
+    return false;
+  }
+  const { context } = engine;
+  const replaced = voices.find((v) => v.id === decision.steal);
+  if (replaced) {
+    stopVoice(replaced, context);
+    counters.stolen++;
+  }
+
+  // Repeated sounds wander a little in pitch and loudness.
+  const varies = files.length > 1;
+  const gainDb = SOUND_FILES[file].gainDb + (varies ? jitter(GAIN_JITTER_DB, Math.random()) : 0);
+  const source = new AudioBufferSourceNode(context, {
+    buffer,
+    playbackRate: varies ? 1 + jitter(PITCH_JITTER, Math.random()) : 1,
+  });
+  const output = new GainNode(context, { gain: definition.volume * dbToGain(gainDb) });
+  source.connect(output).connect(engine.buses.get(definition.category) as GainNode);
+  const voice: Voice = {
+    id: nextVoiceId++,
+    sound,
+    category: definition.category,
+    priority: definition.priority,
+    gain: request.gain,
+    source,
+    output,
+  };
+  source.onended = () => {
+    voices = voices.filter((v) => v !== voice);
+    output.disconnect();
+  };
+  voices.push(voice);
+  lastStarted.set(cooldownKey(request), now);
+  lastVariant.set(sound, variant);
+  source.start();
+  counters.started++;
+  return true;
+}
+
+/** How many sounds have been asked for, played or not. */
+export const soundRequests = () => requests;
+
+/** For the browser checks: what the engine has done and what is going on now. */
+export function audioDebug() {
+  let peak = 0;
+  if (engine) {
+    const samples = new Float32Array(engine.analyser.fftSize);
+    engine.analyser.getFloatTimeDomainData(samples);
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  }
+  return {
+    status: audioStatus(),
+    context: engine?.context.state ?? null,
+    loaded: engine?.buffers.size ?? 0,
+    playing: voices.length,
+    requests,
+    recent: [...recent],
+    /** The loudest sample of what goes to the speakers right now. */
+    peak,
+    ...counters,
+  };
+}

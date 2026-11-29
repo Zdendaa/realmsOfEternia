@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../state/settingsStore';
+import { AudioSettings } from './audio/AudioSettings';
 
 const CONTROLS: readonly [key: string, action: string][] = [
   ['Left click', 'Select unit / building'],
@@ -8,6 +9,7 @@ const CONTROLS: readonly [key: string, action: string][] = [
   ['X', 'Stop'],
   ['Q / E / R', 'Hero abilities'],
   ['Alt (hold)', 'All health bars'],
+  ['M', 'Mute sound'],
   ['Right drag', 'Rotate camera'],
   ['W A S D / Middle drag / Edge', 'Pan camera'],
   ['Mouse wheel', 'Zoom'],
@@ -48,9 +50,12 @@ export function Hud() {
           <input type="checkbox" checked={allHealthBars} onChange={toggleAllHealthBars} />
           All health bars
         </label>
-        <a className="hud-menu" href={window.location.pathname}>
-          Main menu
-        </a>
+        <div className="hud-footer">
+          <a className="hud-menu" href={window.location.pathname}>
+            Main menu
+          </a>
+          <AudioSettings />
+        </div>
       </section>
 
       <details className="hud-panel hud-controls">

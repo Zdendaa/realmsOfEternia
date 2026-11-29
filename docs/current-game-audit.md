@@ -27,7 +27,7 @@ What I actually ran:
 ### 1.1 What a player can do today
 
 - ✅ **Start a match** from a skirmish setup screen ([SkirmishSetup.tsx](../apps/client/src/ui/menu/SkirmishSetup.tsx)): solo against the skeletons on the prototype map, or Four Corners with up to 3 computer players, teams, colors, difficulty and personality.
-- ✅ **Build:** 25 building types in [buildings/definitions.ts](../packages/game-data/src/buildings/definitions.ts), counting 2 walls, 2 gates and 5 tower types (4 of them reached only by upgrading). The construction menu shows 20 entries, with locked ones greyed out ("Needs Engineering", seen in the screenshot).
+- ✅ **Build:** 25 building types in [buildings/definitions.ts](../packages/game-data/src/buildings/definitions.ts), counting 2 walls, 2 gates and 5 tower types (4 of them reached only by upgrading). The construction menu shows 18 entries, with locked ones greyed out ("Needs Engineering", seen in the screenshot).
 - ✅ **Run an economy:** recruit serfs, gather wood and stone, and let workers run fields → mill → bakery, lumbermill, quarry, gold and iron mines.
 - ✅ **Train an army:** swordsmen, spearmen, archers, rams and catapults; command it with move, attack, attack-move and stop; use two heroes with abilities.
 - 🧪 **Fortify:** draw palisades and stone walls, make gates, build towers and upgrade them along 4 paths.

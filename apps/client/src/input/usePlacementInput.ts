@@ -1,5 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
+import { rejectionCue } from '../audio/commandCues';
+import { playSound } from '../audio/engine';
 import { useGameStore } from '../state/gameStore';
 import { usePlacementStore } from '../state/placementStore';
 
@@ -32,7 +34,11 @@ export function usePlacementInput() {
         placement.select(null);
         return;
       }
-      if (event.button !== 0 || !placement.candidate || !placement.feedback?.ok) return;
+      if (event.button !== 0 || !placement.candidate || !placement.feedback) return;
+      if (!placement.feedback.ok) {
+        playSound(rejectionCue(placement.feedback.issues));
+        return;
+      }
       const result = useGameStore.getState().dispatch(placement.candidate);
       if (result.ok && !event.shiftKey) placement.select(null);
     };
