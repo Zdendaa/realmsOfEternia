@@ -226,6 +226,8 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   }
   const definition: SoundDefinition<SoundFileId> = SOUNDS[sound];
   const { files } = definition;
+  // Nothing recorded for it (a list of voice lines may be empty).
+  if (files.length === 0) return false;
   const variant = pickVariant(files.length, lastVariant.get(sound), Math.random());
   const file = files[variant] as SoundFileId;
   const buffer = engine.buffers.get(file);
@@ -257,7 +259,9 @@ export function playSound(sound: SoundId, options: PlayOptions = {}): boolean {
   // what is done in the world, even from a single recording. Never a pattern: an alert
   // sounds the same each time.
   const inWorld = ['combat', 'work', 'world'].includes(definition.category);
-  const varies = !definition.pattern && (files.length > 1 || inWorld);
+  // Nor a voice: speech at another pitch is another speaker.
+  const varies =
+    !definition.pattern && definition.category !== 'voice' && (files.length > 1 || inWorld);
   const gainDb = SOUND_FILES[file].gainDb + (varies ? jitter(GAIN_JITTER_DB, Math.random()) : 0);
   const wander = varies ? 1 + jitter(PITCH_JITTER, Math.random()) : 1;
   const strikes = definition.pattern ?? [{ at: 0, rate: 1 }];
@@ -310,8 +314,8 @@ function beginLoops({ context, buses, buffers }: Engine) {
   for (const [sound, loop] of loops) {
     const definition: SoundDefinition<SoundFileId> = SOUNDS[sound];
     const [file] = definition.files;
-    const buffer = buffers.get(file);
-    if (loop.playing || !buffer || !definition.loop) continue;
+    const buffer = file && buffers.get(file);
+    if (loop.playing || !file || !buffer || !definition.loop) continue;
     const source = new AudioBufferSourceNode(context, {
       buffer,
       loop: true,

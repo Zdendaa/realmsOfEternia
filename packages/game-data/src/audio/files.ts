@@ -101,6 +101,26 @@ const randomMind = (
 });
 
 /**
+ * A CC0 sound from freesound.org (check the license on the sound's own page: each has
+ * its own). `slugAndId` is the end of the page's address, like `someone/sounds/12345`.
+ * Start with a `gainDb` of 0 and adjust by ear.
+ */
+export const freesound = (
+  slugAndId: string,
+  author: string,
+  original: string,
+  gainDb = 0,
+): SoundFile => ({
+  source: 'freesound.org',
+  url: `https://freesound.org/people/${slugAndId}/`,
+  author,
+  license: 'CC0-1.0',
+  original,
+  edits: 'none',
+  gainDb,
+});
+
+/**
  * The manifest: every audio file the game ships (paths under `SOUND_ROOT`), where it
  * came from and under which license. A test fails when a shipped file is missing here.
  * Only the Sonniss files are edited (cut from long recordings, see `edits`). Levels are
@@ -143,7 +163,14 @@ export const SOUND_FILES = {
   'alerts/housing_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI16.ogg', -2.7),
   'alerts/fanfare_1.ogg': kenney('music-jingles', 'Music Jingles', 'jingles_PIZZI01.ogg', -4.9),
   'voice/select.ogg': kenney('interface-sounds', 'Interface Sounds', 'drop_002.ogg', -0.2),
-  'voice/order.ogg': kenney('rpg-audio', 'RPG Audio', 'footstep00.ogg', -1.3),
+  'voice/ack_it_shall_be_done.wav': sonniss(
+    'Cinematic Sound Design',
+    'Cartoon Bloopers',
+    'cartoon-bloopers',
+    'Character Elf It Shall Be Done.wav',
+    'converted to 48 kHz 16-bit WAV',
+    3.9,
+  ),
   'work/mine.ogg': kenney('impact-sounds', 'Impact Sounds', 'impactMining_000.ogg', 0.1),
   'combat/shot_arrow.wav': openGameArt('battle', 'swish_2.wav', -0.8),
   'combat/shot_catapult.wav': openGameArt('battle', 'swish_3.wav', -1),

@@ -1,6 +1,7 @@
 import {
   LICENSE_INFO,
   MUSIC,
+  ORDER_VOICE_LINES,
   type MusicDefinition,
   SOUND_FILES,
   SOUND_LICENSES,
@@ -93,8 +94,16 @@ describe('audio manifest', () => {
     );
   });
 
-  it('has one file for each sound', () => {
-    for (const [id, sound] of Object.entries(SOUNDS)) expect(sound.files, id).toHaveLength(1);
+  it('has one file for each sound, except the list of voice lines', () => {
+    for (const [id, sound] of Object.entries(SOUNDS)) {
+      if (id !== 'unitOrder') expect(sound.files, id).toHaveLength(1);
+    }
+  });
+
+  it('keeps the voice lines under voice/, none listed twice', () => {
+    expect(SOUNDS.unitOrder.files).toBe(ORDER_VOICE_LINES);
+    expect(new Set(ORDER_VOICE_LINES).size).toBe(ORDER_VOICE_LINES.length);
+    for (const path of ORDER_VOICE_LINES) expect(path).toMatch(/^voice\//);
   });
 
   it('keeps the effects within 3 MB and the ambience loops within 2 MB', () => {

@@ -6,7 +6,8 @@ export const CATEGORY_LIMITS: Readonly<Record<SoundCategory, number>> = {
   combat: 5,
   work: 6,
   world: 6,
-  voice: 1,
+  // A voice line and the click of selecting may overlap.
+  voice: 2,
   alerts: 2,
   ambient: 3,
   music: 1,

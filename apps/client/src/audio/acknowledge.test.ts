@@ -1,5 +1,5 @@
 import type { UnitKind } from '@roe/game-data';
-import type { UnitInstance } from '@roe/sim';
+import type { Command, UnitInstance } from '@roe/sim';
 import { describe, expect, it } from 'vitest';
 import {
   ACKNOWLEDGE_GAP_MS,
@@ -37,8 +37,11 @@ describe('canAnswer', () => {
 });
 
 describe('answers', () => {
-  it('come for orders to units, not for other commands', () => {
+  it('come for move and attack orders, not for other commands', () => {
     expect(orderedUnits({ type: 'moveUnits', unitIds: [1], x: 0, z: 0 })).toEqual([1]);
+    expect(orderedUnits({ type: 'attackMove', unitIds: [2], x: 0, z: 0 })).toEqual([2]);
+    expect(orderedUnits({ type: 'attack', unitIds: [3], targetId: 7 } as Command)).toEqual([3]);
+    expect(orderedUnits({ type: 'stop', unitIds: [1] })).toBeNull();
     expect(orderedUnits({ type: 'recruitSerf', buildingId: 1 })).toBeNull();
   });
 

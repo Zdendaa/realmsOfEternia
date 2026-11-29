@@ -1,5 +1,6 @@
 import type { SoundFileId } from './files.js';
 import type { SoundDefinition } from './types.js';
+import { ORDER_VOICE_LINES } from './voiceLines.js';
 
 /** Where the audio files are served from, under the client's base URL. */
 export const SOUND_ROOT = 'assets/audio';
@@ -398,13 +399,14 @@ export const SOUNDS = {
     cooldownMs: 150,
     maxInstances: 1,
   },
-  /** Units taking an order, one sound for all: a footstep, picked by ear. */
+  /** Units told to move or attack answer with a voice line (`voiceLines.ts`). */
   unitOrder: {
     category: 'voice',
-    files: ['voice/order.ogg'],
-    volume: 0.55,
+    files: ORDER_VOICE_LINES,
+    volume: 0.7,
     priority: 55,
-    cooldownMs: 150,
+    // Quick orders one after another get one answer, not a chorus.
+    cooldownMs: 3000,
     maxInstances: 1,
   },
   /** Swords and axes: a sword’s slicing cut, picked by ear. */

@@ -1,6 +1,6 @@
 /**
  * How the player's own fighting is shown and heard (presentation only: no rule of the
- * game reads this). Used by the battle music and by the fight markers on the map.
+ * game reads this). Used by the battle music and by the fight markers on the minimap.
  */
 export const COMBAT_PRESENTATION = {
   /** What makes hits a fight: this many within the window, spread over time. */

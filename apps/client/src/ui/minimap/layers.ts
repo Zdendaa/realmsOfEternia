@@ -8,7 +8,7 @@ import {
   type Vision,
 } from '@roe/sim';
 import { Color } from 'three';
-import { drawFightBadge, FIGHT_PULSE_MS, FIGHT_RING_COLOR } from '../../combat/fightBadge';
+import { drawFightBadge, FIGHT_PULSE_MS, FIGHT_RING_COLOR } from './fightBadge';
 import { createTerrainColorizer } from '../../render/scene/terrainGeometry';
 import { ownerColor } from '../../render/units/unitColors';
 import { segmentEnds } from '../../render/walls/wallLayout';

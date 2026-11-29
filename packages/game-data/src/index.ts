@@ -146,6 +146,7 @@ export {
 } from './units/professions.js';
 export { SOUND_FILES, type SoundFileId } from './audio/files.js';
 export { MUSIC, type MusicDefinition } from './audio/music.js';
+export { ORDER_VOICE_LINES } from './audio/voiceLines.js';
 export { COMBAT_PRESENTATION, type CombatRules } from './match/combatPresentation.js';
 export { AMBIENCE, type AmbienceDefinition, type AmbienceLayer } from './audio/ambience.js';
 export type { Material, Weapon } from './units/combat.js';

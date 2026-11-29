@@ -55,9 +55,9 @@ export interface SoundDefinition<Files extends string = string> {
   category: SoundCategory;
   /**
    * Usually one: one good sound per action. With several, one is picked each time,
-   * never the same twice in a row.
+   * never the same twice in a row (voice lines). With none the sound is silent.
    */
-  files: readonly [Files, ...Files[]];
+  files: readonly Files[];
   /** 0–1, how loud this sound is meant to be among the others. */
   volume: number;
   /** 0–100: which sound wins when a voice limit is full. */

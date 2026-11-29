@@ -1,4 +1,4 @@
-/** The look of a fight marker, shared by the 3D view and the minimap. */
+/** The look of a fight marker on the minimap. */
 export const FIGHT_COLOR = '#d8382a';
 export const FIGHT_RING_COLOR = '#ff5240';
 /** One pulse of a marker's ring. */

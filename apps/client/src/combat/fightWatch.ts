@@ -14,5 +14,5 @@ export function startFightWatch(player: PlayerId): () => void {
   );
 }
 
-/** The fights to mark now; read by the 3D markers and the minimap as they draw. */
+/** The fights to mark now; read by the minimap as it draws. */
 export const activeFights = (): FightSite[] => sites.active(performance.now());
