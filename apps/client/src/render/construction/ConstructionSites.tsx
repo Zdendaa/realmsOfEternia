@@ -188,7 +188,7 @@ function showStage(
   parts.scaffolding.visible = index >= 1;
 }
 
-/** Dirt, the site's look (children) and a camera-facing progress bar above it. */
+/** Bare ground (without a yard), the site's look (children) and a camera-facing progress bar above it. */
 function SiteFrame({
   building,
   y,
@@ -223,7 +223,10 @@ function SiteFrame({
   return (
     <group position={[building.x, y, building.z]}>
       <group rotation={[0, building.rotation, 0]}>
-        <mesh geometry={dirt} material={dirtMaterial} position={[0, 0.03, 0]} receiveShadow />
+        {/* A building with a gravel yard has its ground already. */}
+        {!definition.yard && (
+          <mesh geometry={dirt} material={dirtMaterial} position={[0, 0.03, 0]} receiveShadow />
+        )}
         {children}
       </group>
       <group ref={barRef} position={[0, barHeight + 1.2, 0]}>

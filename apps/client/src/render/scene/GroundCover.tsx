@@ -3,6 +3,7 @@ import { distanceToFootprint, footprintBounds, type PlacedFootprint } from '@roe
 import { useEffect, useMemo, useRef } from 'react';
 import { Color, DoubleSide, MeshStandardMaterial, Vector3, type Group } from 'three';
 import type { GroundCover as GroundCoverData, GroundCoverItem } from '../../world/groundCover';
+import { shapeDistance, type GroundShape } from '../../world/villageGround';
 import { boundsOverlap, FLATTEN_REACH, GENERATED_GROUND, type GroundLevel } from './groundLevel';
 import { createFlowerGeometry, createGrassPatchGeometry } from './groundCoverGeometry';
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
@@ -17,7 +18,8 @@ const CHUNK_SIZE = 40;
  */
 const FADE_START = 100;
 const FADE_END = 140;
-const TUFT_COLORS = ['#6fa33f', '#5c9136', '#82b148', '#9aae4e'];
+/** Close to the ground's own greens: lit like the ground, tufts read as texture. */
+const TUFT_COLORS = ['#639a3a', '#568d33', '#70a340', '#839d45'];
 const FLOWER_COLORS = ['#f3f0e4', '#f2cd42', '#a77bd8'];
 
 /** One wind clock for all ground cover (module-level, so no hook state is mutated). */
@@ -25,18 +27,29 @@ const windTime = { value: 0 };
 const chunkCenter = new Vector3();
 const WHITE = new Color('#ffffff');
 
+/** Lights both sides of a blade by its stored normal, instead of flipping it for the back. */
+const UPRIGHT_NORMAL_GLSL = /* glsl */ `
+normal = normalize(vNormal);
+nonPerturbedNormal = normal;`;
+
 /**
  * Standard material plus two cheap vertex-shader effects: wind sway proportional to
  * height, and a shrink toward the ground with camera distance.
  */
-function createGroundCoverMaterial(cacheKey: string, sway: number) {
+function createGroundCoverMaterial(cacheKey: string, sway: number, upright: boolean) {
   const material = new MeshStandardMaterial({
-    roughness: 0.9,
-    flatShading: true,
+    roughness: upright ? 1 : 0.9,
+    flatShading: !upright,
     side: DoubleSide,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = windTime;
+    if (upright) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>\n${UPRIGHT_NORMAL_GLSL}`,
+      );
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uWindTime;')
       .replace(
@@ -85,6 +98,7 @@ function useChunks(
   colors: readonly string[],
   groundLevel: GroundLevel,
   blockers: readonly PlacedFootprint[],
+  yards: readonly GroundShape[],
 ) {
   const base = useMemo(() => {
     const palette = colors.map((c) => new Color(c));
@@ -123,13 +137,16 @@ function useChunks(
     return base.map((chunk) => {
       const touching = changes.filter((c) => boundsOverlap(c.area, chunk.bounds));
       if (touching.length === 0) return chunk;
-      // Nothing grows under buildings placed after the world was generated.
+      // Nothing grows under buildings placed after the world was generated, or on their
+      // gravel yards.
       const kept = chunk.items.filter(
-        (t) => !touching.some((c) => distanceToFootprint(c.footprint, t.x, t.z, 0.4) === 0),
+        (t) =>
+          !touching.some((c) => distanceToFootprint(c.footprint, t.x, t.z, 0.4) === 0) &&
+          !yards.some((yard) => shapeDistance(yard, t.x, t.z) > -0.2),
       );
       return { ...chunk, ...packChunk(kept, chunk.palette, groundLevel) };
     });
-  }, [base, blockers, groundLevel]);
+  }, [base, blockers, yards, groundLevel]);
 }
 
 interface GroundCoverProps {
@@ -138,23 +155,25 @@ interface GroundCoverProps {
   groundLevel: GroundLevel;
   /** Footprints of buildings placed after world generation; ground cover under them is removed. */
   blockers: readonly PlacedFootprint[];
+  /** Gravel yards of those buildings. */
+  yards: readonly GroundShape[];
 }
 
 /** Instanced grass patches and flower clusters, chunked and distance-culled; no shadows. */
-export function GroundCover({ cover, groundLevel, blockers }: GroundCoverProps) {
+export function GroundCover({ cover, groundLevel, blockers, yards }: GroundCoverProps) {
   const assets = useMemo(
     () => ({
       grassGeometry: createGrassPatchGeometry(10, 0.55),
       flowerGeometry: createFlowerGeometry(),
-      grassMaterial: createGroundCoverMaterial('roe-grass-v2', 0.12),
-      flowerMaterial: createGroundCoverMaterial('roe-flower-v2', 0.08),
+      grassMaterial: createGroundCoverMaterial('roe-grass-v3', 0.12, true),
+      flowerMaterial: createGroundCoverMaterial('roe-flower-v2', 0.08, false),
     }),
     [],
   );
   useEffect(() => () => Object.values(assets).forEach((asset) => asset.dispose()), [assets]);
 
-  const grassChunks = useChunks(cover.tufts, TUFT_COLORS, groundLevel, blockers);
-  const flowerChunks = useChunks(cover.flowers, FLOWER_COLORS, groundLevel, blockers);
+  const grassChunks = useChunks(cover.tufts, TUFT_COLORS, groundLevel, blockers, yards);
+  const flowerChunks = useChunks(cover.flowers, FLOWER_COLORS, groundLevel, blockers, yards);
   const chunks = useMemo(
     () => [
       ...grassChunks.map((c) => ({ ...c, geometry: 'grass' as const })),

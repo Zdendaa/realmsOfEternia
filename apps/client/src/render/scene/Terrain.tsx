@@ -2,8 +2,8 @@ import { BUILDINGS, isWall, type BuildingDefinition } from '@roe/game-data';
 import { footprintBounds, type HeightField, type Lake, type MapDefinition } from '@roe/shared';
 import { toPlacedFootprint, type BuildingInstance } from '@roe/sim';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { WornPatch } from '../../world/decorateWorld';
-import { yardPatches } from '../../world/yards';
+import type { GroundMask } from '../../world/villageGround';
+import { createGroundTexture } from './groundTexture';
 import {
   buildTerrainGeometry,
   createTerrainColorizer,
@@ -18,43 +18,41 @@ interface TerrainProps {
   heights: HeightField;
   /** Buildings in the game state; new ones trigger a local terrain update. */
   buildings: readonly BuildingInstance[];
-  /** Trampled dirt baked into the vertex colors (entrances, squares). */
-  wornPatches: readonly WornPatch[];
+  /** The starting villages' gravel (paths, squares, yards). */
+  ground: GroundMask;
   /** Lakes, for sandy banks and dark lake beds in the vertex colors. */
   lakes: readonly Lake[];
 }
 
 /**
  * Heightmap terrain: playable area, border and beyond. The mesh is built once; when
- * buildings are placed, only the vertices around them are re-sampled (with their dirt
- * yard).
+ * buildings are placed, only the vertices around them are re-sampled and their gravel yard
+ * is stamped into the ground mask.
  */
-export function Terrain({ map, heights, buildings, wornPatches, lakes }: TerrainProps) {
-  // The starting worn ground plus the dirt yards of buildings placed since; the colorizer
-  // reads this list live, so a new building's yard is added before its region is redone.
-  // (Built once like the geometry: the world, and so its worn ground, never changes.)
-  const [patches] = useState(() => [...wornPatches]);
-  const colorize = useMemo(
-    () => createTerrainColorizer(map, patches, lakes),
-    [map, patches, lakes],
-  );
+export function Terrain({ map, heights, buildings, ground, lakes }: TerrainProps) {
+  const colorize = useMemo(() => createTerrainColorizer(map, lakes), [map, lakes]);
   // Built once from the heights at mount; later changes are applied region by region.
   const [geometry] = useState(() => buildTerrainGeometry(map, heights, colorize));
   const [appliedIds] = useState(() => new Set(buildings.map((b) => b.id)));
-  const { material } = useMemo(() => createTerrainMaterial(map.size / 2), [map]);
+  // A copy that gains the yards of buildings placed since; the world's own stays as made.
+  const [villageGround] = useState(() => createGroundTexture(ground));
+  const { material } = useMemo(
+    () => createTerrainMaterial(map.size / 2, villageGround.texture),
+    [map, villageGround],
+  );
   const lastHeights = useRef(heights);
 
   useEffect(() => {
     if (lastHeights.current === heights) return;
     lastHeights.current = heights;
     for (const building of buildings) {
-      // Walls neither flatten the ground nor wear a yard into it.
+      // Walls neither flatten the ground nor stand on gravel.
       if (appliedIds.has(building.id) || isWall(building.type)) continue;
       appliedIds.add(building.id);
-      const placed = toPlacedFootprint(building);
-      patches.push(
-        ...yardPatches({ ...placed, definition: BUILDINGS[building.type] as BuildingDefinition }),
-      );
+      villageGround.addYard({
+        ...toPlacedFootprint(building),
+        definition: BUILDINGS[building.type] as BuildingDefinition,
+      });
       updateTerrainRegion(
         geometry,
         heights,
@@ -62,10 +60,11 @@ export function Terrain({ map, heights, buildings, wornPatches, lakes }: Terrain
         colorize,
       );
     }
-  }, [buildings, heights, geometry, appliedIds, colorize, patches]);
+  }, [buildings, heights, geometry, appliedIds, colorize, villageGround]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => villageGround.texture.dispose(), [villageGround]);
 
   return <mesh geometry={geometry} material={material} receiveShadow />;
 }

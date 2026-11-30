@@ -2,18 +2,26 @@ import { PROPS, type PropDefinition, type SettlementLayout } from '@roe/game-dat
 import {
   createRng,
   distanceToFootprint,
-  distanceToPolyline,
-  entrancePoint,
   randomRange,
   toSlotPoint,
   type HeightField,
   type MapDefinition,
-  type Vec2,
 } from '@roe/shared';
-import { boundsOf, type PlacedBuilding, type SimWorld } from '@roe/sim';
+import type { PlacedBuilding, SimWorld } from '@roe/sim';
 import { createGroundCover, type GroundCover } from './groundCover';
-import { createWearSampler } from './wear';
-import { yardPatches } from './yards';
+import {
+  createGroundMask,
+  groundDistanceAt,
+  mainStreetWidth,
+  GROUND_LOOK,
+  pathShape,
+  polygonShape,
+  shapeDistance,
+  stampShape,
+  yardShape,
+  type GroundMask,
+  type GroundShape,
+} from './villageGround';
 
 /** Seed offset for prop scattering, independent of other generators. */
 const PROP_SEED_OFFSET = 0x9a0f;
@@ -28,53 +36,50 @@ export interface PlacedProp {
   scale: number;
 }
 
-/** A soft circular patch of trampled dirt. */
-export interface WornPatch {
-  x: number;
-  z: number;
-  radius: number;
-}
-
 /**
  * The simulation world plus purely cosmetic layers. Cosmetic layers never affect
  * gameplay, so they live only in the client and are never validated by the server.
  */
 export interface ClientWorld extends SimWorld {
   props: PlacedProp[];
-  wornPatches: WornPatch[];
+  /** Gravel of the starting villages: paths, squares and yards. */
+  ground: GroundMask;
   groundCover: GroundCover;
 }
 
-/**
- * Trampled ground on squares, in front of entrances, and as dirt yards around buildings
- * that have one (`yardPatches`).
- */
-function createWornPatches(
-  buildings: readonly PlacedBuilding[],
-  squares: SettlementLayout['squares'],
-): WornPatch[] {
-  const patches: WornPatch[] = squares.map((s) => ({ ...s }));
-  for (const b of buildings) {
-    if (b.definition.id === 'field') continue;
-    if (b.definition.yard) {
-      patches.push(...yardPatches(b));
-      continue;
-    }
-    const front = entrancePoint(b, 0.8);
-    patches.push({ ...front, radius: Math.min(b.footprint.w, b.footprint.d) * 0.4 });
-  }
-  return patches;
+/** The streets of every start: its square and its paths, as drawn. */
+function streetShapes(world: SimWorld, settlement: SettlementLayout): GroundShape[] {
+  const { mainPaths, square } = settlement.ground;
+  return world.slots.flatMap((slot, slotIndex) => {
+    const corners = square.map((corner) => toSlotPoint(slot, corner));
+    const center = {
+      x: corners.reduce((sum, c) => sum + c.x, 0) / corners.length,
+      z: corners.reduce((sum, c) => sum + c.z, 0) / corners.length,
+    };
+    // `world.paths` lists each start's paths in the layout's order, start after start.
+    const first = slotIndex * settlement.paths.length;
+    const paths = world.paths.slice(first, first + settlement.paths.length);
+    return [
+      ...paths.map((path, i) =>
+        pathShape(
+          path,
+          mainPaths.includes(i) ? mainStreetWidth(center) : () => GROUND_LOOK.width.lane,
+        ),
+      ),
+      polygonShape(corners),
+    ];
+  });
 }
 
 /**
  * Scatters small props behind and beside buildings (never in front of entrances),
- * keeping them off paths, other footprints and each other.
+ * keeping them off streets, other footprints and each other.
  */
 function scatterProps(
   map: MapDefinition,
   layout: SettlementLayout,
   buildings: readonly PlacedBuilding[],
-  paths: readonly Vec2[][],
+  streets: readonly GroundShape[],
   heights: HeightField,
 ): PlacedProp[] {
   const rng = createRng(map.seed + PROP_SEED_OFFSET);
@@ -100,7 +105,7 @@ function scatterProps(
 
       const blocked =
         buildings.some((b) => distanceToFootprint(b, x, z, 0.4) === 0) ||
-        paths.some((p) => distanceToPolyline(p, x, z) < layout.pathWidth / 2 + 0.6) ||
+        streets.some((street) => shapeDistance(street, x, z) > -0.6) ||
         props.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6);
       if (blocked) continue;
 
@@ -119,28 +124,25 @@ function scatterProps(
   return props;
 }
 
-/** Adds the cosmetic layers (props, worn ground, grass and flowers) to a simulation world. */
+/** Adds the cosmetic layers (props, village ground, grass and flowers) to a simulation world. */
 export function decorateWorld(world: SimWorld, settlement: SettlementLayout): ClientWorld {
-  const { map, heights, buildings, paths, water } = world;
-  const squares = world.slots.flatMap((slot) =>
-    settlement.squares.map((square) => ({ ...toSlotPoint(slot, square), radius: square.radius })),
-  );
-  const wornPatches = createWornPatches(buildings, squares);
+  const { map, heights, buildings, water } = world;
+  const streets = streetShapes(world, settlement);
+  const yards = buildings.flatMap((b) => yardShape(b) ?? []);
+  const ground = createGroundMask(map.size, map.seed);
+  for (const shape of [...streets, ...yards]) stampShape(ground, shape);
   const groundCover = createGroundCover({
     map,
     heights,
     water,
     footprints: buildings,
-    // Bounds must cover the whole fade band beside a path (half-width + 3 units).
-    paths: paths.map((path) => ({ path, bounds: boundsOf(path, world.pathWidth / 2 + 4) })),
-    pathWidth: world.pathWidth,
-    wearAt: createWearSampler(map, wornPatches),
+    gravelDistanceAt: (x, z) => groundDistanceAt(ground, x, z),
   });
 
   return {
     ...world,
-    props: scatterProps(map, settlement, buildings, paths, heights),
-    wornPatches,
+    props: scatterProps(map, settlement, buildings, streets, heights),
+    ground,
     groundCover,
   };
 }

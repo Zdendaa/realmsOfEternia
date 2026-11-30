@@ -15,8 +15,13 @@ export interface SettlementLayout {
   /** Dirt paths and roads as Catmull-Rom control points. */
   paths: readonly (readonly Vec2[])[];
   pathWidth: number;
-  /** Open trampled areas (town square...), worn into the ground. */
-  squares: readonly { x: number; z: number; radius: number }[];
+  /** How the client draws the village ground. Cosmetic: the simulation never reads it. */
+  ground: {
+    /** Corners of the village square, in order. */
+    square: readonly Vec2[];
+    /** Indices into `paths` drawn as main streets (wider near the square than lanes). */
+    mainPaths: readonly number[];
+  };
   /** Small pack details scattered around these building types (deterministic). */
   props: {
     around: readonly BuildingId[];
@@ -100,7 +105,20 @@ export const PROTOTYPE_SETTLEMENT: SettlementLayout = {
     [v(-11, 8.2), door(houseNW)],
   ],
   pathWidth: 2.2,
-  squares: [{ ...square, radius: 4 }],
+  ground: {
+    // In front of the Town Hall gate, between the market, the well and the houses.
+    square: [
+      v(-1.2, -0.8),
+      v(3.2, -3.2),
+      v(7.8, -1.6),
+      v(9.4, 2.6),
+      v(7.2, 6.4),
+      v(2.6, 7.4),
+      v(-0.8, 4.8),
+    ],
+    // The gate path and the roads north and south.
+    mainPaths: [0, 1, 2],
+  },
   props: {
     around: ['house', 'mill', 'lumbermill', 'market'],
     models: ['rocksSmall', 'rocksSmall', 'rocks', 'gardenTreeA', 'gardenTreeB', 'gardenTreeC'],
@@ -133,4 +151,9 @@ export const SKIRMISH_SETTLEMENT: SettlementLayout = {
     // The road to the middle.
     [square, v(12, 6), v(24, 19), v(42, 40), v(66, 69), v(97, 97)],
   ],
+  ground: {
+    square: PROTOTYPE_SETTLEMENT.ground.square,
+    // The gate path, the north street and the road to the middle (the last path).
+    mainPaths: [0, 1, lanes.length + 3],
+  },
 };

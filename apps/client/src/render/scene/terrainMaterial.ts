@@ -1,6 +1,48 @@
-import { MeshStandardMaterial, type IUniform } from 'three';
+import { Color, MeshStandardMaterial, type IUniform, type Texture } from 'three';
+import { GROUND_LOOK } from '../../world/villageGround';
 import { VALUE_NOISE_GLSL } from '../shaders/noise.glsl';
 import { TERRAIN_FACETS, type TerrainFacets } from './atmosphere';
+
+/** The village gravel: a light warm sand between the KayKit road and plaster tones. */
+const GRAVEL = '#c4a578';
+/** The darker rim along its edge, and the shade of the small pebbles in it. */
+const GRAVEL_RIM = '#8a7452';
+/** Width of that rim in world units. */
+const RIM_WIDTH = 0.16;
+
+/**
+ * Lays the village gravel over the ground colors from the distance field in
+ * `uRoeGround`: a crisp antialiased edge at any zoom, a darker rim just inside it, broad
+ * soft tone patches, and small flat pebbles that fade out with camera distance.
+ */
+const GRAVEL_GLSL = /* glsl */ `
+{
+  vec2 p = vRoeWorld.xz;
+  vec2 roeUv = p / (2.0 * uRoePlayableHalf) + 0.5;
+  if (all(greaterThan(roeUv, vec2(0.0))) && all(lessThan(roeUv, vec2(1.0)))) {
+    float d = (texture2D(uRoeGround, roeUv).r - 0.5) * ${(2 * GROUND_LOOK.maxDistance).toFixed(1)};
+    float aa = clamp(fwidth(d) * 0.75, 0.01, 0.4);
+    float cover = smoothstep(-aa, aa, d);
+    if (cover > 0.0) {
+      float rim = 1.0 - smoothstep(${RIM_WIDTH.toFixed(2)} - aa, ${RIM_WIDTH.toFixed(2)} + aa, d);
+      vec3 gravel = uRoeGravel * (1.0 + (roeNoise(p * 0.45) - 0.5) * 0.1);
+      // At most one pebble per cell, kept inside it, so no neighbours need sampling.
+      vec2 cell = floor(p * 2.4);
+      float pick = roeHash(cell);
+      if (pick > 0.72) {
+        vec2 center = 0.3 + 0.4 * vec2(roeHash(cell + 17.0), roeHash(cell + 43.0));
+        float stone = length((fract(p * 2.4) - center) * vec2(1.0, 1.35));
+        float size = 0.13 + 0.14 * roeHash(cell + 91.0);
+        float edge = clamp(fwidth(p.x) * 2.4, 0.02, 0.2);
+        float near = 1.0 - smoothstep(35.0, 70.0, length(vViewPosition));
+        vec3 tone = pick > 0.87 ? gravel * 1.16 : mix(gravel, uRoeGravelRim, 0.55);
+        gravel = mix(gravel, tone, (1.0 - smoothstep(size - edge, size + edge, stone)) * near);
+      }
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, uRoeGravelRim, rim), cover);
+    }
+  }
+}
+`;
 
 /**
  * Modulates the vertex colors with world-space noise so the ground isn't flat plastic:
@@ -47,10 +89,19 @@ export interface TerrainMaterialUniforms {
   uFacetAll: IUniform<number>;
   uFacetMountains: IUniform<number>;
   uRoePlayableHalf: IUniform<number>;
+  uRoeGround: IUniform<Texture>;
+  uRoeGravel: IUniform<Color>;
+  uRoeGravelRim: IUniform<Color>;
 }
 
-/** The terrain material, with its facet uniforms (live: changing a value needs no recompile). */
-export function createTerrainMaterial(playableHalf: number): {
+/**
+ * The terrain material, with its facet and gravel uniforms (live: changing a value needs no
+ * recompile). `ground` is the village distance field over the playable area.
+ */
+export function createTerrainMaterial(
+  playableHalf: number,
+  ground: Texture,
+): {
   material: MeshStandardMaterial;
   uniforms: TerrainMaterialUniforms;
 } {
@@ -59,6 +110,9 @@ export function createTerrainMaterial(playableHalf: number): {
     uFacetAll: { value: all },
     uFacetMountains: { value: mountains },
     uRoePlayableHalf: { value: playableHalf },
+    uRoeGround: { value: ground },
+    uRoeGravel: { value: new Color(GRAVEL) },
+    uRoeGravelRim: { value: new Color(GRAVEL_RIM) },
   };
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
@@ -85,16 +139,22 @@ export function createTerrainMaterial(playableHalf: number): {
         uniform float uFacetAll;
         uniform float uFacetMountains;
         uniform float uRoePlayableHalf;
+        uniform sampler2D uRoeGround;
+        uniform vec3 uRoeGravel;
+        uniform vec3 uRoeGravelRim;
         ${VALUE_NOISE_GLSL}`,
       )
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${DETAIL_GLSL}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>\n${GRAVEL_GLSL}\n${DETAIL_GLSL}`,
+      )
       .replace(
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>\n${FACET_GLSL}`,
       );
   };
   // Patched shaders must not share a cached program with plain standard materials.
-  material.customProgramCacheKey = () => 'roe-terrain-detail-v3';
+  material.customProgramCacheKey = () => 'roe-terrain-ground-v4';
   // Exposed for dev scripts that compare the facet modes on the live scene.
   material.userData.roeUniforms = uniforms;
   return { material, uniforms };

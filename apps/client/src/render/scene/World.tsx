@@ -3,13 +3,13 @@ import { distanceToFootprint, footprintBounds, type HeightField } from '@roe/sha
 import { isStartingBuilding, toPlacedFootprint, type BuildingInstance, type Ruin } from '@roe/sim';
 import { Suspense, useMemo } from 'react';
 import type { ClientWorld } from '../../world/decorateWorld';
+import { yardShape } from '../../world/villageGround';
 import { ConstructionSites, type SiteView } from '../construction/ConstructionSites';
 import { ATMOSPHERE } from './atmosphere';
 import { Deposits } from './Deposits';
 import { GroundCover } from './GroundCover';
 import { createGroundLevel, FLATTEN_REACH } from './groundLevel';
 import { Lighting } from './Lighting';
-import { Paths } from './Paths';
 import { Rocks } from './Rocks';
 import { FieldCrops, type CropField } from './settlement/FieldCrops';
 import { ChimneySmoke } from './settlement/ChimneySmoke';
@@ -124,6 +124,10 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
   const groundFootprints = useStableFootprints(
     useMemo(() => placedByPlayers.filter((b) => !isWall(b.type)), [placedByPlayers]),
   );
+  const placedYards = useMemo(
+    () => groundFootprints.flatMap((f) => yardShape(f) ?? []),
+    [groundFootprints],
+  );
   // Terrain only changes near these buildings (footprint + flatten reach).
   const groundLevel = useMemo(
     () =>
@@ -150,15 +154,15 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
         map={world.map}
         heights={heights}
         buildings={buildings}
-        wornPatches={world.wornPatches}
+        ground={world.ground}
         lakes={world.water.lakes}
       />
       <Water lakes={world.water.lakes} heights={heights} />
-      <Paths paths={world.paths} width={world.pathWidth} heights={heights} seed={world.map.seed} />
       <GroundCover
         cover={world.groundCover}
         groundLevel={groundLevel}
         blockers={groundFootprints}
+        yards={placedYards}
       />
       <Deposits deposits={world.deposits} heights={heights} buildings={buildings} />
       <Suspense fallback={null}>

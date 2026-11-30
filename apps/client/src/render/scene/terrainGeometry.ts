@@ -10,8 +10,6 @@ import {
   type MapDefinition,
 } from '@roe/shared';
 import { BufferAttribute, Color, PlaneGeometry, Vector3, type BufferGeometry } from 'three';
-import type { WornPatch } from '../../world/decorateWorld';
-import { createWearSampler } from '../../world/wear';
 
 /** Grid spacing in the border ring; mountains don't need playable-area detail. */
 const BORDER_SPACING = 2;
@@ -35,13 +33,13 @@ const GRASS_DRY = new Color('#a3ae55');
 const FOREST_FLOOR = new Color('#4c7a2f');
 const DIRT = new Color('#8f7148');
 const ROCK = new Color('#8d857c');
-/** Trampled ground around entrances and squares; the same warm dirt as the paths. */
-const WORN = new Color('#987a57');
 /** Sandy banks just above the water line, and muddy lake beds below it. */
 const SAND = new Color('#d6bd8a');
 const LAKE_BED = new Color('#5d6a45');
 /** How much of the forest floor color the densest forest gets. */
 const FOREST_FLOOR_STRENGTH = 0.8;
+/** Bare dirt and steep rock fade in over this distance beyond the playable area. */
+const BARE_SLOPE_FADE = 8;
 /** The border ring is forest everywhere (its trees are dense), at least this much. */
 const BORDER_FOREST = 0.6;
 
@@ -126,15 +124,14 @@ export type TerrainColorizer = (
 ) => Color;
 
 /**
- * Vertex color of the ground at a point: grass, dry hilltops, dirt and rock on slopes,
- * worn ground, sandy banks and lake beds. `flatness` is the normal's Y component.
+ * Vertex color of the natural ground at a point: grass, dry hilltops, dirt and rock on the
+ * border mountains, sandy banks and lake beds. The village gravel is drawn over it by the
+ * terrain shader (see `villageGround`). `flatness` is the normal's Y component.
  */
 export function createTerrainColorizer(
   map: MapDefinition,
-  wornPatches: readonly WornPatch[] = [],
   lakes: readonly Lake[] = [],
 ): TerrainColorizer {
-  const wearAt = createWearSampler(map, wornPatches);
   const { hillHeight } = map.terrain;
   const { mountainHeight } = map.border;
 
@@ -147,18 +144,20 @@ export function createTerrainColorizer(
       : Math.max(BORDER_FOREST, forestMask(map, x, z));
     color.lerp(FOREST_FLOOR, forest * FOREST_FLOOR_STRENGTH);
 
-    // Drier grass higher up, bare dirt on slopes, rock on high or steep mountainsides.
+    // Drier grass higher up; on the border mountains bare dirt on slopes, and rock on high
+    // or steep sides. Inside the playable area slopes stay grass: many come from the ground
+    // being levelled under buildings, and bare streaks there read as stray paths.
+    const bare = smoothstep(0, BARE_SLOPE_FADE, Math.max(Math.abs(x), Math.abs(z)) - map.size / 2);
     // Narrow blends: KayKit ground is flat color areas with clear edges, not gradients.
     color.lerp(GRASS_DRY, smoothstep(0.6, 0.7, y / hillHeight) * 0.5);
     // Steepness changes slowly across a hill, so the window has to be very narrow to give
     // an edge rather than a smear.
-    color.lerp(DIRT, smoothstep(0.875, 0.865, flatness) * 0.75);
+    color.lerp(DIRT, smoothstep(0.875, 0.865, flatness) * 0.75 * bare);
     const rockiness = Math.max(
       smoothstep(0.66, 0.74, y / mountainHeight),
-      smoothstep(0.72, 0.66, flatness),
+      smoothstep(0.72, 0.66, flatness) * bare,
     );
     color.lerp(ROCK, rockiness * 0.9);
-    color.lerp(WORN, wearAt(x, z) * 0.9);
 
     for (const lake of lakes) {
       const d = lakeDistance(lake, x, z);

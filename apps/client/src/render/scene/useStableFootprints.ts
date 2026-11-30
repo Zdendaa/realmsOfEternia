@@ -1,6 +1,7 @@
-import type { PlacedFootprint } from '@roe/shared';
+import { BUILDINGS, type BuildingDefinition } from '@roe/game-data';
 import { toPlacedFootprint, type BuildingInstance } from '@roe/sim';
 import { useMemo } from 'react';
+import type { YardBuilding } from '../../world/villageGround';
 
 /**
  * The footprints of `buildings` as one array that stays the same object until a building
@@ -10,10 +11,14 @@ import { useMemo } from 'react';
  */
 export function useStableFootprints(
   buildings: readonly BuildingInstance[],
-): readonly PlacedFootprint[] {
+): readonly YardBuilding[] {
   const signature = buildings.map((b) => b.id).join(',');
   return useMemo(
-    () => buildings.map(toPlacedFootprint),
+    () =>
+      buildings.map((b) => ({
+        ...toPlacedFootprint(b),
+        definition: BUILDINGS[b.type] as BuildingDefinition,
+      })),
     // A building never moves or turns: its id says everything about its footprint (a gate
     // gets a new id, and a tower upgrade keeps its footprint).
     // eslint-disable-next-line react-hooks/exhaustive-deps

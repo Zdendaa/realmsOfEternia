@@ -30,7 +30,7 @@ const VILLAGE: SettlementLayout = {
   ],
   paths: [],
   pathWidth: 2,
-  squares: [],
+  ground: { square: [], mainPaths: [] },
   props: { around: [], models: [], perBuilding: { min: 0, max: 0 } },
   startingSerfs: 0,
 };

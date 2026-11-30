@@ -17,8 +17,8 @@ function sequence(seed: number) {
 /**
  * A grass patch in world units: `blades` short, thin triangles spread over a disc,
  * each 0.25–0.45 units tall and leaning slightly. Many blades per instance make the
- * ground read as a meadow carpet rather than single spikes. Non-indexed, so flat
- * shading gives each blade one tone.
+ * ground read as a meadow carpet rather than single spikes. Every normal points up, so
+ * blades are lit like the ground under them instead of turning black seen edge-on.
  */
 export function createGrassPatchGeometry(blades = 10, radius = 0.55): BufferGeometry {
   const rand = sequence(0x9e3779b9);
@@ -46,7 +46,9 @@ export function createGrassPatchGeometry(blades = 10, radius = 0.55): BufferGeom
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.computeVertexNormals();
+  const normals = new Float32Array(positions.length);
+  for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   return geometry;
 }
 
