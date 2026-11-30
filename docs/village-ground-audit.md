@@ -290,3 +290,86 @@ makes the ground belong to the buildings.
    (placement, trees, maybe walking speed).
 3. **Should paving mean something?** _Recommended:_ no, keep it cosmetic. For example,
    upgrading the village's look with progress would be a later feature.
+
+## 8. G.1 result: clean ground
+
+_Built 2026-11-30, waiting for review. The decisions in §7 were taken as recommended._
+
+**What changed:** paths, a polygon village square and the yards are one distance mask drawn by
+the terrain shader (light gravel `#c4a578`, rim `#8a7452`, small pebbles). Main streets are 3
+units wide and narrow to 2.2 outside the village; lanes are 1.7. Yards are smaller rounded
+shapes with a slightly irregular edge. Slope dirt and steep rock are now drawn only beyond the
+playable area. Grass tufts are lit like the ground and grow up to the gravel. Construction
+sites with a yard no longer draw their brown plate. The simulation is unchanged: it still uses
+its own `paths` and `pathWidth`.
+
+| View                           | Before                                            | After                                            |
+| ------------------------------ | ------------------------------------------------- | ------------------------------------------------ |
+| Village                        | ![](village-ground-audit/g1/before-p-default.jpg) | ![](village-ground-audit/g1/after-p-default.jpg) |
+| Square                         | ![](village-ground-audit/g1/before-p-square.jpg)  | ![](village-ground-audit/g1/after-p-square.jpg)  |
+| House, close                   | ![](village-ground-audit/g1/before-p-house.jpg)   | ![](village-ground-audit/g1/after-p-house.jpg)   |
+| Farms and mill                 | ![](village-ground-audit/g1/before-p-mill.jpg)    | ![](village-ground-audit/g1/after-p-mill.jpg)    |
+| From above                     | ![](village-ground-audit/g1/before-p-top.jpg)     | ![](village-ground-audit/g1/after-p-top.jpg)     |
+| Zoomed out                     | ![](village-ground-audit/g1/before-p-zoomed.jpg)  | ![](village-ground-audit/g1/after-p-zoomed.jpg)  |
+| Newly placed buildings         | ![](village-ground-audit/g1/before-p-placed.jpg)  | ![](village-ground-audit/g1/after-p-placed.jpg)  |
+| Walled base                    | ![](village-ground-audit/g1/before-p-fort.jpg)    | ![](village-ground-audit/g1/after-p-fort.jpg)    |
+| Skirmish: village              | ![](village-ground-audit/g1/before-s-default.jpg) | ![](village-ground-audit/g1/after-s-default.jpg) |
+| Skirmish: from above           | ![](village-ground-audit/g1/before-s-top.jpg)     | ![](village-ground-audit/g1/after-s-top.jpg)     |
+| Skirmish: road to the middle   | ![](village-ground-audit/g1/before-s-road.jpg)    | ![](village-ground-audit/g1/after-s-road.jpg)    |
+| Skirmish: zoomed out           | ![](village-ground-audit/g1/before-s-zoomed.jpg)  | ![](village-ground-audit/g1/after-s-zoomed.jpg)  |
+| Skirmish: turned enemy village | ![](village-ground-audit/g1/before-s-enemy.jpg)   | ![](village-ground-audit/g1/after-s-enemy.jpg)   |
+
+With fog and HUD, as a player sees it: ![](village-ground-audit/g1/after-p-hud.jpg)
+
+(In the walled-base shots, the gaps in the south wall come from the test itself: the buildings
+placed in the previous shot are in the way, before and after alike.)
+
+### Measurements
+
+Headless Chrome with the GPU (`--use-angle=metal`, frame limit off), 1440×900, Vite dev build,
+old and new commit in alternation, two rounds, each value the middle of three 4-second runs.
+
+Average frame time in ms (round 1 / round 2):
+
+| View                  | Before      | After       |
+| --------------------- | ----------- | ----------- |
+| Prototype, default    | 5.35 / 5.57 | 5.43 / 4.05 |
+| Prototype, close      | 4.87 / 4.93 | 4.91 / 3.57 |
+| Prototype, zoomed out | 5.28 / 6.68 | 6.67 / 4.88 |
+| Skirmish, default     | 6.92 / 5.28 | 6.85 / 5.06 |
+| Skirmish, zoomed out  | 6.44 / 5.53 | 7.48 / 5.68 |
+
+**No measurable difference in frame time:** one build varies by up to about 1.7 ms between
+rounds, and old and new overlap. This machine is fast; a weak GPU was not tested.
+
+| CPU and memory                                         | Before        | After                                  |
+| ------------------------------------------------------ | ------------- | -------------------------------------- |
+| `decorateWorld` at load, prototype                     | 189–194 ms    | 165 ms                                 |
+| `decorateWorld` at load, skirmish                      | 635–651 ms    | 492–511 ms                             |
+| Draw calls / triangles, prototype default view         | 221 / 2.264 M | 219 / 2.261 M                          |
+| Ground mask on the GPU                                 | –             | 0.9 MB / 1.6 MB (prototype / skirmish) |
+| Stamping one yard                                      | –             | 0.3–0.4 ms                             |
+| Re-uploading the mask (forced, timed with `gl.finish`) | –             | about 0.1 ms                           |
+
+The client also keeps two copies of the mask in memory (the world's and the terrain's).
+
+### What I think of it, and what is left
+
+- The mud and broken-edge look is gone, and the stray streaks with it.
+- The square is now a clear open space, but it is **plain gravel that merges with the yards**.
+  Paving (G.2) is what will give it a shape of its own.
+- Hills inside the map lost their brown slope patches; they read through the faceted lighting
+  and the drier hilltop grass.
+- **Grey rocks and garden trees around the houses** stand out more on the clean ground, and
+  they moved, because they are now kept off the new streets. Some crowd a house. G.3 replaces
+  them.
+- The soft brown ground under neutral camps is a separate feature and was not changed.
+- Not checked: motion (pebble or edge shimmer while the camera moves), a weak GPU, and a
+  destroyed building's yard in the browser.
+
+### A bug found on the way
+
+The first version re-uploaded only the changed rows of the mask. New buildings then got no
+yard, with no error: three.js r187 supports partial texture uploads for four-channel textures
+only. It now uploads the whole mask. G.2 should keep that in mind when it adds a paving
+channel.
