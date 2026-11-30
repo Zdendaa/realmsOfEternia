@@ -1,0 +1,292 @@
+# Village ground audit: paths, yards and ground patches
+
+_2026-11-30. Plan only: no code or assets in the game were changed. Follows
+[visual-terrain-audit.md](visual-terrain-audit.md) (V.2)._
+
+**Short answer:** the village ground looks like mud for two reasons that add up. **The colour**
+is dull and mid-dark, and **the yard edges are technically broken** (smeared, streaked blobs).
+On top of that, nothing is composed: there is no real square, no material change near the
+buildings and no detail. A new colour alone will not fix it. Recommended: draw all village
+ground from one crisp mask, with light warm gravel, a stone square with doorsteps, and a few
+KayKit props. **The main plan needs no downloads.**
+
+## 1. How this was checked
+
+- Own dev server, prototype map, headless Chrome with `--use-angle=metal`, 1440×900, shadows
+  on, fog lifted and HUD hidden except in shot 01. Shots 05 and 08 are close to or beyond the
+  player's closest zoom, to show details.
+- Walls: the dev command `debugFort` placed a walled base east of the village.
+- Not checked: the skirmish map (same renderer, same village layout with other roads),
+  low-end GPUs, and anything in motion (all judgements are from still images).
+
+| #   | Shot                                                    | What it shows                          |
+| --- | ------------------------------------------------------- | -------------------------------------- |
+| 01  | ![](village-ground-audit/01-default-hud.jpg)            | Default view as a player sees it       |
+| 02  | ![](village-ground-audit/02-default.jpg)                | Same area without HUD or fog           |
+| 03  | ![](village-ground-audit/03-top.jpg)                    | Near top-down: the shapes              |
+| 04  | ![](village-ground-audit/04-square.jpg)                 | The square, close                      |
+| 05  | ![](village-ground-audit/05-house-yard.jpg)             | A house yard, close                    |
+| 06  | ![](village-ground-audit/06-market-well.jpg)            | Market and east house                  |
+| 07  | ![](village-ground-audit/07-farms-mill.jpg)             | Farms and mill                         |
+| 08  | ![](village-ground-audit/08-path-edge.jpg)              | Path edge, very close                  |
+| 09  | ![](village-ground-audit/09-medium.jpg)                 | Medium zoom                            |
+| 10  | ![](village-ground-audit/10-zoomed-out.jpg)             | Zoomed out                             |
+| 11  | ![](village-ground-audit/11-walls.jpg)                  | Walled base                            |
+| 12  | ![](village-ground-audit/12-walls-close.jpg)            | Walls, close                           |
+| 13  | ![](village-ground-audit/13-fort-top.jpg)               | Fort from above, as it is now          |
+| 14  | ![](village-ground-audit/14-fort-top-without-yards.jpg) | Same, worn patches switched off (§2.2) |
+
+## 2. What looks wrong
+
+In order of how much it hurts.
+
+### 2.1 Yard edges are smeared and streaked (a bug-like defect)
+
+Shots 03, 05, 06. Yards have neither a soft edge nor a hard one. They show diagonal "brush
+strokes", saw teeth and dark fringes that follow the terrain triangles.
+
+**Cause:** wear is baked into terrain **vertex colours** on a **1-unit grid**
+(`world/wear.ts`). V.2 narrowed the threshold (0.55–0.68) and kept ragged noise with a
+1.6-unit wavelength. The grid is too coarse for both: a narrow edge sampled every 1 unit
+turns into interpolated triangles. Changing colours or constants can't fix this; a finer
+shape needs a finer carrier than the terrain mesh. This is my miss from V.2.
+
+### 2.2 Stray brown patches that mean nothing
+
+Shots 02, 10, 11, 13, 14. There are brown smears in open grass, inside the fort and along its
+east wall. Shot 14 has the worn patches switched off and **the streaks remain**: they come
+from the slope rule (`flatness` 0.865–0.875 → `DIRT`, `terrainGeometry.ts`), including
+slopes created by flattening ground under buildings and walls. Players can't tell them from
+paths or yards, so they weaken both. (The patches around the towers in shot 13 are yards and
+do disappear.)
+
+### 2.3 The colour reads as mud
+
+Measured in HSL (the code's colours, before lighting; atlas values are texture swatches):
+
+| Colour                           | Hex                 | Saturation  | Lightness   |
+| -------------------------------- | ------------------- | ----------- | ----------- |
+| Our paths                        | `#927250`–`#a3845d` | 29–28 %     | 44–50 %     |
+| Our yards and square             | `#987a57`           | 27 %        | 47 %        |
+| Our slope dirt                   | `#8f7148`           | 33 %        | 42 %        |
+| **KayKit road sand** (atlas 3,2) | `#e5c293`–`#cf9a67` | **52–61 %** | **61–74 %** |
+| KayKit stone (atlas 2,0)         | `#a5b3b8`–`#5e666a` | 6–12 %      | 39–68 %     |
+| KayKit timber (atlas 6,0)        | `#af6d50`–`#81412f` | 37–47 %     | 35–50 %     |
+
+Our ground has about half the saturation of KayKit's road and is 11–30 points darker. It also
+sits at the same lightness as the timber trim, so the lower parts of buildings merge into the
+ground. Shadows on it turn dark brown, which strengthens the wet-earth look.
+
+KayKit's own scene ([sample render](village-ground-audit/kaykit-hexagon-sample.jpg)) does the
+opposite: a **pale, clean peach road**, clearly lighter than the grass and the wood, with a
+crisp raised grass lip along each side.
+
+### 2.4 Two ground systems that don't match
+
+Shots 04, 06, 07. Paths are a separate transparent ribbon mesh; yards are terrain colour.
+They differ slightly in tone and shading, so you see **lighter rectangles and bands** lying
+across the yards and the square. Paths also end in a **square cut** (clearest at the mill,
+07), and junctions are just ribbons crossing.
+
+### 2.5 No composition
+
+- **There is no square** (04, 09). The village heart is a crossing of equal ribbons with
+  leftover grass triangles between them.
+- **Everything is one width.** The road to the map edge, the main street and a lane to one
+  door are all 2.2 units. The ±0.22 edge wobble is invisible at play zoom.
+- **One material everywhere.** Square, road, doorstep, mill yard and slope are all the same
+  brown.
+- **Doors aren't connected.** Stone stairs and doorways end on plain dirt or beside a path.
+- **Yards ignore the building.** They are noisy circles under square, hard-edged models.
+
+### 2.6 No detail at the scale of the models
+
+Compare any building with the ground under it. KayKit pieces are built from **discrete chunky
+parts**: stones, beams, planks, each with a flat colour, a bevel and its own light edge. Our
+ground is a smooth fill with ±4–6 % shader noise that you can't see. A house has about five
+levels of detail and the ground under it has none. That is the core of "not designed
+together".
+
+### 2.7 Smaller points
+
+- **Grass tufts** read as dark, almost black spikes up close (05, 12), and they stop in a bare
+  ring around paths and yards.
+- **Rock props** between houses look like boulders nobody cleared (02, 05). The village has
+  no signs that people live there, apart from what is built into the market, mill and
+  lumbermill models.
+- **What already works:** the **fields** (07). They have a clear outline, a fence and
+  repeated chunky parts, and they look designed. **Walls** (11, 12) are fine standing on
+  grass and need no ground treatment; only the stray patches (2.2) hurt there.
+
+## 3. Mockups
+
+These are real renders: a throwaway script painted a ground texture over the live scene and
+added pack models, using the game's lighting and camera. Nothing was saved to the game.
+
+- **A, shape only:** nearly the current sand (`#a88458`), one crisp union of paths, yards and
+  a shaped square, with a thin darker rim.
+- **B, materials:** light gravel (`#c4a578`) for lanes and yards, stone cobbles on the
+  square, main street and doorsteps.
+- **C, dressing:** B plus loose border stones around the square and Hexagon pack props.
+
+| View   | Now                                            | A                                            |
+| ------ | ---------------------------------------------- | -------------------------------------------- |
+| Medium | ![](village-ground-audit/mock-now-default.jpg) | ![](village-ground-audit/mock-A-default.jpg) |
+| Square | ![](village-ground-audit/04-square.jpg)        | ![](village-ground-audit/mock-A-square.jpg)  |
+| House  | ![](village-ground-audit/05-house-yard.jpg)    | ![](village-ground-audit/mock-A-house.jpg)   |
+
+| View   | B                                            | C                                            |
+| ------ | -------------------------------------------- | -------------------------------------------- |
+| Medium | ![](village-ground-audit/mock-B-default.jpg) | ![](village-ground-audit/mock-C-default.jpg) |
+| Square | ![](village-ground-audit/mock-B-square.jpg)  | ![](village-ground-audit/mock-C-square.jpg)  |
+| House  | ![](village-ground-audit/mock-B-house.jpg)   | ![](village-ground-audit/mock-C-house.jpg)   |
+
+C fully zoomed out: ![](village-ground-audit/mock-C-zoomed-out.jpg)
+
+### My verdict on the mockups
+
+- **A** removes the defects and already looks intentional, but it is still a brown, flat
+  village. Shape is necessary, not sufficient.
+- **B is the big step.** The grey stone ties the ground to the foundations, stairs, chimneys,
+  well and walls. The village gets a centre, and it still reads zoomed out.
+- **C** gains the most close up. At play zoom the barrels and crates are small, but the houses
+  look lived in.
+- **What I would not ship as mocked:**
+  - The cobbles are too even (a honeycomb, "fish scales" on the long street) and a bit
+    bright. They need two or three stone sizes, some larger slabs and less contrast.
+  - The stone street ends abruptly. It should break up into scattered stones in the gravel.
+  - The rounded-rectangle yards look like **board-game bases** under buildings that stand
+    alone. Yards should be smaller and a little irregular, and merge with a path where
+    there is one.
+  - The loose **border stones** read as rubble, not as a kerb.
+
+**Mockup limits:** only the authored village (a 96×96 area; the old road shows beyond it in
+the zoomed-out shot), a hand-drawn square, hand-placed props with no overlap checks, grass
+tufts not re-cleared around the new shapes, no handling of newly placed buildings, no
+performance measurement and no motion test (cobbles could shimmer while the camera moves).
+
+## 4. Options
+
+### The KayKit road tiles
+
+The Hexagon pack's `hex_road_A`–`M` can't be used directly. They are 1-unit-thick **hexagon
+blocks** with fixed connections on a hex grid; our paths are free curves on a heightmap.
+Their pieces also contain only grass and plain sand, no cobbles. Use them as the **style
+reference**: pale sand, crisp edge, grass lip. `building_dirt` is a brown slab, not useful
+either. Neither the Hexagon FREE pack nor our paths offer a ready-made paving decal.
+
+### About taking colours from roofs and walls
+
+- **From the walls: yes.** The stone swatch is the right paving colour, and plaster/beige
+  tones lead to a good light gravel.
+- **From the roofs: no.** Blue is the **owner's team colour** (the renderer recolours that
+  atlas cell per player). Blue-tinted ground would change meaning per player and compete
+  with ownership.
+- **Timber red-brown** belongs to wooden things (props, fences). The ground should stay
+  clearly lighter than it.
+
+Starting palette (on-screen values still need tuning under the tone mapping):
+
+| Use                       | Colour                                        |
+| ------------------------- | --------------------------------------------- |
+| Gravel lanes and yards    | `#c4a578`, rim `#8a7452`                      |
+| Paving stones (3–4 tones) | `#989d9b`, `#a7aaa4`, `#b6b6ac`, tuned darker |
+| Mortar and paving rim     | `#797970` / `#6d7069`                         |
+
+### Ranking
+
+Effort: S = under a day-sized session, M = one milestone. Performance is **estimated**, not
+measured.
+
+| Rank | Option                                                                                      | Impact                  | Effort      | Performance (estimate)                                                               | Verdict                                  |
+| ---- | ------------------------------------------------------------------------------------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------------ | ---------------------------------------- |
+| 1    | **One crisp ground mask** for paths and yards, shaped edges, rim, two widths, a real square | Very high               | M           | One draw call fewer; a few MB of texture; a few shader lines                         | **Do**                                   |
+| 2    | **Palette:** light warm gravel (with 1, as constants)                                       | High                    | S           | None                                                                                 | **Do, with 1**                           |
+| 3    | **Stone square, main street and doorsteps**                                                 | High                    | S–M after 1 | Extra fragment work on ground pixels only                                            | **Do**                                   |
+| 4    | **Remove stray slope dirt** (drop it, or only on large natural hills)                       | Medium-high             | S           | None                                                                                 | **Do**                                   |
+| 5    | **Pack props** by building type, instead of village rocks                                   | High close up, low far  | S–M         | ~40–60 props × 90–400 triangles ≈ 10–20k, plus shadows; one instanced draw per model | **Do**                                   |
+| 6    | Grass tufts: lighter, and following the new edges                                           | Medium                  | S           | None                                                                                 | Do, with 1                               |
+| 7    | Raised 3D kerb stones around the square                                                     | Low-medium              | S–M         | One instanced draw                                                                   | Skip for now; a painted rim does the job |
+| 8    | Lanterns (extra download)                                                                   | Low by day              | S           | Small                                                                                | Later, optional                          |
+| –    | Decorative fences or low walls                                                              | Risky                   | –           | –                                                                                    | **Avoid**, see below                     |
+| –    | Photo textures or realistic cobble decals                                                   | Clashes with flat style | –           | –                                                                                    | Avoid                                    |
+| –    | KayKit hex road tiles                                                                       | Don't fit free paths    | –           | –                                                                                    | Not usable                               |
+
+**Fences:** `fence_wood_straight` **is the game's Palisade wall** (`buildings/definitions.ts`).
+As decoration it would look like a defence that units walk through. I tried it in a first
+version of mockup C and removed it. `fence_stone_straight` is unused, but a low grey wall
+risks the same confusion with Stone Wall. The fields already have fences in their models.
+
+### How option 1 would work
+
+A **ground mask texture** for the playable area, drawn by the client and read by the terrain
+shader. Instead of final colours, it stores the **distance to the edge** of gravel and
+paving (one channel each). The shader thresholds that distance, which gives sharp, smooth
+edges at any zoom, plus the rim from the same value. Cobbles come from a small tiling pattern
+generated in code (or a procedural one in the shader).
+
+- At 4 texels per unit: 960² on the prototype map (240 units), 1280² on skirmish (320),
+  about 5–9 MB with mipmaps. Whether 4 texels is enough for the corners must be tested.
+- A new building redraws and uploads only its own rectangle, like today's terrain region
+  updates.
+- It replaces both the path ribbon mesh and the wear vertex colours, which removes 2.1 and
+  2.4 by construction. Grass tufts should sample the same shapes.
+- Alternatives I don't recommend: a finer terrain mesh (far more vertices, still soft) and
+  polygon meshes for the ground (needs polygon union code or a new dependency, and
+  z-fighting care).
+
+**Rule to keep:** the simulation reads the authored `paths` and `pathWidth` for tree clearance
+and building placement. The new look must not change them. Visual widths, the square's shape
+and yards stay **client-only**. A wider visual street can be drawn under a spot where
+building is allowed; a yard simply covers it.
+
+### Props (option 5)
+
+The Hexagon FREE pack, already in `assets-incoming/`, has `barrel`, `crate_*`, `sack`,
+`pallet`, `bucket_*`, `wheelbarrow`, `resource_lumber`, `resource_stone`, `weaponrack`,
+`target`, `tent`, `ladder` and flags. The comment in `props/definitions.ts` saying the
+building packs have no standalone clutter is **wrong** and should be corrected.
+
+Place them by building type, in fixed slots beside the walls, not at random: houses
+(barrels, buckets, sacks), market (crates, sacks, pallet), mill and bakery (sacks),
+lumbermill (lumber), quarry (stone), barracks and archery range (weapon rack, target). They
+stay cosmetic and don't block units, so they must stay close to the walls, or units will
+visibly walk through them. They also need to follow construction, destruction and fog like
+their building. Today's props are scattered only for the starting layout.
+
+## 5. What to download
+
+**Nothing for options 1–6.** Props need only to be copied from the pack on disk and packed
+with `scripts/gltf-to-glb.mjs`; paving is generated in code.
+
+Optional, later, for lanterns:
+[KayKit Halloween Bits](https://kaylousberg.itch.io/halloween-bits) (CC0, free tier). Its
+[GitHub repository](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0) lists
+`lantern_standing`, `lantern_hanging`, `post_lantern` and `post` among the glTF files (checked
+by file name only; I have not seen the models, and did not compare the repository with the
+itch.io free download). It is a Halloween pack, so check the look next to our buildings
+first.
+
+## 6. Suggested milestones
+
+1. **G.1 Ground mask:** options 1, 2, 4 and 6. Same layout, crisp gravel, a real square, no
+   stray patches. Verify: before/after shots, placing and destroying buildings, both maps,
+   frame time and texture memory measured.
+2. **G.2 Paving:** option 3 with the fixes from the verdict. Verify also with a moving camera.
+3. **G.3 Props:** option 5.
+
+Review after each one. G.1 alone should remove the mud and broken-edge look; G.2 is what
+makes the ground belong to the buildings.
+
+## 7. Decisions for you
+
+1. **How far should paving go?** _Recommended:_ stone only on the square, a short stretch of
+   main street and doorsteps; gravel elsewhere. Alternative: paved yards under every
+   building, which I expect to look heavy and make lone buildings look like game pieces (not
+   mocked up).
+2. **Player-built buildings get no path:** paths exist only in the authored layout, so a new
+   house gets a yard (and would get a doorstep) but stays unconnected. _Recommended:_ accept
+   this for G.1–G.3. Automatic or player-built roads are a separate gameplay decision
+   (placement, trees, maybe walking speed).
+3. **Should paving mean something?** _Recommended:_ no, keep it cosmetic. For example,
+   upgrading the village's look with progress would be a later feature.
