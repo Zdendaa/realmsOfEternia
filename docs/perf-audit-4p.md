@@ -1,7 +1,9 @@
 # Performance audit: short freezes in a 4-player skirmish
 
 _2026-12-01. Reviewed; fixes 1–3 are implemented (see [Fixes 1–3: result](#fixes-13-result)).
-The rest of the fix list is not._
+The rest of the fix list is not. The sustained frame rate in the late game was measured
+afterwards ([Sustained frame rate](#sustained-frame-rate-in-the-late-game-gpu)): **waiting
+for review**._
 
 ## Summary
 
@@ -326,6 +328,168 @@ recording.
 
 The measuring hook was temporary and is not in the repository: it exposed the stores and
 the three.js root to the script and let the computer play the local seat (`?localai`).
+
+## Sustained frame rate in the late game (GPU)
+
+_2026-12-01. Measuring only: nothing in this section is implemented. **Waiting for review.**_
+
+### Summary
+
+- **The GPU limits the frame rate, and its cost grows with the number of pixels.** The
+  main thread needs only about 2.4 ms per frame (three.js 1.9 ms, everything else 0.5 ms).
+- **On this M1 Pro the late game stays above 60 fps,** but the headroom shrinks quickly
+  with resolution. The GPU needs about 5 ms per frame at 1440×900 with pixel ratio 1, about
+  9–10 ms at pixel ratio 2 (Retina), and about 12 ms in a full-size 16-inch Retina window
+  (3456×2160 pixels). With the 60 Hz cap in that window, 5 % of frames took over 20 ms.
+  A Mac with about half this GPU, such as a base M1 or M2, would need roughly 20–24 ms there,
+  so about 40–50 fps for the whole match. That is an estimate: no other machine was measured.
+- **Antialiasing is paid twice.** The fog pass draws the scene into its own target with
+  4× multisampling (MSAA), and the browser canvas is also created with 4× MSAA, although
+  it only ever receives one full-screen image. Turning both off in the 16-inch window cut
+  the frame from 11.5–11.9 ms to 6.3–7.0 ms (canvas alone: 9.3–9.6 ms).
+- **Trees are most of the geometry:** 51–60 % of the 3.4–4.3 million triangles drawn per
+  frame, mostly in the shadow pass.
+- **Not the cause:** draw calls (300–400 per frame), the minimap (0.1–0.4 ms per redraw), the
+  fog texture update, React (nothing between building changes), and the shadow-map size.
+
+### How it was measured
+
+Same scenario as above: seed 1, minute 25 (241 units, 178 buildings, about 150 units
+visible to the local player), the production build, headless Chrome on the GPU (Metal).
+Chrome ran with `--disable-gpu-vsync --disable-frame-rate-limit`, which lifts the 60 fps
+cap (the earlier audit could not), so the frame time shows the real cost. Each view was
+recorded for 7 s after 2.5 s of settling, with the simulation running. The views:
+
+- **Default:** the start view over your town (55 units from the focus point).
+- **Far:** the same spot zoomed fully out (120 units).
+- **Center:** zoomed fully out over the middle of the map.
+
+A temporary script exposed the stores and the three.js renderer. It counted draw calls,
+triangles and instances per object, timed `requestAnimationFrame` and timer callbacks, and
+for the "without …" rows hid one kind of object or changed one setting at run time. The
+canvas test needs a different context option, so it used a temporary build with
+`antialias: false` on the `<Canvas>`. None of this is in the repository. The machine's load
+average was 6–8 from other programs, and every value comes from a single run. Treat
+differences under about 0.5 ms as noise.
+
+**GPU timer queries could not be used.** `EXT_disjoint_timer_query_webgl2` is available, but
+on Chrome's Metal backend the per-pass times added up to about twice the real frame
+interval, even with `gl.finish()` after every frame. They also gave 3.5 ms to the
+full-screen fog quad, which cannot be right. Costs below therefore come from uncapped frame
+times with one thing changed at a time, not from per-pass GPU timings.
+
+### Frame time by resolution (uncapped, ms per frame, median)
+
+| Drawing buffer                                     | Default | Far     | Far, whole map revealed |
+| -------------------------------------------------- | ------- | ------- | ----------------------- |
+| 1440×900, pixel ratio 1 (1.3 MP)                   | 4.8     | 4.9     | 9.0                     |
+| 1440×900, pixel ratio 1.5 (2.9 MP)                 | 6.5     | 6.9     |                         |
+| 1440×900, pixel ratio 2 (5.2 MP)                   | 8.8–9.0 | 9.6–9.7 | 13.6                    |
+| 1728×1080, pixel ratio 2 (7.5 MP, 16-inch MacBook) | 11.5    | 11.9    |                         |
+
+Center, zoomed out: 5.3 ms at pixel ratio 1 and 9.8 ms at pixel ratio 2. The game's
+`<Canvas dpr={[1, 2]}>` uses pixel ratio 2 on every Retina screen. Draw calls (297–399)
+and triangles (3.4–4.9 M, 7.5 M revealed) are the same at every resolution. Only the number
+of pixels changes, and the time grows about 1.1–1.2 ms per million pixels.
+
+With the normal 60 Hz cap (1728×1080, pixel ratio 2) the game held 59.8 fps. Frame-to-frame
+times were 16.6 ms at p50, 20.6–20.9 ms at p95 and 34 ms at most. Main-thread work was 2.4 ms
+per frame (p95 6 ms, when a simulation tick falls in the frame).
+
+### What costs what (pixel ratio 2, 1440×900, far view, 9.6–9.7 ms)
+
+| Change                                               | Frame time | Saved   |
+| ---------------------------------------------------- | ---------- | ------- |
+| Scene MSAA off (fog target 4× → none)                | 7.1        | **2.6** |
+| Canvas antialiasing off (temporary build)            | 8.6        | **1.1** |
+| Without the terrain mesh                             | 7.7        | 1.9 ¹   |
+| Terrain with a plain material (no procedural detail) | 8.5        | **1.2** |
+| Without trees                                        | 8.0        | **1.6** |
+| Without units                                        | 7.9        | **1.7** |
+| Shadows off                                          | 8.0        | **1.6** |
+| Without grass and flowers                            | 8.6        | 1.0     |
+| Without buildings                                    | 9.2        | 0.4     |
+| Shadow map 2048 instead of 4096                      | 9.5        | 0.2     |
+| Pixel ratio 1.5 instead of 2                         | 6.9        | 2.8     |
+
+¹ Also leaves most of the screen empty, so it overstates the terrain's own cost; the plain
+material row is the fairer measure.
+
+Each saving is against the run it was measured in: 9.6 ms for the hidden-object and shadow
+rows, 9.7 ms for the others. The savings overlap and don’t simply add up. Default view:
+scene MSAA off 8.8 → 6.4 ms, canvas antialiasing off 8.8 → 7.2 ms, shadows off
+9.0 → 7.7 ms. In the 16-inch window:
+
+| 1728×1080, pixel ratio 2                  | Default | Far  |
+| ----------------------------------------- | ------- | ---- |
+| As shipped                                | 11.5    | 11.9 |
+| Canvas antialiasing off                   | 9.3     | 9.6  |
+| Canvas antialiasing off + scene MSAA off  | 6.3     | 7.0  |
+| Canvas antialiasing off + pixel ratio 1.5 | 6.9     | 7.9  |
+| Scene MSAA off only                       | 8.2     | 8.5  |
+| Shadows off only                          |         | 10.6 |
+
+### What is drawn (per frame, pixel ratio 1; the counts don't depend on resolution)
+
+| Kind           | Draw calls (main + shadow) | Instances drawn | Triangles main + shadow (default / far) | Notes                                                                                     |
+| -------------- | -------------------------- | --------------- | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Trees          | 26 + 76 / 49 + 99          | 1,135 / 1,903   | 0.49 + 1.30 M / 0.86 + 1.76 M           | 8,170 in the scene, all casting shadows; the shadow pass draws more trees than the screen |
+| Units          | 30 + 30                    | about 150       | 0.49 + 0.49 M                           | Every unit you can see is drawn, even off screen: their meshes are never culled           |
+| Terrain        | 1                          | 1               | 0.36 M                                  | The whole map in one mesh, with procedural detail in the pixel shader                     |
+| Buildings      | about 48 + 50              | about 620       | 0.12 + 0.13 M                           |                                                                                           |
+| Grass, flowers | 21 / 35                    | 9,900 / 16,400  | 0.10 / 0.17 M                           | 67,600 in the scene (about half within fade distance); no shadows                         |
+| **All**        | **297 / 358**              |                 | **1.58 + 1.92 M / 2.03 + 2.39 M**       | About 76,600 instances in the scene; 8,980 cast shadows                                   |
+
+- **Units:** every frame each unit kind re-uploads its whole 1,024-slot instance buffers
+  (matrix, animation, team color, tint), however many units it has
+  ([soldierInstances.ts](../apps/client/src/render/units/baked/soldierInstances.ts),
+  [villagerInstances.ts](../apps/client/src/render/units/baked/villagerInstances.ts)). Their
+  meshes have `frustumCulled={false}` ([BakedUnits.tsx](../apps/client/src/render/units/baked/BakedUnits.tsx)),
+  so all of them are drawn in both passes wherever they are. This confirms fix 8 above.
+- **Fog:** the fog quad itself could not be timed (see above). Its real cost is the
+  4× MSAA half-float target it needs, and the multisampled canvas behind it. Updating the
+  fog texture and everything else outside three.js take 0.5 ms per frame together.
+- **Minimap:** its 66 ms timer took 0.1–0.4 ms per redraw (6.3 ms once), and the 250 ms
+  timer 0.03 ms. That is under 0.5 % of the time.
+
+### Proposed fixes for the sustained frame rate, ranked by gain per effort
+
+All of them are client rendering only, with no gameplay, simulation or pathfinding changes.
+"Measured" means measured as described above. Gains are for an M1 Pro at pixel ratio 2, and
+a slower GPU should gain about as much in proportion.
+
+| #   | Fix                                                                                                                                     | Gain                                                                                                          | Effort       | Risk / your decision                                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| S1  | **Canvas without antialiasing** (`gl={{ antialias: false }}`): the scene is already antialiased in the fog target                       | **Measured:** −1.1 to −2.3 ms (10–20 %)                                                                       | Tiny         | Command markers, drawn after the fog straight to the canvas, lose their smoothed edges. Needs a look |
+| S2  | **Scene MSAA by pixel ratio:** keep 4× at pixel ratio 1, use 2× or none at pixel ratio 2, where edges are already fine                  | **Measured with none:** −2.4 to −3.4 ms (27–29 %); 2× not measured                                            | Tiny         | Slightly harder edges on Retina; compare screenshots. Your call on the look                          |
+| S3  | **Graphics setting, or an automatic drop of the pixel ratio when frames are slow** (e.g. maximum pixel ratio 1.5)                       | **Measured:** pixel ratio 1.5 instead of 2 saves 2.8 ms (29 %)                                                | Small        | A softer picture on Retina. A product decision: a setting, a default, or automatic                   |
+| S4  | **Units: upload only the used part of the buffers, and skip units outside the view** before writing instances                           | **Measured upper bound:** −1.7 ms with no units drawn; the real gain depends on how many units are off screen | Small–medium | Low. Units would also have to be skipped in the shadow pass                                          |
+| S5  | **Trees in the shadow pass:** cast tree shadows only from chunks near the view, or give trees a simpler shadow shape                    | **Estimate:** −0.5 to −1 ms (trees are 70 % of shadow triangles; all shadows cost 1.6 ms)                     | Small–medium | Distant tree shadows could pop in and out; needs a look                                              |
+| S6  | **Cheaper terrain detail:** a small detail texture or fewer noise samples instead of per-pixel noise, or no detail beyond some distance | **Measured upper bound:** −1.2 ms with no detail at all                                                       | Medium       | Visual work; the faceted look and the gravel edges must stay                                         |
+| S7  | Grass: fade it in a little nearer when zoomed out                                                                                       | **Upper bound:** −1.0 ms with no grass                                                                        | Small        | Less grass when zoomed out                                                                           |
+| —   | Shadow map 4096 → 2048                                                                                                                  | Measured −0.2 ms                                                                                              |              | Not worth the blurrier shadows                                                                       |
+| —   | Fewer draw calls (merging), minimap, React                                                                                              | Too small to matter here                                                                                      |              |                                                                                                      |
+
+**Recommendation:** do **S1 and S2** first as one small milestone, with screenshots of the
+edges at pixel ratio 1 and 2. In the 16-inch window together they took the frame from
+11.5–11.9 ms to 6.3–7.0 ms. Then measure on the machine where you see the low frame rate.
+If it is still below 60, add S3 (your choice of setting or automatic), then S4 and S5.
+
+**Before S1–S3, it would help to know** which Mac (or PC) and screen the low frame rate
+appears on, and whether the browser is full-screen. Everything here was measured on an M1 Pro
+in a headless browser. In this scenario the M1 Pro never dropped below 60 fps on average;
+only some single frames ran late.
+
+### Limits of this part
+
+- One machine (M1 Pro), headless Chrome, one saved scenario (seed 1, minute 25), no
+  camera movement during a recording, no large battle on screen, sound off.
+- Per-pass GPU timings were unreliable here (see above); costs come from frame-time
+  differences in single runs on a loaded machine.
+- Headless Chrome presents frames differently from a normal window: in the capped run the
+  p95 of 20.6 ms may partly be the headless pacing (the 1440×900, pixel ratio 1 recordings
+  above had p95 16.8 ms).
+- Combined savings were measured only for the pairs listed.
 
 ## Limits of this audit
 
