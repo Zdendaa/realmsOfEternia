@@ -4,7 +4,6 @@ import {
   boundsAround,
   pathShape,
   polygonShape,
-  shapeDistance,
   type GroundMask,
   type GroundShape,
   type TexelRect,
@@ -111,10 +110,12 @@ export function doorstepPaving(building: YardBuilding): PavingShape | null {
   };
 }
 
-export function pavingStrength({ shape, fade }: PavingShape, x: number, z: number): number {
-  const edge = 0.5 + shapeDistance(shape, x, z) / PAVING_LOOK.softness;
-  const strength = Math.min(edge, fade ? fade(x, z) : 1);
-  return Math.min(1, Math.max(0, strength));
+/** The strength at a signed distance from the shape's edge, under its cap. */
+function strengthAt(distance: number, fade: PavingShape['fade'], x: number, z: number) {
+  const edge = 0.5 + distance / PAVING_LOOK.softness;
+  // The cap costs noise samples, so it is only asked where it can matter.
+  if (edge <= 0) return 0;
+  return Math.min(1, Math.max(0, Math.min(edge, fade ? fade(x, z) : 1)));
 }
 
 /** Adds paving to the mask (the stronger of old and new wins). */
@@ -124,14 +125,17 @@ export function stampPaving(mask: GroundMask, paving: PavingShape): TexelRect | 
   const toWorld = (index: number) => ((index + 0.5) / texels) * size - size / 2;
   const clamp = (i: number) => Math.min(texels - 1, Math.max(0, i));
   let rect: TexelRect | null = null;
-  for (const { bounds } of paving.shape.parts) {
+  // One part at a time: the strongest of the parts' strengths is the shape's strength.
+  for (const { bounds, distance } of paving.shape.parts) {
     const x0 = clamp(Math.ceil(toIndex(bounds.minX)));
     const x1 = clamp(Math.floor(toIndex(bounds.maxX)));
     const z0 = clamp(Math.ceil(toIndex(bounds.minZ)));
     const z1 = clamp(Math.floor(toIndex(bounds.maxZ)));
     for (let iz = z0; iz <= z1; iz++) {
       for (let ix = x0; ix <= x1; ix++) {
-        const byte = Math.round(pavingStrength(paving, toWorld(ix), toWorld(iz)) * 255);
+        const x = toWorld(ix);
+        const z = toWorld(iz);
+        const byte = Math.round(strengthAt(distance(x, z), paving.fade, x, z) * 255);
         const key = iz * texels + ix;
         if (byte <= (mask.paving[key] as number)) continue;
         mask.paving[key] = byte;
