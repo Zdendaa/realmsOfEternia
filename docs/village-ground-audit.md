@@ -473,3 +473,115 @@ are byte-identical to the slow version's on both maps, so the screenshots still 
 - The paving's joint outline is subtle. Very close up, loose stones look flat: they have a
   darker border, but no height.
 - The rocks and garden trees around the houses are still there. G.3 replaces them.
+
+## 10. G.3 result: props by building type
+
+_Built 2026-12-01 after G.2 was approved. Waiting for review._
+
+**What changed:** the randomly scattered rocks and garden trees around the houses are gone.
+Buildings now have KayKit Hexagon props in fixed places, by type:
+
+| Building         | Props                                                                       |
+| ---------------- | --------------------------------------------------------------------------- |
+| House (`home_A`) | One of three sets at the front corners: barrel, bucket, crates, sacks       |
+| House (`home_B`) | One of three sets left of the stairs: barrels, bucket, crate, sacks         |
+| Market           | A pallet with a crate, a long crate, two sacks                              |
+| Mill / bakery    | A small pile of sacks (plus one sack at the mill, a barrel at the bakery)   |
+| Lumbermill       | Two lumber stacks (front and back)                                          |
+| Quarry           | Two stone stacks                                                            |
+| Barracks         | An arrow bucket, a small crate, a barrel                                    |
+| Archery range    | Two targets, an arrow bucket, a crate                                       |
+| Everything else  | None (Town Hall, well, storehouse, mines, towers, walls, fields and others) |
+
+- **Inside the footprint.** Every prop lies inside its building's footprint, where units never
+  walk, so no unit walks through one and neighbours' props can't collide. Tests check this for
+  every set, and also that the way to the door stays clear and props don't overlap.
+- **Placed by measurement.** Slots come from a top-down map of each model's geometry, so the two
+  house models have separate sets. Neighbouring houses differ by the building's id.
+- **Follow their building.** Props are drawn from the same list as the buildings, so there is no
+  separate state: none on construction sites, they appear with the finished building, disappear
+  with a destroyed one, and are hidden or remembered by the fog as the building is. Buildings
+  that players place get them too (before, only the starting village had props).
+- **No fence or border stones.** One change from §4: the pack's `weaponrack` is an **empty**
+  frame (the rack with swords is part of the barracks model). In a row it looked like benches or
+  bits of fence, so the barracks and archery range don't use it. The storehouse still does, as
+  before.
+- Three models were added from the pack already on disk (`bucket_water`, `bucket_arrows`,
+  `target`, about 80 KB together). Cosmetic only: the only simulation files touched are test
+  fixtures, which no longer set the removed `SettlementLayout.props`.
+
+| View                           | G.2                                                  | G.3                                                 |
+| ------------------------------ | ---------------------------------------------------- | --------------------------------------------------- |
+| Village                        | ![](village-ground-audit/g3/before-p-default.jpg)    | ![](village-ground-audit/g3/after-p-default.jpg)    |
+| Square                         | ![](village-ground-audit/g3/before-p-square.jpg)     | ![](village-ground-audit/g3/after-p-square.jpg)     |
+| From above                     | ![](village-ground-audit/g3/before-p-top.jpg)        | ![](village-ground-audit/g3/after-p-top.jpg)        |
+| Zoomed out                     | ![](village-ground-audit/g3/before-p-zoomed.jpg)     | ![](village-ground-audit/g3/after-p-zoomed.jpg)     |
+| Farms and mill                 | ![](village-ground-audit/g3/before-p-mill.jpg)       | ![](village-ground-audit/g3/after-p-mill.jpg)       |
+| House `home_A`, close          | ![](village-ground-audit/g3/before-c-house4.jpg)     | ![](village-ground-audit/g3/after-c-house4.jpg)     |
+| House `home_B`, close          | ![](village-ground-audit/g3/before-c-house1.jpg)     | ![](village-ground-audit/g3/after-c-house1.jpg)     |
+| Market                         | ![](village-ground-audit/g3/before-c-market.jpg)     | ![](village-ground-audit/g3/after-c-market.jpg)     |
+| Mill                           | ![](village-ground-audit/g3/before-c-mill.jpg)       | ![](village-ground-audit/g3/after-c-mill.jpg)       |
+| Lumbermill                     | ![](village-ground-audit/g3/before-c-lumbermill.jpg) | ![](village-ground-audit/g3/after-c-lumbermill.jpg) |
+| Bakery (new)                   | ![](village-ground-audit/g3/before-c-bakery.jpg)     | ![](village-ground-audit/g3/after-c-bakery.jpg)     |
+| Quarry (new)                   | ![](village-ground-audit/g3/before-c-quarry.jpg)     | ![](village-ground-audit/g3/after-c-quarry.jpg)     |
+| Barracks (new)                 | ![](village-ground-audit/g3/before-c-barracks.jpg)   | ![](village-ground-audit/g3/after-c-barracks.jpg)   |
+| Archery range (new)            | ![](village-ground-audit/g3/before-c-range.jpg)      | ![](village-ground-audit/g3/after-c-range.jpg)      |
+| Construction sites             | ![](village-ground-audit/g3/before-c-sites.jpg)      | ![](village-ground-audit/g3/after-c-sites.jpg)      |
+| The same, finished             | ![](village-ground-audit/g3/before-c-built.jpg)      | ![](village-ground-audit/g3/after-c-built.jpg)      |
+| Skirmish: village              | ![](village-ground-audit/g3/before-s-default.jpg)    | ![](village-ground-audit/g3/after-s-default.jpg)    |
+| Skirmish: square               | ![](village-ground-audit/g3/before-s-square.jpg)     | ![](village-ground-audit/g3/after-s-square.jpg)     |
+| Skirmish: from above           | ![](village-ground-audit/g3/before-s-top.jpg)        | ![](village-ground-audit/g3/after-s-top.jpg)        |
+| Skirmish: zoomed out           | ![](village-ground-audit/g3/before-s-zoomed.jpg)     | ![](village-ground-audit/g3/after-s-zoomed.jpg)     |
+| Skirmish: turned enemy village | ![](village-ground-audit/g3/before-s-enemy.jpg)      | ![](village-ground-audit/g3/after-s-enemy.jpg)      |
+
+### Checked in the running game
+
+- **Destroyed:** removing a house from the game state (the shortcut used instead of a fight)
+  left the rubble and no props; the number of drawn buckets went from 2 to 1.
+- **Fog:** with the fog on, the unexplored skirmish enemy village shows nothing; revealed, it
+  has its props. The remembered "ghost" of a once-seen building was not checked on screen; it
+  uses the same list.
+- **Construction:** sites show no props; the finished buildings do.
+
+### Measurements
+
+Same method as §9, G.2 and G.3 in alternation, two rounds. Average frame time in ms (round 1 /
+round 2):
+
+| View                  | G.2         | G.3         |
+| --------------------- | ----------- | ----------- |
+| Prototype, default    | 4.07 / 4.12 | 4.21 / 4.22 |
+| Prototype, close      | 3.68 / 3.65 | 3.72 / 3.65 |
+| Prototype, zoomed out | 4.92 / 4.94 | 4.90 / 4.90 |
+| Skirmish, default     | 5.12 / 5.13 | 5.10 / 5.12 |
+| Skirmish, zoomed out  | 5.62 / 5.62 | 5.66 / 5.63 |
+
+The default prototype view is 0.1–0.15 ms slower; the other views differ by 0.04 ms or less.
+
+| Rendering and load                   | G.2        | G.3        |
+| ------------------------------------ | ---------- | ---------- |
+| Draw calls, default view (both maps) | 219 / 184  | 225 / 190  |
+| Triangles, default view (prototype)  | 2.261 M    | 2.257 M    |
+| Triangles, default view (skirmish)   | 3.791 M    | 3.779 M    |
+| `decorateWorld` at load, prototype   | 170–177 ms | 171–177 ms |
+| `decorateWorld` at load, skirmish    | 588–592 ms | 589–591 ms |
+
+The 6 extra draw calls are the additional prop models (one instanced draw per model part).
+Triangles fall slightly: the removed trees were heavier than the new props.
+
+### What I think of it, and what is left
+
+- Close up the houses look lived in, and nothing crowds a door or pokes into a path any more.
+- **At play zoom the props are small.** They read as detail, not as shapes, as the audit
+  expected.
+- **The village has less greenery.** With the garden trees gone, the lawn between the buildings
+  is plain. If that feels bare, a few trees could return in chosen places away from the
+  buildings; that would be a separate step.
+- **A lying sack** looks like a pale cushion when seen alone; they are stacked in pairs or piles
+  except the single ones at the market and mill.
+- The **market and mill** models already carried crates and sacks, so their new props add
+  little.
+- The two sets of lumber at the lumbermill sit next to the model's own logs, and the one behind
+  it is mostly out of sight from the default camera.
+- Weapons that stand in a rack would suit the barracks, but need another source than this
+  pack's props.
