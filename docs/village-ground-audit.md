@@ -373,3 +373,103 @@ The first version re-uploaded only the changed rows of the mask. New buildings t
 yard, with no error: three.js r187 supports partial texture uploads for four-channel textures
 only. It now uploads the whole mask. G.2 should keep that in mind when it adds a paving
 channel.
+
+## 9. G.2 result: paving
+
+_Built 2026-12-01 after G.1 was approved. Waiting for review._
+
+**What changed:** the village square, a short stretch of each main street and the doorsteps are
+paved with grey cobbles in three sizes with some larger slabs. Tones are darker and closer
+together than in mockup B, and a few stones are warmer to tie them to the gravel.
+
+- **Whole stones.** A stone is drawn whole or not at all, so edges are made of stones.
+- **The streets break up.** Paving is solid up to about 7.5 units from the middle of the square
+  and gone by 17. In between, stones drop out one by one and get a little smaller.
+- **Doorsteps** are loose-laid stones without a mortar bed, at the Town Hall, houses, mill,
+  bakery, lumbermill, barracks and library. The well, market, storehouse, mines, archery range,
+  siege workshop, towers, quarry, fields and walls get none. The house with side stairs
+  (`building_home_B`) has its stones at the foot of the stairs, placed from the model's
+  measured geometry. Newly built buildings get theirs too.
+- Everything is cosmetic and client-only. The simulation is unchanged, and nothing was
+  downloaded: the stone pattern is generated in code.
+
+| View                           | G.1                                                | G.2                                               |
+| ------------------------------ | -------------------------------------------------- | ------------------------------------------------- |
+| Village                        | ![](village-ground-audit/g2/before-p-default.jpg)  | ![](village-ground-audit/g2/after-p-default.jpg)  |
+| Square                         | ![](village-ground-audit/g2/before-p-square.jpg)   | ![](village-ground-audit/g2/after-p-square.jpg)   |
+| Square and Town Hall, close    | ![](village-ground-audit/g2/before-p-hall.jpg)     | ![](village-ground-audit/g2/after-p-hall.jpg)     |
+| North street breaking up       | ![](village-ground-audit/g2/before-p-street.jpg)   | ![](village-ground-audit/g2/after-p-street.jpg)   |
+| House door                     | ![](village-ground-audit/g2/before-p-door.jpg)     | ![](village-ground-audit/g2/after-p-door.jpg)     |
+| House with side stairs         | ![](village-ground-audit/g2/before-p-stairsNW.jpg) | ![](village-ground-audit/g2/after-p-stairsNW.jpg) |
+| House, close                   | ![](village-ground-audit/g2/before-p-house.jpg)    | ![](village-ground-audit/g2/after-p-house.jpg)    |
+| Newly built buildings          | ![](village-ground-audit/g2/before-p-built.jpg)    | ![](village-ground-audit/g2/after-p-built.jpg)    |
+| From above                     | ![](village-ground-audit/g2/before-p-top.jpg)      | ![](village-ground-audit/g2/after-p-top.jpg)      |
+| Zoomed out                     | ![](village-ground-audit/g2/before-p-zoomed.jpg)   | ![](village-ground-audit/g2/after-p-zoomed.jpg)   |
+| Skirmish: village              | ![](village-ground-audit/g2/before-s-default.jpg)  | ![](village-ground-audit/g2/after-s-default.jpg)  |
+| Skirmish: square               | ![](village-ground-audit/g2/before-s-square.jpg)   | ![](village-ground-audit/g2/after-s-square.jpg)   |
+| Skirmish: from above           | ![](village-ground-audit/g2/before-s-top.jpg)      | ![](village-ground-audit/g2/after-s-top.jpg)      |
+| Skirmish: road to the middle   | ![](village-ground-audit/g2/before-s-road.jpg)     | ![](village-ground-audit/g2/after-s-road.jpg)     |
+| Skirmish: zoomed out           | ![](village-ground-audit/g2/before-s-zoomed.jpg)   | ![](village-ground-audit/g2/after-s-zoomed.jpg)   |
+| Skirmish: turned enemy village | ![](village-ground-audit/g2/before-s-enemy.jpg)    | ![](village-ground-audit/g2/after-s-enemy.jpg)    |
+
+### Moving camera
+
+A script panned the camera in 24 steps of about a quarter pixel with the simulation frozen,
+and measured flicker as the mean second difference of brightness over time (0–255 scale).
+It compared the same paved pixels with paving on and off (G.1 gravel) along the same path.
+"Jumps" is the share of samples above 24.
+
+| Camera distance (the game allows 15–120) | Paved pixels: G.2 (mean / jumps) | Same pixels: G.1 (mean / jumps) | Rest of the frame (mean / jumps) |
+| ---------------------------------------- | -------------------------------- | ------------------------------- | -------------------------------- |
+| 18                                       | 0.59 / 0.43 %                    | 0.34 / 0.40 %                   | 0.61 / 0.55 %                    |
+| 42 (default)                             | 1.18 / 0.72 %                    | 0.87 / 0.78 %                   | 0.89 / 0.67 %                    |
+| 70                                       | 1.98 / 1.33 %                    | 1.64 / 1.40 %                   | 1.06 / 0.73 %                    |
+| 110                                      | 2.05 / 1.73 %                    | 1.98 / 1.86 %                   | 1.06 / 0.73 %                    |
+
+Mean flicker is 0.07–0.34 above plain gravel, and large jumps are about as frequent as on
+gravel. **The numbers show no shimmer from the paving beyond what the gravel and its rim
+already have.** Nobody has watched it move on a real screen. Starting the distance fade
+earlier made no measurable difference, so it was left as it is.
+
+### Measurements
+
+Headless Chrome with the GPU, frame limit off, 1440×900, Vite dev build, G.1 and G.2 in
+alternation, two rounds, each value the middle of three 4-second runs.
+
+Average frame time in ms (round 1 / round 2):
+
+| View                  | G.1         | G.2         |
+| --------------------- | ----------- | ----------- |
+| Prototype, default    | 4.17 / 4.39 | 4.41 / 4.39 |
+| Prototype, close      | 3.61 / 3.73 | 4.10 / 3.85 |
+| Prototype, zoomed out | 4.95 / 5.30 | 5.48 / 5.24 |
+| Skirmish, default     | 5.08 / 5.44 | 5.28 / 5.39 |
+| Skirmish, zoomed out  | 5.81 / 5.90 | 6.01 / 5.92 |
+
+G.2 is at most about 0.5 ms slower. In round 2 the two differ by 0.12 ms or less, and one
+build varies by up to 0.35 ms between rounds. A weak GPU was not tested.
+
+| CPU and memory                      | G.1                                 | G.2                                 |
+| ----------------------------------- | ----------------------------------- | ----------------------------------- |
+| `decorateWorld` at load, prototype  | 163–166 ms                          | 185–195 ms                          |
+| `decorateWorld` at load, skirmish   | 504–505 ms                          | 623–626 ms                          |
+| Village textures on the GPU         | 0.9 / 1.6 MB (prototype / skirmish) | 1.8 / 3.2 MB, plus a 0.5 MB pattern |
+| Stamping one yard / one doorstep    | 0.3–0.4 ms / –                      | 0.4 ms / 0.3–0.4 ms                 |
+| Generating the stone pattern (once) | –                                   | 1.3–1.6 ms                          |
+
+**A regression found by this comparison and fixed:** the first G.2 commit raised
+`decorateWorld` to about 2.1 s (prototype) and 3.2–3.3 s (skirmish), because it measured each
+texel against every segment of its road. It now takes one segment at a time. The paving masks
+are byte-identical to the slow version's on both maps, so the screenshots still apply.
+
+### What I think of it, and what is left
+
+- The square is now a clear centre, and the grey ties it to the foundations, stairs and walls.
+- **Zoomed far out** the pattern fades to its average, so the square is a calm grey-beige
+  area without visible stones.
+- **Doorsteps** are a handful of stones, and their layout depends on where the building lands
+  on the pattern: some look like a laid step, some more like stepping stones.
+- A **narrow strip of gravel** remains right in front of the Town Hall gate.
+- The paving's joint outline is subtle. Very close up, loose stones look flat: they have a
+  darker border, but no height.
+- The rocks and garden trees around the houses are still there. G.3 replaces them.
