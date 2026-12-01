@@ -1,10 +1,18 @@
 import { useFrame } from '@react-three/fiber';
-import { distanceToFootprint, footprintBounds, type PlacedFootprint } from '@roe/shared';
+import type { Ruin } from '@roe/sim';
 import { useEffect, useMemo, useRef } from 'react';
 import { Color, DoubleSide, MeshStandardMaterial, Vector3, type Group } from 'three';
 import type { GroundCover as GroundCoverData, GroundCoverItem } from '../../world/groundCover';
-import { shapeDistance, type GroundShape } from '../../world/villageGround';
-import { boundsOverlap, FLATTEN_REACH, GENERATED_GROUND, type GroundLevel } from './groundLevel';
+import type { YardBuilding } from '../../world/villageGround';
+import {
+  chunkChanges,
+  coverBlockers,
+  coverRuins,
+  keptItems,
+  type CoverBlocker,
+  type CoverRuin,
+} from './groundCoverChanges';
+import { GENERATED_GROUND, type GroundLevel } from './groundLevel';
 import { createFlowerGeometry, createGrassPatchGeometry } from './groundCoverGeometry';
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
 import { StaticInstances } from './StaticInstances';
@@ -88,17 +96,26 @@ function packChunk(
 }
 
 /**
- * Chunks are packed once from the generated world. After a placement only the chunks
- * that a new building's flattening area touches are rebuilt (removing cover under the
- * building and re-seating the rest); all other chunks keep their exact objects, so
- * their GPU buffers aren't re-uploaded.
+ * Rebuilt chunks by base chunk list, then chunk key: reused while their signature
+ * (`chunkChanges`) stays the same. A new base (another world) starts a fresh cache.
+ */
+const rebuiltChunks = new WeakMap<
+  object,
+  Map<string, { signature: string; packed: ReturnType<typeof packChunk> }>
+>();
+
+/**
+ * Chunks are packed once from the generated world. A chunk that a placed building's
+ * flattening area touches is rebuilt (removing cover under the building and on yards,
+ * re-seating the rest) only when what it depends on changes; every other chunk keeps
+ * its exact objects, so their GPU buffers aren't re-uploaded.
  */
 function useChunks(
   items: readonly GroundCoverItem[],
   colors: readonly string[],
   groundLevel: GroundLevel,
-  blockers: readonly PlacedFootprint[],
-  yards: readonly GroundShape[],
+  blockers: readonly CoverBlocker[],
+  ruins: readonly CoverRuin[],
 ) {
   const base = useMemo(() => {
     const palette = colors.map((c) => new Color(c));
@@ -130,37 +147,40 @@ function useChunks(
   }, [items, colors]);
 
   return useMemo(() => {
-    const changes = blockers.map((f) => ({
-      footprint: f,
-      area: footprintBounds(f, FLATTEN_REACH),
-    }));
+    let cache = rebuiltChunks.get(base);
+    if (!cache) rebuiltChunks.set(base, (cache = new Map()));
+    const rebuilt = cache;
     return base.map((chunk) => {
-      const touching = changes.filter((c) => boundsOverlap(c.area, chunk.bounds));
-      if (touching.length === 0) return chunk;
+      const changes = chunkChanges(chunk.bounds, blockers, ruins);
+      if (changes.touching.length === 0) return chunk;
+      // `groundLevel` only differs from the generated world inside touching areas, where
+      // the heights follow the buildings and ruins in the signature.
+      const cached = rebuilt.get(chunk.key);
+      if (cached?.signature === changes.signature) return { ...chunk, ...cached.packed };
       // Nothing grows under buildings placed after the world was generated, or on their
       // gravel yards.
-      const kept = chunk.items.filter(
-        (t) =>
-          !touching.some((c) => distanceToFootprint(c.footprint, t.x, t.z, 0.4) === 0) &&
-          !yards.some((yard) => shapeDistance(yard, t.x, t.z) > -0.2),
-      );
-      return { ...chunk, ...packChunk(kept, chunk.palette, groundLevel) };
+      const packed = packChunk(keptItems(chunk.items, changes), chunk.palette, groundLevel);
+      rebuilt.set(chunk.key, { signature: changes.signature, packed });
+      return { ...chunk, ...packed };
     });
-  }, [base, blockers, yards, groundLevel]);
+  }, [base, blockers, ruins, groundLevel]);
 }
 
 interface GroundCoverProps {
   cover: GroundCoverData;
   /** Ground height lookup; ground cover is re-seated when it changes. */
   groundLevel: GroundLevel;
-  /** Footprints of buildings placed after world generation; ground cover under them is removed. */
-  blockers: readonly PlacedFootprint[];
-  /** Gravel yards of those buildings. */
-  yards: readonly GroundShape[];
+  /**
+   * Buildings placed after world generation (without walls): ground cover on them and on
+   * their gravel yards is removed. Keep the array stable while they don't change.
+   */
+  placed: readonly YardBuilding[];
+  /** Destroyed buildings: their flattened ground stays. */
+  ruins: readonly Ruin[];
 }
 
 /** Instanced grass patches and flower clusters, chunked and distance-culled; no shadows. */
-export function GroundCover({ cover, groundLevel, blockers, yards }: GroundCoverProps) {
+export function GroundCover({ cover, groundLevel, placed, ruins }: GroundCoverProps) {
   const assets = useMemo(
     () => ({
       grassGeometry: createGrassPatchGeometry(10, 0.55),
@@ -172,8 +192,10 @@ export function GroundCover({ cover, groundLevel, blockers, yards }: GroundCover
   );
   useEffect(() => () => Object.values(assets).forEach((asset) => asset.dispose()), [assets]);
 
-  const grassChunks = useChunks(cover.tufts, TUFT_COLORS, groundLevel, blockers, yards);
-  const flowerChunks = useChunks(cover.flowers, FLOWER_COLORS, groundLevel, blockers, yards);
+  const blockers = useMemo(() => coverBlockers(placed), [placed]);
+  const ruinAreas = useMemo(() => coverRuins(ruins), [ruins]);
+  const grassChunks = useChunks(cover.tufts, TUFT_COLORS, groundLevel, blockers, ruinAreas);
+  const flowerChunks = useChunks(cover.flowers, FLOWER_COLORS, groundLevel, blockers, ruinAreas);
   const chunks = useMemo(
     () => [
       ...grassChunks.map((c) => ({ ...c, geometry: 'grass' as const })),

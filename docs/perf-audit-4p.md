@@ -1,7 +1,7 @@
 # Performance audit: short freezes in a 4-player skirmish
 
-_2026-12-01. Profiling only: no game or source code changed. **Waiting for review**; nothing
-from the fix list is implemented._
+_2026-12-01. Reviewed; fixes 1–3 are implemented (see [Fixes 1–3: result](#fixes-13-result)).
+The rest of the fix list is not._
 
 ## Summary
 
@@ -256,6 +256,76 @@ bigger armies or the server running several matches.
 Also noticed, not investigated: three.js repeatedly works out shader settings during the
 shadow pass (about 4 ms per second), and one frame of about 30 ms compiled a shader in
 mid-game.
+
+## Fixes 1–3: result
+
+_2026-12-01, one client-only milestone. No gameplay, simulation or pathfinding code changed._
+
+1. **Each grass chunk is tested only against the yards near it**
+   ([groundCoverChanges.ts](../apps/client/src/render/scene/groundCoverChanges.ts), `keptItems`).
+   Outside its bounds a yard is at least 2 units away, and a tuft is only removed within
+   0.2, so this cannot change which tufts are kept.
+2. **Only affected grass chunks are rebuilt.** Each chunk has a signature: the placed
+   buildings whose flattening area reaches it, the yards that can reach it, and the ruins
+   that level ground in it (ground heights come only from non-wall buildings and ruins).
+   [GroundCover.tsx](../apps/client/src/render/scene/GroundCover.tsx) keeps the last
+   packed buffers of each rebuilt chunk and re-packs a chunk only when its signature
+   changes, so a new building normally rebuilds one or two chunks.
+3. **The known-buildings list keeps its array when the same buildings are in it**
+   ([knowledge.ts](../apps/client/src/render/fog/knowledge.ts)). `World` used that array
+   changing as its cue to re-check which ruins are explored, so ruins now have their own
+   small subscription (`useExploredRuins`) that changes only when the set of explored ruins
+   does.
+
+### Measurements
+
+Same scenario as the audit: seed 1, Hard computer players
+(`defensive,aggressive,balanced`), the local seat computer-controlled (Hard, balanced),
+fast-forwarded to minute 25. It reproduced the audit's snapshot exactly: 241 units and 178
+buildings. Then 15 s warm-up and 60 s recorded, 1440×900, headless Chrome with Metal. Frame
+times come from `requestAnimationFrame` and the browser's long-task reports, without a
+Chrome trace this time. The production build is the normal minified one. During the runs the
+machine's load average was 6–8 from other programs. The building list changed 7 times in every
+recording.
+
+| 60 s at minute 25            | Production before  | Production after (2 runs) | Dev before                    | Dev after             |
+| ---------------------------- | ------------------ | ------------------------- | ----------------------------- | --------------------- |
+| Average fps                  | 57.0               | 59.9 / 60.0               | 51.6                          | 58.8                  |
+| Frame time p50 / p95 / p99   | 16.7 / 16.8 / 16.8 | 16.7 / 16.8 / 16.8        | 16.7 / 16.8 / 33.4            | 16.7 / 16.8 / 33.3    |
+| Freezes (frames over 100 ms) | 5: 600–617 ms      | **0 / 0**                 | 5: 1,200–1,267 ms             | **0**                 |
+| Frames over 34 ms            | 5                  | **0 / 0**                 | 18                            | 6                     |
+| Worst frames                 | 617, 617, 600 ms   | 33 ms (two refreshes)     | 1,267, 1,250, 1,217 ms        | 83, 83, 83, 67, 50 ms |
+| Long tasks (over 50 ms)      | 5: 604–632 ms      | none                      | 14: 5 of 1.2 s, 9 of 50–54 ms | 7: 50–93 ms           |
+
+- In production the freezes are gone, and no frame took longer than two screen refreshes.
+  The remaining work of a building change (cause 2) no longer shows as a long frame in the
+  minified build. The audit's trial builds were unminified and traced, so their 41–66 ms
+  are not directly comparable.
+- The dev build still has a few frames of 50–93 ms. Fix 4 is the next step if these are
+  noticeable in play.
+
+### The grass is unchanged
+
+- **Exact check:** a hash of every grass and flower instance buffer (positions, rotations,
+  sizes, colors) after fast-forwarding, which rebuilt the grass a few hundred times on the way:
+
+  | Map                                                                 | Chunks | Instances | Before     | After      |
+  | ------------------------------------------------------------------- | ------ | --------- | ---------- | ---------- |
+  | Prototype, local seat computer-controlled, minute 15 (34 buildings) | 113    | 41,235    | `df11c283` | `df11c283` |
+  | Skirmish, 4 players, minute 25 (178 buildings)                      | 188    | 67,667    | `2f124411` | `2f124411` |
+
+- **Screenshots** (map revealed, simulation paused, same tick): prototype
+  [before](perf-audit-4p/fix-prototype-before.jpg) / [after](perf-audit-4p/fix-prototype-after.jpg),
+  skirmish [before](perf-audit-4p/fix-skirmish-before.jpg) / [after](perf-audit-4p/fix-skirmish-after.jpg).
+  2.2–2.8 % of pixels differ in each pair. The [difference image](perf-audit-4p/fix-skirmish-diff.jpg)
+  shows only units (their animation keeps running) and single grass tips (the wind sway
+  keeps running).
+- New unit tests: the narrowed yard test keeps exactly what testing every yard keeps
+  (20,000 tufts around a village of every yard kind), and the signature changes for
+  buildings and ruins that reach a chunk and not for others.
+
+The measuring hook was temporary and is not in the repository: it exposed the stores and
+the three.js root to the script and let the computer play the local seat (`?localai`).
 
 ## Limits of this audit
 

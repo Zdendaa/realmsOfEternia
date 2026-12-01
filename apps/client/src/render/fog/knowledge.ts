@@ -5,6 +5,7 @@ import {
   isVisible,
   type BuildingInstance,
   type GameState,
+  type Ruin,
   type Vision,
 } from '@roe/sim';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
@@ -47,6 +48,9 @@ export function exploredAt(x: number, z: number): boolean {
   return revealed(vision) || isExplored(vision as Vision, x, z);
 }
 
+const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
 let cache: {
   buildings: readonly BuildingInstance[] | null;
   version: number;
@@ -59,7 +63,7 @@ let cache: {
  * The buildings the local player knows: their own as they are, and everyone else\'s as
  * last seen (current while in sight; ghosts in the fog, also of buildings destroyed out
  * of sight). Never-seen buildings are left out. Recomputed only when the buildings or
- * the vision change; the same array otherwise.
+ * the vision change, and the same array as long as it holds the same buildings.
  */
 export function knownBuildings(state: GameState): readonly BuildingInstance[] {
   const vision = localVision();
@@ -81,6 +85,9 @@ export function knownBuildings(state: GameState): readonly BuildingInstance[] {
     const seen = [...vision.lastSeen.values()].sort((a, b) => a.id - b.id);
     known = [...own, ...seen];
   }
+  // The vision changes several times a second while the same buildings stay known: keep
+  // the old array then, so everything drawn from it isn't rebuilt.
+  if (sameItems(known, cache.known)) known = cache.known;
   cache = { buildings: state.buildings, version, reveal, viewer: eyes, known };
   return known;
 }
@@ -94,3 +101,15 @@ export function useKnownBuildings(): readonly BuildingInstance[] {
   // Read with the state on every store change; the cache keeps the array stable.
   return useGameStore((s) => knownBuildings(s.state)) as readonly BuildingInstance[];
 }
+
+let exploredCache: readonly Ruin[] = [];
+
+/** The ruins on ground the local player has explored; the same array while that holds. */
+export function exploredRuins(state: GameState): readonly Ruin[] {
+  const explored = state.ruins.filter((r) => exploredAt(r.x, r.z));
+  if (!sameItems(explored, exploredCache)) exploredCache = explored;
+  return exploredCache;
+}
+
+/** React hook: the explored ruins, re-rendering only when they change. */
+export const useExploredRuins = (): readonly Ruin[] => useGameStore((s) => exploredRuins(s.state));

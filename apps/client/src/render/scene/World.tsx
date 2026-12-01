@@ -3,7 +3,6 @@ import { footprintBounds, type HeightField } from '@roe/shared';
 import { isStartingBuilding, toPlacedFootprint, type BuildingInstance, type Ruin } from '@roe/sim';
 import { Suspense, useMemo } from 'react';
 import type { ClientWorld } from '../../world/decorateWorld';
-import { yardShape } from '../../world/villageGround';
 import { ConstructionSites, type SiteView } from '../construction/ConstructionSites';
 import { ATMOSPHERE } from './atmosphere';
 import { Deposits } from './Deposits';
@@ -17,7 +16,7 @@ import { Settlement, type OwnedBuilding } from './settlement/Settlement';
 import { SpinningParts, type AnimatedBuilding } from './settlement/SpinningParts';
 import { Sky } from './Sky';
 import { Ruins } from './Ruins';
-import { exploredAt, useKnownBuildings } from '../fog/knowledge';
+import { useExploredRuins, useKnownBuildings } from '../fog/knowledge';
 import { Stumps } from './Stumps';
 import { Terrain } from './Terrain';
 import { Trees } from './Trees';
@@ -52,12 +51,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
   // What the player knows (own buildings, others as last seen in the fog) is drawn; the
   // terrain and the cosmetic layers follow the real buildings.
   const known = useKnownBuildings();
-  const exploredRuins = useMemo(
-    () => ruins.filter((r) => exploredAt(r.x, r.z)),
-    // Re-checked when the ruins or the known buildings (the vision) change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ruins, known],
-  );
+  const exploredRuins = useExploredRuins();
   // Finished buildings are instanced per model; sites get their own construction look.
   const placedBuildings = useMemo(
     () =>
@@ -123,10 +117,6 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
   const groundFootprints = useStableFootprints(
     useMemo(() => placedByPlayers.filter((b) => !isWall(b.type)), [placedByPlayers]),
   );
-  const placedYards = useMemo(
-    () => groundFootprints.flatMap((f) => yardShape(f) ?? []),
-    [groundFootprints],
-  );
   // Terrain only changes near these buildings (footprint + flatten reach).
   const groundLevel = useMemo(
     () =>
@@ -152,8 +142,8 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
       <GroundCover
         cover={world.groundCover}
         groundLevel={groundLevel}
-        blockers={groundFootprints}
-        yards={placedYards}
+        placed={groundFootprints}
+        ruins={ruins}
       />
       <Deposits deposits={world.deposits} heights={heights} buildings={buildings} />
       <Suspense fallback={null}>
