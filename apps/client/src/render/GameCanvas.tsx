@@ -49,6 +49,9 @@ export function GameCanvas() {
     <Canvas
       className="game-canvas"
       shadows="percentage"
+      // The fog pass antialiases the scene in its own multisampled target and only draws a
+      // full-screen image here, so a multisampled canvas would be paid for nothing.
+      gl={{ antialias: false }}
       dpr={[1, 2]}
       camera={{ position: CAMERA_START, fov: 45, near: 0.5, far: 1500 }}
       onCreated={({ gl }) => {

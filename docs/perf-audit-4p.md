@@ -2,8 +2,8 @@
 
 _2026-12-01. Reviewed; fixes 1–3 are implemented (see [Fixes 1–3: result](#fixes-13-result)).
 The rest of the fix list is not. The sustained frame rate in the late game was measured
-afterwards ([Sustained frame rate](#sustained-frame-rate-in-the-late-game-gpu)): **waiting
-for review**._
+afterwards ([Sustained frame rate](#sustained-frame-rate-in-the-late-game-gpu), reviewed), and
+S1 and S2 are implemented ([S1 and S2: result](#s1-and-s2-result)): **waiting for review**._
 
 ## Summary
 
@@ -490,6 +490,76 @@ only some single frames ran late.
   p95 of 20.6 ms may partly be the headless pacing (the 1440×900, pixel ratio 1 recordings
   above had p95 16.8 ms).
 - Combined savings were measured only for the pairs listed.
+
+## S1 and S2: result
+
+_2026-12-01, client rendering only. No gameplay changes. S3 (lower resolution) is not done.
+**Waiting for review.**_
+
+- **S1:** the canvas is created without antialiasing
+  ([GameCanvas.tsx](../apps/client/src/render/GameCanvas.tsx), `gl={{ antialias: false }}`).
+  The scene is still antialiased in the fog pass's own target.
+- **S2:** that target uses 4× MSAA below pixel ratio 2 and none at pixel ratio 2 or more
+  ([FogPass.tsx](../apps/client/src/render/fog/FogPass.tsx), `SCENE_SAMPLES`). The target is
+  now also resized when only the pixel ratio changes, for example when the window moves to
+  another screen. Before, it kept its old size until the window was resized.
+- **Why none rather than 2×:** at pixel ratio 2, 2× saved only 0.8–1.0 ms (far 9.8 → 8.8,
+  default 9.0 → 8.2), against 2.6 ms for none (far 9.8 → 7.2, default 9.0 → 6.4). In the
+  screenshots 2× looks almost exactly like 4×. Going back to 2× is one number
+  (`SCENE_SAMPLES.highDensity`).
+
+### Frame time (uncapped, ms per frame, median; same scenario and method as above)
+
+| Window, pixel ratio                | View    | Before | After   | fps before → after |
+| ---------------------------------- | ------- | ------ | ------- | ------------------ |
+| 1440×900, pixel ratio 1            | Default | 4.8    | 4.2     | 200 → 194          |
+|                                    | Far     | 5.0    | 4.6     | 188 → 179          |
+| 1440×900, pixel ratio 2            | Default | 9.1    | **5.5** | 105 → 163          |
+|                                    | Far     | 9.8    | **5.9** | 101 → 151          |
+| 1728×1080, pixel ratio 2 (16-inch) | Default | 11.7   | **6.6** | 82 → 139           |
+|                                    | Far     | 12.0   | **7.2** | 81 → 128           |
+
+- At pixel ratio 1 nothing meaningful changed: the median frame is a little shorter and
+  the average fps a little lower, both within the run-to-run noise. The scene keeps its 4×
+  MSAA there, and the canvas's own multisampling was cheap at that size.
+- At pixel ratio 2 the GPU needs 40–45 % less per frame. In the 16-inch window the frame
+  now takes 6.6–7.2 ms, out of the 16.7 ms a 60 Hz frame allows.
+- With the 60 Hz cap (16-inch window) both builds held 59.8 fps, with p95 frame-to-frame
+  times of 20.1–20.6 ms and at most 33 ms. These are the same before and after, so this
+  p95 is headless Chrome's frame pacing, not rendering cost. That answers the open question
+  in the limits of the previous part.
+
+### Edges (screenshots)
+
+The sim was running during the shots, so units differ between before and after. Each shot is
+the middle 960×600 device pixels of the 3D view, without the HUD. At pixel ratio 2 that is
+480×300 screen points, shown here twice as large as on a Retina screen.
+
+- **Pixel ratio 2, no scene MSAA:** diagonal edges get small steps, most visibly on thin
+  parts (the town hall's roof trim, mill sails, fences, the door). Prototype close-up
+  [before](perf-audit-4p/s12-prototype-close-ratio2-before.jpg) /
+  [after](perf-audit-4p/s12-prototype-close-ratio2-after.jpg). Skirmish default view
+  [before (4×)](perf-audit-4p/s12-skirmish-default-ratio2-before.jpg) /
+  [2× for comparison](perf-audit-4p/s12-skirmish-default-ratio2-msaa2.jpg) /
+  [after (none)](perf-audit-4p/s12-skirmish-default-ratio2-after.jpg).
+- **Pixel ratio 1:** the scene looks the same
+  ([before](perf-audit-4p/s12-prototype-default-ratio1-before.jpg) /
+  [after](perf-audit-4p/s12-prototype-default-ratio1-after.jpg)). The command marker, the
+  only thing drawn straight to the canvas, has slightly harder diagonal edges on its chevrons
+  (enlarged 3×: [before](perf-audit-4p/s12-marker-ratio1-before-3x.jpg) /
+  [after](perf-audit-4p/s12-marker-ratio1-after-3x.jpg)). Its ring, which fades out, looks
+  the same.
+
+### Limits
+
+- **Still frames only:** without MSAA, thin edges may shimmer while the camera moves. That
+  was not checked and is worth a look on a real Retina screen. If it bothers you, switch to
+  2× (see above).
+- Same machine, headless browser and single runs as the previous part.
+- Pixel ratios between 1 and 2 (for example 1.5 on some Windows laptops) keep 4×.
+- Only in dev builds, when the AI inspector watches a computer player that has no fog view,
+  the scene is drawn straight to the canvas and is now not antialiased at all. Normal play
+  always has the fog pass.
 
 ## Limits of this audit
 

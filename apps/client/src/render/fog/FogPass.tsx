@@ -170,6 +170,15 @@ function renderOverlay(gl: WebGLRenderer, camera: Camera, depth: DepthTexture) {
   gl.autoClear = autoClear;
 }
 
+/**
+ * Multisampling of the scene target, by pixel ratio. This is the scene's only
+ * antialiasing (the canvas has none). At pixel ratio 2 there are four times as many
+ * pixels, edges are already fine, and samples cost the most (S2 in perf-audit-4p.md).
+ */
+const SCENE_SAMPLES = { standard: 4, highDensity: 0 } as const;
+const samplesFor = (pixelRatio: number) =>
+  pixelRatio >= 2 ? SCENE_SAMPLES.highDensity : SCENE_SAMPLES.standard;
+
 /** The pass's GPU objects and its per-frame render (a plain object, outside React). */
 function createFogPass(vision: Vision) {
   const fog = createFogTexture(vision);
@@ -181,10 +190,20 @@ function createFogPass(vision: Vision) {
   screen.add(quad);
   const screenCamera = new OrthographicCamera();
   const depthTexture = new DepthTexture(1, 1);
-  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture });
+  const target = new WebGLRenderTarget(1, 1, {
+    type: HalfFloatType,
+    samples: SCENE_SAMPLES.standard,
+    depthTexture,
+  });
 
   return {
-    setSize(width: number, height: number) {
+    setSize(width: number, height: number, pixelRatio: number) {
+      const samples = samplesFor(pixelRatio);
+      if (target.samples !== samples) {
+        // Takes effect when the target is set up again on its next use.
+        target.samples = samples;
+        target.dispose();
+      }
       target.setSize(width, height);
     },
     render(gl: WebGLRenderer, scene: Object3D, camera: Camera, delta: number, reveal: boolean) {
@@ -219,6 +238,7 @@ function createFogPass(vision: Vision) {
 export function FogPass() {
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
+  const pixelRatio = useThree((s) => s.viewport.dpr);
   const pass = useMemo(() => {
     const vision = localVision();
     return vision ? createFogPass(vision) : null;
@@ -226,8 +246,9 @@ export function FogPass() {
 
   useEffect(() => {
     const drawing = gl.getDrawingBufferSize(new Vector2());
-    pass?.setSize(drawing.x, drawing.y);
-  }, [gl, size, pass]);
+    pass?.setSize(drawing.x, drawing.y, pixelRatio);
+    // The pixel ratio changes the drawing buffer too (a window moved to another screen).
+  }, [gl, size, pixelRatio, pass]);
   useEffect(() => () => pass?.dispose(), [pass]);
 
   useFrame(({ scene, camera }, delta) => {
