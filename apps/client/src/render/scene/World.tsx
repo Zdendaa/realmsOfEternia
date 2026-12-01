@@ -1,5 +1,5 @@
 import { BUILDINGS, isWall, towerOf, type BuildingDefinition } from '@roe/game-data';
-import { distanceToFootprint, footprintBounds, type HeightField } from '@roe/shared';
+import { footprintBounds, type HeightField } from '@roe/shared';
 import { isStartingBuilding, toPlacedFootprint, type BuildingInstance, type Ruin } from '@roe/sim';
 import { Suspense, useMemo } from 'react';
 import type { ClientWorld } from '../../world/decorateWorld';
@@ -112,12 +112,11 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
     [known],
   );
 
-  // Buildings placed by players: cosmetic layers (grass, props) are cleared under them.
+  // Buildings placed by players: grass is cleared under them.
   const placedByPlayers = useMemo(
     () => buildings.filter((b) => !isStartingBuilding(world, b)),
     [world, buildings],
   );
-  const playerFootprints = useStableFootprints(placedByPlayers);
   // Walls are left out of the ground's layers: they don't flatten the terrain, and grass
   // or stumps under one are hidden inside it. Drawing or losing walls then rebuilds none
   // of the grass, trees or ground heights.
@@ -137,14 +136,6 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
       ),
     [heights, groundFootprints],
   );
-  const props = useMemo(
-    () =>
-      world.props
-        .filter((p) => !playerFootprints.some((f) => distanceToFootprint(f, p.x, p.z, 0.5) === 0))
-        .map((p) => ({ ...p, y: groundLevel.at(p.x, p.z, p.y) })),
-    [world, playerFootprints, groundLevel],
-  );
-
   return (
     <>
       <fog attach="fog" args={[ATMOSPHERE.skyHorizon, ATMOSPHERE.fogNear, ATMOSPHERE.fogFar]} />
@@ -173,7 +164,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
           resourceNodes={resourceNodes}
         />
         <Rocks items={rocks} groundLevel={groundLevel} resourceNodes={resourceNodes} />
-        <Settlement buildings={placedBuildings} props={props} />
+        <Settlement buildings={placedBuildings} />
         <Ruins ruins={exploredRuins} buildings={known} heights={heights} />
         <FieldCrops fields={cropFields} />
         <SpinningParts buildings={animated} />

@@ -28,7 +28,6 @@ const CAMP: SettlementLayout = {
   paths: [],
   pathWidth: 2,
   ground: { square: [], mainPaths: [] },
-  props: { around: [], models: [], perBuilding: { min: 0, max: 0 } },
   startingSerfs: 5,
 };
 const BARRACKS = 2;

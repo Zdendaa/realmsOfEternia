@@ -1,26 +1,30 @@
-import { forestModelPath } from '../assets/forestPack.js';
+import { HEXAGON_PACK } from '../assets/hexagonPack.js';
 
 export interface PropDefinition {
-  id: string;
   /** Model file, relative to the client's public root. */
   modelPath: string;
-  /** Base uniform scale (model units → world units). */
-  scale: number;
+  /** What it covers on the ground, in model units (measured from the model). */
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
-/**
- * Small decorative models around the houses, from the KayKit Forest pack like the forests
- * and quarryable rocks, so the village shows the same tree and rock style as the map. The
- * building packs have no standalone village clutter (barrels, crates and fences are baked
- * into the buildings).
- */
+const prop = (file: string, halfX: number, halfZ: number): PropDefinition => ({
+  modelPath: `${HEXAGON_PACK.modelDir}props/${file}.glb`,
+  bounds: { minX: -halfX, maxX: halfX, minZ: -halfZ, maxZ: halfZ },
+});
+
+/** Hexagon pack clutter that stands beside buildings (see `BUILDING_PROPS`). */
 export const PROPS = {
-  rocksSmall: { id: 'rocksSmall', modelPath: forestModelPath('Rock_3_A'), scale: 1.3 },
-  rocks: { id: 'rocks', modelPath: forestModelPath('Rock_3_G'), scale: 0.85 },
-  // Young garden trees, about 3 units tall: smaller than the forest trees.
-  gardenTreeA: { id: 'gardenTreeA', modelPath: forestModelPath('Tree_1_A'), scale: 0.72 },
-  gardenTreeB: { id: 'gardenTreeB', modelPath: forestModelPath('Tree_2_A'), scale: 0.65 },
-  gardenTreeC: { id: 'gardenTreeC', modelPath: forestModelPath('Tree_1_B'), scale: 0.6 },
+  barrel: prop('barrel', 0.1, 0.1),
+  bucketWater: prop('bucket_water', 0.07, 0.07),
+  bucketArrows: prop('bucket_arrows', 0.07, 0.072),
+  crateBig: prop('crate_A_big', 0.105, 0.105),
+  crateSmall: prop('crate_A_small', 0.07, 0.07),
+  crateLong: prop('crate_long_A', 0.2, 0.1),
+  pallet: prop('pallet', 0.15, 0.15),
+  sack: prop('sack', 0.053, 0.085),
+  lumber: prop('resource_lumber', 0.345, 0.168),
+  stone: prop('resource_stone', 0.21, 0.18),
+  target: prop('target', 0.12, 0.1),
 } as const satisfies Record<string, PropDefinition>;
 
 export type PropId = keyof typeof PROPS;

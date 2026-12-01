@@ -1,6 +1,5 @@
 import { entrancePoint, type Vec2 } from '@roe/shared';
 import { BUILDINGS, type BuildingId } from '../buildings/definitions.js';
-import type { PropId } from '../props/definitions.js';
 
 export interface BuildingPlacement {
   building: BuildingId;
@@ -21,12 +20,6 @@ export interface SettlementLayout {
     square: readonly Vec2[];
     /** Indices into `paths` drawn as main streets (wider near the square than lanes). */
     mainPaths: readonly number[];
-  };
-  /** Small pack details scattered around these building types (deterministic). */
-  props: {
-    around: readonly BuildingId[];
-    models: readonly PropId[];
-    perBuilding: { min: number; max: number };
   };
   /** Serfs that start next to the first Town Hall. */
   startingSerfs: number;
@@ -118,11 +111,6 @@ export const PROTOTYPE_SETTLEMENT: SettlementLayout = {
     ],
     // The gate path and the roads north and south.
     mainPaths: [0, 1, 2],
-  },
-  props: {
-    around: ['house', 'mill', 'lumbermill', 'market'],
-    models: ['rocksSmall', 'rocksSmall', 'rocks', 'gardenTreeA', 'gardenTreeB', 'gardenTreeC'],
-    perBuilding: { min: 2, max: 4 },
   },
   startingSerfs: 5,
 };

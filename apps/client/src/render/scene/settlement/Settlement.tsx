@@ -10,7 +10,7 @@ import {
 import type { PlayerId } from '@roe/shared';
 import type { PlacedBuilding } from '@roe/sim';
 import { useMemo } from 'react';
-import type { PlacedProp } from '../../../world/decorateWorld';
+import { buildingProps } from '../../../world/buildingProps';
 import { ModelInstances, type ModelInstance } from './ModelInstances';
 import { publicUrl } from './modelAssets';
 import { modelFilesOf } from './modelFiles';
@@ -42,7 +42,15 @@ export type OwnedBuilding = Omit<PlacedBuilding, 'slot'> & {
 
 interface SettlementProps {
   buildings: readonly OwnedBuilding[];
-  props: readonly PlacedProp[];
+}
+
+/** The clutter beside a building, in its owner's colors. */
+function propModels(b: OwnedBuilding): DrawnModel[] {
+  const modelPath = modelPathOf(b.definition, b.id);
+  return buildingProps({ ...b, modelPath }).map(({ modelPath: prop, ...instance }) => ({
+    modelPath: prop,
+    instance: { ...instance, owner: b.ownerId },
+  }));
 }
 
 /**
@@ -99,15 +107,14 @@ function groupByModel(items: readonly DrawnModel[]) {
   return [...groups];
 }
 
-/** Renders settlement buildings and their small props. */
-export function Settlement({ buildings, props }: SettlementProps) {
+/**
+ * Renders settlement buildings and their props. Props come from the same list as the
+ * buildings, so they appear, disappear and hide in the fog together with them.
+ */
+export function Settlement({ buildings }: SettlementProps) {
   const groups = useMemo(
-    () =>
-      groupByModel([
-        ...buildings.flatMap(buildingInstances),
-        ...props.map((p) => ({ modelPath: p.definition.modelPath, instance: p })),
-      ]),
-    [buildings, props],
+    () => groupByModel(buildings.flatMap((b) => [...buildingInstances(b), ...propModels(b)])),
+    [buildings],
   );
 
   return (

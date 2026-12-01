@@ -60,7 +60,6 @@ export const SETTLEMENT: SettlementLayout = {
   ],
   pathWidth: 2,
   ground: { square: [], mainPaths: [] },
-  props: { around: [], models: [], perBuilding: { min: 0, max: 0 } },
   startingSerfs: 0,
 };
 
@@ -79,7 +78,6 @@ export const TOWN: SettlementLayout = {
   paths: [],
   pathWidth: 2,
   ground: { square: [], mainPaths: [] },
-  props: { around: [], models: [], perBuilding: { min: 0, max: 0 } },
   startingSerfs: 5,
 };
 

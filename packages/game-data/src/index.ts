@@ -69,6 +69,12 @@ export type {
   WallModel,
 } from './buildings/types.js';
 export { PROPS, type PropDefinition, type PropId } from './props/definitions.js';
+export {
+  BUILDING_PROPS,
+  type BuildingPropsDefinition,
+  type PropSets,
+  type PropSlot,
+} from './props/buildingProps.js';
 export { STARTING_RESOURCES, STORAGE_BUILDINGS } from './economy/startingResources.js';
 export {
   RESOURCE_IDS,

@@ -25,7 +25,6 @@ const LAYOUT: SettlementLayout = {
   paths: [],
   pathWidth: 2,
   ground: { square: [], mainPaths: [] },
-  props: { around: [], models: [], perBuilding: { min: 0, max: 0 } },
   startingSerfs: 0,
 };
 /** A small camp west and a wave from the north at 20 s; victory by clearing the monsters. */
