@@ -1,9 +1,9 @@
-import { BUILDINGS, isWall, type BuildingDefinition } from '@roe/game-data';
+import { BUILDINGS, isWall, modelPathOf, type BuildingDefinition } from '@roe/game-data';
 import { footprintBounds, type HeightField, type Lake, type MapDefinition } from '@roe/shared';
 import { toPlacedFootprint, type BuildingInstance } from '@roe/sim';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GroundMask } from '../../world/villageGround';
-import { createGroundTexture } from './groundTexture';
+import { createGroundTexture, createPavingPatternTexture } from './groundTexture';
 import {
   buildTerrainGeometry,
   createTerrainColorizer,
@@ -27,7 +27,7 @@ interface TerrainProps {
 /**
  * Heightmap terrain: playable area, border and beyond. The mesh is built once; when
  * buildings are placed, only the vertices around them are re-sampled and their gravel yard
- * is stamped into the ground mask.
+ * and doorstep are stamped into the ground mask.
  */
 export function Terrain({ map, heights, buildings, ground, lakes }: TerrainProps) {
   const colorize = useMemo(() => createTerrainColorizer(map, lakes), [map, lakes]);
@@ -36,9 +36,10 @@ export function Terrain({ map, heights, buildings, ground, lakes }: TerrainProps
   const [appliedIds] = useState(() => new Set(buildings.map((b) => b.id)));
   // A copy that gains the yards of buildings placed since; the world's own stays as made.
   const [villageGround] = useState(() => createGroundTexture(ground));
+  const pavingPattern = useMemo(() => createPavingPatternTexture(map.seed), [map]);
   const { material } = useMemo(
-    () => createTerrainMaterial(map.size / 2, villageGround.texture),
-    [map, villageGround],
+    () => createTerrainMaterial(map.size / 2, villageGround, pavingPattern),
+    [map, villageGround, pavingPattern],
   );
   const lastHeights = useRef(heights);
 
@@ -49,9 +50,10 @@ export function Terrain({ map, heights, buildings, ground, lakes }: TerrainProps
       // Walls neither flatten the ground nor stand on gravel.
       if (appliedIds.has(building.id) || isWall(building.type)) continue;
       appliedIds.add(building.id);
-      villageGround.addYard({
+      villageGround.addBuilding({
         ...toPlacedFootprint(building),
         definition: BUILDINGS[building.type] as BuildingDefinition,
+        modelPath: modelPathOf(BUILDINGS[building.type] as BuildingDefinition, building.id),
       });
       updateTerrainRegion(
         geometry,
@@ -64,7 +66,8 @@ export function Terrain({ map, heights, buildings, ground, lakes }: TerrainProps
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
-  useEffect(() => () => villageGround.texture.dispose(), [villageGround]);
+  useEffect(() => () => villageGround.dispose(), [villageGround]);
+  useEffect(() => () => pavingPattern.dispose(), [pavingPattern]);
 
   return <mesh geometry={geometry} material={material} receiveShadow />;
 }

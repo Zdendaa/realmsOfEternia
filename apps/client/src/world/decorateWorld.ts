@@ -1,4 +1,4 @@
-import { PROPS, type PropDefinition, type SettlementLayout } from '@roe/game-data';
+import { modelPathOf, PROPS, type PropDefinition, type SettlementLayout } from '@roe/game-data';
 import {
   createRng,
   distanceToFootprint,
@@ -22,6 +22,13 @@ import {
   type GroundMask,
   type GroundShape,
 } from './villageGround';
+import {
+  doorstepPaving,
+  squarePaving,
+  stampPaving,
+  streetPaving,
+  type PavingShape,
+} from './villagePaving';
 
 /** Seed offset for prop scattering, independent of other generators. */
 const PROP_SEED_OFFSET = 0x9a0f;
@@ -47,10 +54,12 @@ export interface ClientWorld extends SimWorld {
   groundCover: GroundCover;
 }
 
-/** The streets of every start: its square and its paths, as drawn. */
-function streetShapes(world: SimWorld, settlement: SettlementLayout): GroundShape[] {
+/** The streets of every start (its square and paths, as drawn) and their paving. */
+function villageStreets(world: SimWorld, settlement: SettlementLayout) {
   const { mainPaths, square } = settlement.ground;
-  return world.slots.flatMap((slot, slotIndex) => {
+  const streets: GroundShape[] = [];
+  const paved: PavingShape[] = [];
+  world.slots.forEach((slot, slotIndex) => {
     const corners = square.map((corner) => toSlotPoint(slot, corner));
     const center = {
       x: corners.reduce((sum, c) => sum + c.x, 0) / corners.length,
@@ -59,16 +68,15 @@ function streetShapes(world: SimWorld, settlement: SettlementLayout): GroundShap
     // `world.paths` lists each start's paths in the layout's order, start after start.
     const first = slotIndex * settlement.paths.length;
     const paths = world.paths.slice(first, first + settlement.paths.length);
-    return [
-      ...paths.map((path, i) =>
-        pathShape(
-          path,
-          mainPaths.includes(i) ? mainStreetWidth(center) : () => GROUND_LOOK.width.lane,
-        ),
-      ),
-      polygonShape(corners),
-    ];
+    paths.forEach((path, i) => {
+      const main = mainPaths.includes(i);
+      streets.push(pathShape(path, main ? mainStreetWidth(center) : () => GROUND_LOOK.width.lane));
+      if (main) paved.push(streetPaving(path, center, world.map.seed));
+    });
+    streets.push(polygonShape(corners));
+    paved.push(squarePaving(corners));
   });
+  return { streets, paved };
 }
 
 /**
@@ -127,10 +135,15 @@ function scatterProps(
 /** Adds the cosmetic layers (props, village ground, grass and flowers) to a simulation world. */
 export function decorateWorld(world: SimWorld, settlement: SettlementLayout): ClientWorld {
   const { map, heights, buildings, water } = world;
-  const streets = streetShapes(world, settlement);
+  const { streets, paved } = villageStreets(world, settlement);
   const yards = buildings.flatMap((b) => yardShape(b) ?? []);
   const ground = createGroundMask(map.size, map.seed);
   for (const shape of [...streets, ...yards]) stampShape(ground, shape);
+  // Starting buildings are numbered in this order (`createState`), which picks their models.
+  const doorsteps = buildings.flatMap(
+    (b, i) => doorstepPaving({ ...b, modelPath: modelPathOf(b.definition, i + 1) }) ?? [],
+  );
+  for (const paving of [...paved, ...doorsteps]) stampPaving(ground, paving);
   const groundCover = createGroundCover({
     map,
     heights,

@@ -59,7 +59,7 @@ const grow = (b: Bounds2D, by: number): Bounds2D => ({
   maxZ: b.maxZ + by,
 });
 
-function boundsAround(points: readonly Vec2[], margin: number): Bounds2D {
+export function boundsAround(points: readonly Vec2[], margin: number): Bounds2D {
   const xs = points.map((p) => p.x);
   const zs = points.map((p) => p.z);
   return grow(
@@ -108,9 +108,11 @@ export function mainStreetWidth(center: Vec2) {
       smoothstep(taper.from, taper.to, Math.hypot(p.x - center.x, p.z - center.z));
 }
 
-/** A filled polygon with rounded corners. */
-export function polygonShape(corners: readonly Vec2[]): GroundShape {
-  const round = GROUND_LOOK.squareRound;
+/** A filled polygon grown by `round`, which also rounds its corners. */
+export function polygonShape(
+  corners: readonly Vec2[],
+  round: number = GROUND_LOOK.squareRound,
+): GroundShape {
   const distance = (x: number, z: number) => {
     let edge = Infinity;
     let inside = false;
@@ -132,6 +134,8 @@ export function polygonShape(corners: readonly Vec2[]): GroundShape {
 
 export type YardBuilding = PlacedFootprint & {
   definition: Pick<BuildingDefinition, 'id' | 'yard'>;
+  /** The model it is drawn with, where that decides where its door is. */
+  modelPath?: string;
 };
 
 /**
@@ -202,24 +206,29 @@ export interface TexelRect {
   z1: number;
 }
 
-/** The distance field over the playable area, one byte per texel (0.5 = on the edge). */
+/** The village ground over the playable area, one byte per texel and layer. */
 export interface GroundMask {
   /** Texels per side. */
   texels: number;
   /** Side of the covered square in world units, centered on the origin. */
   size: number;
+  /** The gravel's distance field (0.5 = on the edge). */
   data: Uint8Array<ArrayBuffer>;
+  /** How strongly each spot is paved (see `villagePaving`). */
+  paving: Uint8Array<ArrayBuffer>;
   seed: number;
 }
 
 export function createGroundMask(size: number, seed: number): GroundMask {
   const texels = size * GROUND_LOOK.texelsPerUnit;
-  return { texels, size, seed, data: new Uint8Array(texels * texels) };
+  const layer = () => new Uint8Array(texels * texels);
+  return { texels, size, seed, data: layer(), paving: layer() };
 }
 
 export const copyGroundMask = (mask: GroundMask): GroundMask => ({
   ...mask,
   data: mask.data.slice(),
+  paving: mask.paving.slice(),
 });
 
 const decode = (byte: number) => (byte / 255 - 0.5) * 2 * GROUND_LOOK.maxDistance;
