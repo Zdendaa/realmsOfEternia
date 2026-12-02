@@ -2,11 +2,18 @@ import { MapControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { clamp, type HeightField } from '@roe/shared';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { MOUSE, Vector3, type Camera } from 'three';
+import { Vector3, type Camera } from 'three';
 import { usePointerTracker, type PointerTrack } from '../../input/usePointerTracker';
 import { usePressedKeys } from '../../input/usePressedKeys';
 import { useSettingsStore } from '../../state/settingsStore';
 import { cameraEar, cameraFocus } from './cameraFocus';
+import {
+  createRotateDrag,
+  MAX_POLAR_ANGLE,
+  MIN_POLAR_ANGLE,
+  rotateOffset,
+  startsRotation,
+} from './cameraRotate';
 import { cameraRig } from './cameraRig';
 
 type MapControlsImpl = ComponentRef<typeof MapControls>;
@@ -18,14 +25,6 @@ const MAX_DISTANCE = 120;
  * wheel notches cover the whole range.
  */
 const CAMERA_ZOOM_SPEED = 3;
-/**
- * Right drag: dragging the height of the view turns by 360° × this (tilt too): at 0.4,
- * 144° per view height.
- */
-const CAMERA_ROTATE_SPEED = 0.4;
-/** Polar angle limits, measured from straight down (0) toward the horizon. */
-const MIN_POLAR_ANGLE = 0.2;
-const MAX_POLAR_ANGLE = 1.1;
 /** How quickly the focus point follows the terrain height (per second). */
 const HEIGHT_FOLLOW_RATE = 6;
 /** Minimum height of the camera above the terrain directly below it. */
@@ -36,11 +35,11 @@ const KEY_PAN_SPEED = 0.8;
 const EDGE_BAND = 10;
 
 /**
- * Mouse scheme: left is free for selection (click, box; no LEFT entry = no camera action),
- * the middle button pans, the right button rotates (a right click without movement is a
- * unit command).
+ * Mouse scheme: the buttons are not mapped in MapControls at all. Left is for selection,
+ * right for orders, and rotation is our own drag (middle button, or Alt + left; see
+ * `useRotateDrag`), so a right click can never turn the camera. Wheel zoom stays.
  */
-const MOUSE_BUTTONS = { MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE };
+const MOUSE_BUTTONS = {};
 
 /** The screen's corners in normalized device coordinates, in order around it. */
 const SCREEN_CORNERS = [
@@ -92,7 +91,52 @@ interface RtsCameraControlsProps {
 }
 
 /**
- * RTS-style camera: mouse pan / rotate / zoom via MapControls,
+ * Rotates the camera around its focus point while the middle button (or Alt + left) is
+ * dragged, after a 5 px threshold. The controls pick the new position up in their update.
+ */
+function useRotateDrag(controlsRef: { current: MapControlsImpl | null }) {
+  const element = useThree((s) => s.gl.domElement);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    const drag = createRotateDrag();
+    let button = -1;
+    const onDown = (event: PointerEvent) => {
+      if (button !== -1 || !startsRotation(event.button, event.altKey)) return;
+      event.preventDefault(); // no middle-click autoscroll
+      button = event.button;
+      drag.down(event.clientX, event.clientY);
+    };
+    const onMove = (event: PointerEvent) => {
+      const controls = controlsRef.current;
+      const delta = button === -1 ? null : drag.move(event.clientX, event.clientY);
+      if (!delta || !controls) return;
+      const offset = camera.position.clone().sub(controls.target);
+      const next = rotateOffset(offset, delta.dx, delta.dy, element.clientHeight);
+      camera.position.set(
+        controls.target.x + next.x,
+        controls.target.y + next.y,
+        controls.target.z + next.z,
+      );
+      camera.lookAt(controls.target);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (event.button !== button) return;
+      button = -1;
+      drag.up();
+    };
+    element.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      element.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [element, camera, controlsRef]);
+}
+
+/**
+ * RTS-style camera: mouse zoom via MapControls and rotation by middle drag (`useRotateDrag`),
  * WASD + arrow key panning and optional screen-edge panning relative to the view direction,
  * the focus point is clamped to the map and follows the terrain height.
  */
@@ -102,6 +146,7 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
   const controlsRef = useRef<MapControlsImpl>(null);
   const keys = usePressedKeys();
   const pointer = usePointerTracker();
+  useRotateDrag(controlsRef);
 
   const camera = useThree((s) => s.camera);
 
@@ -192,7 +237,8 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
       enableDamping
       dampingFactor={0.12}
       zoomSpeed={CAMERA_ZOOM_SPEED}
-      rotateSpeed={CAMERA_ROTATE_SPEED}
+      enableRotate={false}
+      enablePan={false}
       screenSpacePanning={false}
       minDistance={MIN_DISTANCE}
       maxDistance={MAX_DISTANCE}

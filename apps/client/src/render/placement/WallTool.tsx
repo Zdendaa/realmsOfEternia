@@ -212,7 +212,7 @@ export function WallTool({ building }: { building: BuildingId }) {
       usePlacementStore.getState().setWall(null);
     };
     const onDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || event.altKey) return; // Alt + left turns the camera
       const point = groundAt(element, camera, event.clientX, event.clientY);
       if (!point) return;
       const { clientX: x, clientY: y } = event;

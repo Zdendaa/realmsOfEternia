@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import type { Camera } from 'three';
+import { DRAG_THRESHOLD } from '../render/camera/cameraRotate';
 import { commandFeedback } from '../render/commands/commandFeedback';
 import { unitsInBox } from '../render/picking/screenPick';
 import { useGameStore } from '../state/gameStore';
@@ -18,8 +19,8 @@ import { selectionKinds } from './selectionKinds';
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 
-/** A press that moves less than this (px) is a click; more starts a box or a camera drag. */
-const CLICK_TOLERANCE = 5;
+/** A left press that moves less than this (px) is a click; more starts a box selection. */
+const CLICK_TOLERANCE = DRAG_THRESHOLD;
 
 interface Press {
   x: number;
@@ -167,9 +168,9 @@ function commandSelected(element: HTMLElement, camera: Camera, x: number, y: num
 /**
  * Selection and unit commands on the canvas:
  * - left click selects a unit or a building (Shift toggles units), left drag box-selects,
- * - right click (without dragging) sends the selected units, Esc clears the selection.
- * Presses that start while the construction tool is active belong to the placement input;
- * right drags rotate the camera.
+ * - right click sends the selected units (the right button never moves the camera),
+ *   Esc clears the selection.
+ * Presses that start while the construction tool is active belong to the placement input.
  */
 export function useSelectionInput() {
   const element = useThree((s) => s.gl.domElement);
@@ -182,7 +183,8 @@ export function useSelectionInput() {
     const onPointerDown = (event: PointerEvent) => {
       const placing = usePlacementStore.getState().selected !== null;
       const press = { x: event.clientX, y: event.clientY, placing, boxing: false };
-      if (event.button === 0) left = press;
+      // Alt + left drag turns the camera (see `startsRotation`): not a selection.
+      if (event.button === 0 && !event.altKey) left = press;
       if (event.button === 2) right = press;
     };
     const onPointerMove = (event: PointerEvent) => {
@@ -217,8 +219,8 @@ export function useSelectionInput() {
       if (event.button === 2 && right) {
         const press = right;
         right = null;
-        const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-        if (!press.placing && moved <= CLICK_TOLERANCE) {
+        // The right button only gives orders: a hand that slips while clicking still orders.
+        if (!press.placing) {
           // A right click cancels a waiting attack-move instead of commanding.
           if (useCommandModeStore.getState().mode) useCommandModeStore.getState().setMode(null);
           else commandSelected(element, camera, event.clientX, event.clientY);

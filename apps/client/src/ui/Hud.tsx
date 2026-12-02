@@ -10,8 +10,8 @@ const CONTROLS: readonly [key: string, action: string][] = [
   ['Q / E / R', 'Hero abilities'],
   ['Alt (hold)', 'All health bars'],
   ['M', 'Mute sound'],
-  ['Right drag', 'Rotate camera'],
-  ['W A S D / Middle drag / Edge', 'Pan camera'],
+  ['Middle drag / Alt + left drag', 'Rotate camera'],
+  ['W A S D / arrows / Edge', 'Pan camera'],
   ['Mouse wheel', 'Zoom'],
   ['Minimap: left / right', 'Move camera / send units'],
 ];
