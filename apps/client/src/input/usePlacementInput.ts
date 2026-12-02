@@ -4,13 +4,15 @@ import { DRAG_THRESHOLD } from '../render/camera/cameraRotate';
 import { rejectionCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { useGameStore } from '../state/gameStore';
+import { markPlacedSite, selectedBuilders } from './buildingOrders';
 import { usePlacementStore } from '../state/placementStore';
 
 /** A left press that moves less than this (px) is a click; more is a drag (camera or walls). */
 const CLICK_TOLERANCE = DRAG_THRESHOLD;
 
 /**
- * Placement controls on the canvas: left click builds (Shift keeps the tool active),
+ * Placement controls on the canvas: left click builds (Shift keeps the tool active; the
+ * selected serfs, if any, are sent to build it),
  * right click cancels, R rotates. A left drag (middle drag or Alt + left turns the camera)
  * is no click: a click is only recognized when the pointer barely moved. The right button
  * is for orders only, so a right click cancels however much it moved.
@@ -41,7 +43,10 @@ export function usePlacementInput() {
         playSound(rejectionCue(placement.feedback.issues));
         return;
       }
-      const result = useGameStore.getState().dispatch(placement.candidate);
+      // Selected serfs go straight to build it.
+      const command = { ...placement.candidate, ...selectedBuilders() };
+      const result = useGameStore.getState().dispatch(command);
+      if (result.ok && command.builderIds) markPlacedSite(command);
       if (result.ok && !event.shiftKey) placement.select(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {

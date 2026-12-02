@@ -23,6 +23,11 @@ export interface PlaceBuildingCommand {
   z: number;
   /** Rotation in 90° steps (0–3). Integers keep validation exact. */
   quarterTurns: number;
+  /**
+   * Serfs to send to the new site right away (the player's selection), like an
+   * `assignBuilders` for it. Anything else in the list is ignored.
+   */
+  builderIds?: EntityId[];
 }
 
 /**
@@ -35,6 +40,8 @@ export interface PlaceWallCommand {
   building: BuildingId;
   from: Vec2;
   to: Vec2;
+  /** Serfs to send to the line's first segment right away (see `PlaceBuildingCommand`). */
+  builderIds?: EntityId[];
 }
 
 /**
@@ -45,6 +52,15 @@ export interface PlaceWallCommand {
 export interface MakeGateCommand {
   type: 'makeGate';
   segmentId: EntityId;
+}
+
+/**
+ * Tear down one of the issuer's buildings: a construction site is cancelled, a finished
+ * building demolished, with part of its cost refunded (see `DEMOLITION_RULES`).
+ */
+export interface DemolishCommand {
+  type: 'demolish';
+  buildingId: EntityId;
 }
 
 /** Start upgrading one of the issuer's finished towers into `to`; paid now. */
@@ -222,6 +238,7 @@ export type Command =
   | PlaceBuildingCommand
   | PlaceWallCommand
   | MakeGateCommand
+  | DemolishCommand
   | UpgradeTowerCommand
   | CancelUpgradeCommand
   | RecruitSerfCommand
@@ -281,6 +298,13 @@ function parseUnitIds(value: unknown): EntityId[] | null {
   return [...new Set(value)];
 }
 
+/** An optional `builderIds` field: {} when absent, null when malformed. */
+function parseBuilders(value: unknown): { builderIds?: EntityId[] } | null {
+  if (value === undefined) return {};
+  const ids = parseUnitIds(value);
+  return ids ? { builderIds: ids } : null;
+}
+
 /**
  * Turns untrusted input (a network message) into a well-formed command, or null.
  * Only known fields are copied: anything else in the payload, including a `playerId`
@@ -294,16 +318,21 @@ export function parseCommand(input: unknown): Command | null {
       const { building, x, z, quarterTurns } = data;
       if (!isBuildingId(building) || !isFiniteNumber(x) || !isFiniteNumber(z)) return null;
       if (!isFiniteNumber(quarterTurns)) return null;
-      return { type: 'placeBuilding', building, x, z, quarterTurns };
+      const builders = parseBuilders(data.builderIds);
+      if (builders === null) return null;
+      return { type: 'placeBuilding', building, x, z, quarterTurns, ...builders };
     }
     case 'placeWall': {
       const { building } = data;
       const from = parsePoint(data.from);
       const to = parsePoint(data.to);
-      return isBuildingId(building) && from && to
-        ? { type: 'placeWall', building, from, to }
+      const builders = parseBuilders(data.builderIds);
+      return isBuildingId(building) && from && to && builders
+        ? { type: 'placeWall', building, from, to, ...builders }
         : null;
     }
+    case 'demolish':
+      return isEntityId(data.buildingId) ? { type: 'demolish', buildingId: data.buildingId } : null;
     case 'makeGate':
       return isEntityId(data.segmentId) ? { type: 'makeGate', segmentId: data.segmentId } : null;
     case 'upgradeTower': {

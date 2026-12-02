@@ -16,6 +16,7 @@ const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
   cancelTraining: 'cancel',
   cancelResearch: 'cancel',
   cancelUpgrade: 'cancel',
+  demolish: 'cancel',
   // Orders to units are answered by voice (`acknowledge.ts`).
   moveUnits: null,
   attack: null,

@@ -49,6 +49,17 @@ describe('answers', () => {
     expect(orderedUnits({ type: 'revive', unitIds: [4], graveId: 7 })).toEqual([4]);
     expect(orderedUnits({ type: 'stop', unitIds: [1] })).toBeNull();
     expect(orderedUnits({ type: 'recruitSerf', buildingId: 1 })).toBeNull();
+    // Serfs selected while placing are sent to build: they answer; without them, nobody.
+    const house = {
+      type: 'placeBuilding',
+      building: 'house',
+      x: 0,
+      z: 0,
+      quarterTurns: 0,
+    } as const;
+    expect(orderedUnits({ ...house, builderIds: [1] })).toEqual([1]);
+    expect(orderedUnits(house)).toBeNull();
+    expect(orderedUnits({ type: 'demolish', buildingId: 1 })).toBeNull();
   });
 
   it('come when the selection gains a unit, not when it only loses one', () => {

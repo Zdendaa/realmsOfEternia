@@ -31,6 +31,7 @@ import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useSelectionStore } from '../state/selectionStore';
 import { CostList } from './CostList';
+import { DemolishAction } from './DemolishAction';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
 import { LibraryPanel } from './research/LibraryPanel';
@@ -423,6 +424,7 @@ function BuildingSelection() {
       {own && building.status === 'complete' && researchesAt(building.type) && (
         <LibraryPanel key={building.id} buildingId={building.id} />
       )}
+      {own && <DemolishAction key={building.id} building={building} />}
     </section>
   );
 }

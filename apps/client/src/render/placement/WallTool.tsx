@@ -29,6 +29,7 @@ import {
   Vector3,
   type Camera,
 } from 'three';
+import { selectedBuilders } from '../../input/buildingOrders';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { usePlacementStore } from '../../state/placementStore';
 import { segmentEnds } from '../walls/wallLayout';
@@ -242,7 +243,8 @@ export function WallTool({ building }: { building: BuildingId }) {
       if (!point) return;
       // Planned again at the release point, against the state as it is now.
       const line = previewLine(building, d.anchor, point);
-      if (!useGameStore.getState().dispatch(line.command).ok) return;
+      const command = { ...line.command, ...selectedBuilders() };
+      if (!useGameStore.getState().dispatch(command).ok) return;
       const { units, sites } = line.preview.cutOff;
       if (units > 0 || sites > 0) {
         usePlacementStore.getState().setWallWarning(line.preview.cutOff);

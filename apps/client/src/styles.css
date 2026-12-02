@@ -623,6 +623,18 @@ body,
   background: #d9b45a;
 }
 
+/* Demolishing the selected building: set apart at the bottom of the panel. */
+.demolish {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hud-border);
+}
+
+.selection-action.is-danger {
+  border-color: #e0483a;
+  background: rgb(224 72 58 / 25%);
+}
+
 .selection-issue {
   margin: 0;
   color: #ff8a7a;

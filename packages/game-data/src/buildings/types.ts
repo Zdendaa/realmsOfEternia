@@ -217,6 +217,8 @@ export interface BuildingDefinition {
   researches?: boolean;
   /** Whether players may place it from the construction menu. */
   buildable: boolean;
+  /** False for buildings their owner may not tear down (the Town Hall); absent: may. */
+  demolishable?: false;
   /** Construction cost, paid from the player's stock when the site is placed. */
   cost: ResourceCost;
   /** Seconds one serf needs to build it. More builders work linearly faster. */

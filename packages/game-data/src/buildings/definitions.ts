@@ -110,6 +110,8 @@ export const BUILDINGS = {
     yard: true,
     rotationOffset: 0,
     buildable: false,
+    // The seat of the realm can't be torn down (it can't be rebuilt either).
+    demolishable: false,
     cost: {},
     buildTime: 120,
     maxBuilders: 6,
@@ -758,6 +760,10 @@ export const buildingSightOf = (type: BuildingId): number =>
 /** Whether technologies are researched in a building of this type (the Library). */
 export const researchesAt = (type: BuildingId): boolean =>
   (BUILDINGS[type] as BuildingDefinition).researches === true;
+
+/** Whether its owner may demolish a building of this type (all but the Town Hall). */
+export const isDemolishable = (type: BuildingId): boolean =>
+  (BUILDINGS[type] as BuildingDefinition).demolishable !== false;
 
 /** Most buildings of this type one player may have; absent: no limit. */
 export const maxPerPlayerOf = (type: BuildingId): number | undefined =>

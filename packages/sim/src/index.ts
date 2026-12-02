@@ -29,6 +29,7 @@ export {
   DEBUG_RESOURCES,
   type UpgradeTowerCommand,
   type CancelUpgradeCommand,
+  type DemolishCommand,
   type RecruitSerfCommand,
   type CancelTrainingCommand,
   type StopCommand,
@@ -101,6 +102,7 @@ export { missionIssue, triggersOf, triggerTick, type MissionState } from './miss
 export type { Projectile } from './combat/projectiles.js';
 export { workSlots } from './construction/workSlots.js';
 export { repairCost } from './construction/repair.js';
+export { demolitionRefund, demolishIssue } from './commands/demolish.js';
 export { hasFreeHousing, populationOf, type Population } from './economy/population.js';
 export { canAfford, EMPTY_STOCK, missingResources, stockOf } from './economy/stock.js';
 export {

@@ -39,6 +39,10 @@ export function orderedUnits(command: Command): readonly EntityId[] | null {
     case 'repair':
     case 'revive':
       return command.unitIds;
+    // Serfs selected while placing go straight to build it.
+    case 'placeBuilding':
+    case 'placeWall':
+      return command.builderIds ?? null;
     // Stopping is quiet; abilities are heard as they take effect.
     default:
       return null;

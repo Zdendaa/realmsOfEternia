@@ -68,8 +68,10 @@ import {
   type ResearchIssue,
 } from '../research/research.js';
 import { raiseDebugFort } from './debugFort.js';
+import { demolish, demolishIssue } from './demolish.js';
 import { DEBUG_RESOURCES } from './types.js';
 import type {
+  DemolishCommand,
   AssignBuildersCommand,
   AttackCommand,
   AttackMoveCommand,
@@ -109,6 +111,8 @@ export type CommandIssue =
   | 'notWallSegment'
   /** A damaged segment can't be rebuilt as a gate (that would repair it for free). */
   | 'damaged'
+  /** That building can't be torn down (the Town Hall). */
+  | 'notDemolishable'
   /** There is nothing to repair. */
   | 'notDamaged'
   /** The building can't be upgraded into that. */
@@ -421,6 +425,11 @@ function checkWall(
   return paid.segments.some((s) => s.status === 'ok') ? OK : fail('notEnoughResources');
 }
 
+function checkDemolish(state: GameState, issuer: PlayerId, command: DemolishCommand) {
+  const issue = demolishIssue(state, issuer, command.buildingId);
+  return issue ? fail(issue) : OK;
+}
+
 function checkUpgrade(state: GameState, issuer: PlayerId, command: UpgradeTowerCommand) {
   const base = checkOwnComplete(state, issuer, command.buildingId);
   if (!base.ok) return base;
@@ -531,6 +540,8 @@ export function validateCommand(
       return checkPlace(ctx, state, issuer, command);
     case 'placeWall':
       return checkWall(ctx, state, issuer, command);
+    case 'demolish':
+      return checkDemolish(state, issuer, command);
     case 'upgradeTower':
       return checkUpgrade(state, issuer, command);
     case 'cancelUpgrade':
@@ -601,7 +612,7 @@ function placeBuilding(state: GameState, issuer: PlayerId, command: PlaceBuildin
     status: 'construction',
   };
   const paid = withStock(state, issuer, pay(stockOf(state, issuer), definition.cost));
-  return {
+  const placed: GameState = {
     ...paid,
     buildings: [...state.buildings, site],
     construction: {
@@ -614,6 +625,23 @@ function placeBuilding(state: GameState, issuer: PlayerId, command: PlaceBuildin
     },
     nextEntityId: state.nextEntityId + 1,
   };
+  return withBuilders(placed, issuer, command.builderIds, site);
+}
+
+/**
+ * The serfs among `builderIds` (the player's selection when placing) start building
+ * `site` at once, exactly like an `assignBuilders` for it in the same tick.
+ */
+function withBuilders(
+  state: GameState,
+  issuer: PlayerId,
+  builderIds: readonly EntityId[] | undefined,
+  site: BuildingInstance | undefined,
+): GameState {
+  if (!builderIds || builderIds.length === 0 || !site) return state;
+  return sendToWorkSlots(state, issuer, builderIds, site, (serf, slot) =>
+    assignToSlot(serf, site, slot, true),
+  );
 }
 
 /** One construction site per buildable segment, in line order, paid together. */
@@ -650,12 +678,14 @@ function placeWall(
     };
   }
   const cost = wallCost(building, plan);
-  return {
+  const placed: GameState = {
     ...withStock(state, issuer, pay(stockOf(state, issuer), cost)),
     buildings: [...state.buildings, ...sites],
     construction,
     nextEntityId: state.nextEntityId + sites.length,
   };
+  // Builders start on the first segment; once it stands, idle serfs take the next ones.
+  return withBuilders(placed, issuer, command.builderIds, sites[0]);
 }
 
 function recruitSerf(state: GameState, issuer: PlayerId, command: RecruitSerfCommand): GameState {
@@ -986,6 +1016,8 @@ export function applyCommand(
       return { ok: true, state: placeBuilding(state, issuer, command) };
     case 'placeWall':
       return { ok: true, state: placeWall(ctx, state, issuer, command) };
+    case 'demolish':
+      return { ok: true, state: demolish(state, issuer, command.buildingId) };
     case 'upgradeTower':
       return { ok: true, state: upgradeTower(state, issuer, command) };
     case 'cancelUpgrade':

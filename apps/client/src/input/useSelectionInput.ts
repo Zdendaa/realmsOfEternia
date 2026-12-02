@@ -10,6 +10,7 @@ import { usePlacementStore } from '../state/placementStore';
 import { useSelectionStore } from '../state/selectionStore';
 import { dragBox } from '../ui/dragBox';
 import { castAimed, pressAbilityKey } from './abilityAim';
+import { requestDemolish } from './buildingOrders';
 import { attackMoveIntent, commandIntent, type CommandIntent } from './cursorKind';
 import { orderToGround } from './groundOrders';
 import { ownUnitIds, pickPointerTarget } from './pointerTarget';
@@ -169,7 +170,7 @@ function commandSelected(element: HTMLElement, camera: Camera, x: number, y: num
  * Selection and unit commands on the canvas:
  * - left click selects a unit or a building (Shift toggles units), left drag box-selects,
  * - right click sends the selected units (the right button never moves the camera),
- *   Esc clears the selection.
+ *   Esc clears the selection, Delete cancels or demolishes the selected own building.
  * Presses that start while the construction tool is active belong to the placement input.
  */
 export function useSelectionInput() {
@@ -230,10 +231,15 @@ export function useSelectionInput() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target) || usePlacementStore.getState().selected) return;
       if (event.code === 'Escape') {
-        // First cancel a waiting attack-move, then clear the selection.
+        // First cancel a waiting attack-move or demolish question, then clear the selection.
         const modes = useCommandModeStore.getState();
+        const selection = useSelectionStore.getState();
         if (modes.mode) modes.setMode(null);
-        else useSelectionStore.getState().clear();
+        else if (selection.demolishAsked !== null) selection.askDemolish(null);
+        else selection.clear();
+      } else if ((event.code === 'Delete' || event.code === 'Backspace') && !event.repeat) {
+        // Delete (Backspace on a Mac keyboard): cancel or demolish the selected building.
+        requestDemolish(useSelectionStore.getState().building);
       } else if (event.code === 'KeyF' && !event.repeat) startAttackMove();
       else if (!event.repeat && pressAbilityKey(event.code)) return;
       else if (event.code === 'KeyX' && !event.repeat) stopSelected();

@@ -39,7 +39,7 @@ describe('parseCommand', () => {
   it.each([
     ['null', null],
     ['a string', 'placeBuilding'],
-    ['an unknown type', { type: 'demolish', building: 'house', x: 0, z: 0, quarterTurns: 0 }],
+    ['an unknown type', { type: 'teleport', building: 'house', x: 0, z: 0, quarterTurns: 0 }],
     [
       'an unknown building',
       { type: 'placeBuilding', building: 'castle', x: 0, z: 0, quarterTurns: 0 },
