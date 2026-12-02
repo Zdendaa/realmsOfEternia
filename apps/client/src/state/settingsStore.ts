@@ -12,6 +12,9 @@ interface SettingsState {
   edgeScroll: boolean;
   /** Health bars over every unit, not only hurt and selected ones (Alt shows them too). */
   allHealthBars: boolean;
+  /** Fire on damaged buildings, collapse dust and ruin smoke (off: cheaper on weak GPUs). */
+  fireAndSmoke: boolean;
+  toggleFireAndSmoke: () => void;
   /** Development: draw the whole map as visible (fog of war off, for rendering only). */
   revealMap: boolean;
   /** Development: draw the fog of war as this computer player sees it (null: your own). */
@@ -32,6 +35,8 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   showStats: false,
   edgeScroll: true,
   allHealthBars: false,
+  fireAndSmoke: true,
+  toggleFireAndSmoke: () => set((state) => ({ fireAndSmoke: !state.fireAndSmoke })),
   revealMap: false,
   watchSeat: null,
   setWatchSeat: (watchSeat) => set({ watchSeat }),

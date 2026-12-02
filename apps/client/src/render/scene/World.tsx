@@ -15,6 +15,7 @@ import { ChimneySmoke } from './settlement/ChimneySmoke';
 import { Settlement, type OwnedBuilding } from './settlement/Settlement';
 import { SpinningParts, type AnimatedBuilding } from './settlement/SpinningParts';
 import { Sky } from './Sky';
+import { BuildingFires } from './BuildingFires';
 import { Ruins } from './Ruins';
 import { useExploredRuins, useKnownBuildings } from '../fog/knowledge';
 import { Stumps } from './Stumps';
@@ -156,6 +157,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
         <Rocks items={rocks} groundLevel={groundLevel} resourceNodes={resourceNodes} />
         <Settlement buildings={placedBuildings} />
         <Ruins ruins={exploredRuins} buildings={known} heights={heights} />
+        <BuildingFires />
         <FieldCrops fields={cropFields} />
         <SpinningParts buildings={animated} />
         <Stumps

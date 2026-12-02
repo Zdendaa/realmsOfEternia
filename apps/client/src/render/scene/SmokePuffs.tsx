@@ -14,6 +14,8 @@ export interface SmokeEmitter {
   x: number;
   y: number;
   z: number;
+  /** Size and rise of its puffs relative to the style (absent: 1): small fires on small buildings. */
+  scale?: number;
 }
 
 export interface SmokeStyle {
@@ -29,6 +31,8 @@ export interface SmokeStyle {
   /** Puff radius at birth and at its largest (world units). */
   startSize: number;
   endSize: number;
+  /** Flames: the puffs glow in their own color at this strength (absent: lit only). */
+  glow?: number;
 }
 
 interface Puff {
@@ -38,6 +42,7 @@ interface Puff {
   age: number;
   /** Per-puff variation (0..1) for drift and size. */
   seed: number;
+  scale: number;
 }
 
 const matrix = new Matrix4();
@@ -64,8 +69,10 @@ export function SmokePuffs({
         opacity: style.opacity,
         depthWrite: false,
         flatShading: true,
+        emissive: style.glow ? style.color : '#000000',
+        emissiveIntensity: style.glow ?? 0,
       }),
-    [style.color, style.opacity],
+    [style.color, style.opacity, style.glow],
   );
   useEffect(
     () => () => {
@@ -100,7 +107,8 @@ export function SmokePuffs({
       }
       timers.current.set(emitter.id, style.emitEvery);
       const seed = (counter.current++ * 0.618034) % 1;
-      const puff = { x: emitter.x, y: emitter.y, z: emitter.z, age: 0, seed };
+      const scale = emitter.scale ?? 1;
+      const puff = { x: emitter.x, y: emitter.y, z: emitter.z, age: 0, seed, scale };
       if (list.length < style.maxPuffs) list.push(puff);
       else {
         // Replace the oldest puff.
@@ -122,11 +130,11 @@ export function SmokePuffs({
       const t = puff.age / style.lifetime;
       // Swells quickly, then shrinks away over the last third of its life.
       const swell = style.startSize + (style.endSize - style.startSize) * Math.min(1, t * 2);
-      const size = swell * (t > 0.66 ? (1 - t) / 0.34 : 1) * (0.85 + puff.seed * 0.3);
+      const size = swell * (t > 0.66 ? (1 - t) / 0.34 : 1) * (0.85 + puff.seed * 0.3) * puff.scale;
       matrix.makeScale(size, size * 0.85, size);
       matrix.setPosition(
         puff.x + style.drift * t * (0.7 + puff.seed * 0.6),
-        puff.y + style.rise * Math.sqrt(t),
+        puff.y + style.rise * puff.scale * Math.sqrt(t),
         puff.z + style.drift * 0.4 * t * (puff.seed - 0.5),
       );
       mesh.setMatrixAt(count++, matrix);

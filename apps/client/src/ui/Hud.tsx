@@ -21,6 +21,8 @@ export function Hud() {
   const shadows = useSettingsStore((s) => s.shadows);
   const showStats = useSettingsStore((s) => s.showStats);
   const toggleShadows = useSettingsStore((s) => s.toggleShadows);
+  const fireAndSmoke = useSettingsStore((s) => s.fireAndSmoke);
+  const toggleFireAndSmoke = useSettingsStore((s) => s.toggleFireAndSmoke);
   const toggleStats = useSettingsStore((s) => s.toggleStats);
   const edgeScroll = useSettingsStore((s) => s.edgeScroll);
   const toggleEdgeScroll = useSettingsStore((s) => s.toggleEdgeScroll);
@@ -38,6 +40,10 @@ export function Hud() {
         <label>
           <input type="checkbox" checked={shadows} onChange={toggleShadows} />
           Shadows
+        </label>
+        <label title="Fire and smoke on damaged buildings, dust when one falls">
+          <input type="checkbox" checked={fireAndSmoke} onChange={toggleFireAndSmoke} />
+          Fire and smoke
         </label>
         <label>
           <input type="checkbox" checked={showStats} onChange={toggleStats} />

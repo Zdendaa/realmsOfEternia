@@ -4,6 +4,8 @@ import { distanceToFootprint, SIMULATION_TICK_RATE, type HeightField } from '@ro
 import { footprintOf, toPlacedFootprint, type BuildingInstance, type Ruin } from '@roe/sim';
 import { useMemo } from 'react';
 import { useGameStore } from '../../state/gameStore';
+import { useSettingsStore } from '../../state/settingsStore';
+import { shownAt } from '../fog/knowledge';
 import { publicUrl } from './settlement/modelAssets';
 import { ModelInstances, type ModelInstance } from './settlement/ModelInstances';
 import { SmokePuffs, type SmokeEmitter, type SmokeStyle } from './SmokePuffs';
@@ -16,6 +18,30 @@ const RUIN_FILL = 0.9;
 const SMOKE_SECONDS = 45;
 /** Height of the smoke source above the ground. */
 const SMOKE_HEIGHT = 1.2;
+
+/** Seconds the dust of the collapse billows out after a building fell. */
+const COLLAPSE_SECONDS = 1.5;
+/** Where the dust comes out, as shares of the footprint: the middle and four corners. */
+const COLLAPSE_SPOTS = [
+  [0, 0],
+  [0.3, 0.3],
+  [-0.3, 0.3],
+  [0.3, -0.3],
+  [-0.3, -0.3],
+] as const;
+
+/** A short, thick burst of dust and smoke as the building comes down. */
+const COLLAPSE_DUST: SmokeStyle = {
+  color: '#8c7f6c',
+  opacity: 0.45,
+  maxPuffs: 200,
+  emitEvery: 0.06,
+  lifetime: 1.8,
+  rise: 3.2,
+  drift: 2.4,
+  startSize: 0.6,
+  endSize: 1.9,
+};
 
 /** Dark, heavy smoke from burning rubble. */
 const RUIN_SMOKE: SmokeStyle = {
@@ -44,7 +70,8 @@ function ruinFit(ruin: Ruin): Pick<ModelInstance, 'scale' | 'stretch'> {
 
 /**
  * Where buildings were destroyed (`GameState.ruins`): the Hexagon pack's rubble, sized to
- * the footprint, and dark smoke for the first minute or so. A ruin under a building built
+ * the footprint, a burst of dust as it comes down, and dark smoke for the first minute or
+ * so (both off with the "Fire and smoke" setting). A ruin under a building built
  * on the spot later is hidden. Cosmetic only: ruins block nothing.
  */
 export function Ruins({
@@ -90,13 +117,39 @@ export function Ruins({
     const limit = SMOKE_SECONDS * SIMULATION_TICK_RATE;
     return sources.filter((s) => tick - s.destroyedAt < limit);
   };
+  // The collapse, where the player sees it happen (not in the fog).
+  const collapses = useMemo(
+    () =>
+      visible.flatMap((r) => {
+        const { w, d } = footprintOf(r.type, r.rotation);
+        const y = heights.getHeightAt(r.x, r.z) + 0.5;
+        const spots = isWall(r.type) ? COLLAPSE_SPOTS.slice(0, 1) : COLLAPSE_SPOTS;
+        return spots.map(([sx, sz], k) => ({
+          id: r.id * 8 + k,
+          x: r.x + sx * w,
+          y,
+          z: r.z + sz * d,
+          ruin: r,
+        }));
+      }),
+    [visible, heights],
+  );
+  const dust = () => {
+    const tick = useGameStore.getState().state.tick;
+    const limit = COLLAPSE_SECONDS * SIMULATION_TICK_RATE;
+    return collapses.filter(
+      (c) => tick - c.ruin.destroyedAt < limit && shownAt(c.ruin.ownerId, c.x, c.z),
+    );
+  };
+  const effects = useSettingsStore((s) => s.fireAndSmoke);
 
   return (
     <>
       {instances.length > 0 && (
         <ModelInstances modelPath={HEXAGON_PACK.ruin.model} instances={instances} />
       )}
-      <SmokePuffs emitters={emitters} style={RUIN_SMOKE} />
+      {effects && <SmokePuffs emitters={emitters} style={RUIN_SMOKE} />}
+      {effects && <SmokePuffs emitters={dust} style={COLLAPSE_DUST} />}
     </>
   );
 }
