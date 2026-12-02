@@ -42,6 +42,7 @@ pnpm isn't installed globally and Corepack can't download it (custom npm registr
 - Strict TypeScript, no giant components; configuration-driven game data; design gameplay for multiplayer.
 - Avoid new dependencies unless agreed.
 - Before calling a milestone done: run `check` and `build`; for visual changes, check the real result in the browser (headless Chrome with GPU: `--use-angle=metal`).
+- Automated browser checks run muted (`--mute-audio`): the game's music and sounds must never play on the user's Mac. When the task is finished, close the pages you opened and kill every browser, dev and preview server you started (check with `ps aux | grep -E "chrome|vite|node"`; never touch the user's own Chrome or editor processes).
 - Never invent test results; report exactly what was tested. Keep docs (architecture, status) updated.
 
 ## Assets and performance
