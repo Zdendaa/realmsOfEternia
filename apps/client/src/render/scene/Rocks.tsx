@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import type { BufferGeometry } from 'three';
 import { preloadForestModels, useForestModels } from './forestModels';
 import type { GroundLevel } from './groundLevel';
+import { rockModelIndex } from '../../world/resourceShapes';
 import { packMatrices } from './instanceData';
 import { StaticInstances } from './StaticInstances';
 
@@ -24,9 +25,6 @@ const GROUND_SINK = 0.05;
 const MODELS = FOREST_PACK.rocks;
 preloadForestModels(MODELS);
 
-/** Boulder model of a rock, by id (cosmetic, stable). */
-const modelOf = (rock: Decoration) => (Math.imul(rock.id, 0x9e3779b1) >>> 16) % MODELS.length;
-
 /**
  * Quarryable rocks: KayKit Forest pack boulders, one instanced mesh per model (about a
  * hundred rocks, so a quarried rock simply repacks them all).
@@ -39,7 +37,7 @@ export function Rocks({ items, groundLevel, resourceNodes }: RocksProps) {
     return MODELS.map((model, index) => ({
       index,
       matrices: packMatrices(
-        standing.filter((r) => modelOf(r) === index),
+        standing.filter((r) => rockModelIndex(r) === index),
         (r) => {
           const left = resourceNodes[r.id];
           const size =

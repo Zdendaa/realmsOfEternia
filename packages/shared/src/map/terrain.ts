@@ -1,6 +1,7 @@
 import { fractalNoise2D, smoothstep, valueNoise2D } from '../noise.js';
 import { carveLakes, resolveLakes } from './water.js';
 import { startSlotsOf } from './startSlots.js';
+import type { Vec2 } from '../types.js';
 import type { MapDefinition } from './types.js';
 
 /** With `levelDeposits`: the flat square around a deposit (room for a mine anywhere on it). */
@@ -108,4 +109,13 @@ export function isInSettlementArea(map: MapDefinition, x: number, z: number): bo
 /** True if (x, z) lies inside the playable square. */
 export function isInPlayableArea(map: MapDefinition, x: number, z: number): boolean {
   return distanceFromCenter(x, z) <= map.size / 2;
+}
+
+/**
+ * (x, z) itself inside the playable square, else the nearest point of it (a click on the
+ * border mountains means "as far as you can go that way").
+ */
+export function clampToPlayableArea(map: MapDefinition, x: number, z: number): Vec2 {
+  const half = map.size / 2;
+  return { x: Math.max(-half, Math.min(half, x)), z: Math.max(-half, Math.min(half, z)) };
 }

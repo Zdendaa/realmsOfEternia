@@ -92,7 +92,7 @@ function sendSelected(type: 'moveUnits' | 'attackMove', x: number, z: number): v
   const unitIds = useSelectionStore.getState().units;
   if (unitIds.length === 0) return;
   const destination = orderPoint(x, z);
-  if (destination) orderToGround(type, unitIds, { x, z }, destination);
+  if (destination) orderToGround(type, unitIds, destination);
 }
 
 /**

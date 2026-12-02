@@ -329,8 +329,9 @@ export function nearestWalkablePoint(
   x: number,
   z: number,
   passer: Passer = null,
+  maxRadius?: number,
 ): Vec2 | null {
   if (isWalkable(grid, x, z, passer)) return { x, z };
-  const cell = nearestWalkableCell(grid, x, z, passer);
+  const cell = nearestWalkableCell(grid, x, z, passer, maxRadius);
   return cell < 0 ? null : cellCenter(grid, cell);
 }

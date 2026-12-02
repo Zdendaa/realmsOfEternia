@@ -9,6 +9,12 @@ export interface ForestModel {
   scale: number;
   /** Triangles of the model, for the frame budget (checked when the model was added). */
   triangles: number;
+  /**
+   * Size of the model in pack units (measured from its mesh when it was added; a test
+   * compares them with the file): height above its origin and half its widest extent.
+   * Mouse picking turns them into a shape around the drawn tree or rock.
+   */
+  bounds: { height: number; halfWidth: number };
 }
 
 export const forestModelPath = (file: string) => `assets/models/forest/${file}.glb`;
@@ -30,15 +36,45 @@ export const FOREST_PACK = {
      * tall at scale 1 (the old cone trees were 4.4).
      */
     conifer: [
-      { modelPath: forestModelPath('Tree_4_A'), scale: 1.65, triangles: 404 },
-      { modelPath: forestModelPath('Tree_4_B'), scale: 1.3, triangles: 522 },
+      {
+        modelPath: forestModelPath('Tree_4_A'),
+        scale: 1.65,
+        triangles: 404,
+        bounds: { height: 4.93, halfWidth: 1 },
+      },
+      {
+        modelPath: forestModelPath('Tree_4_B'),
+        scale: 1.3,
+        triangles: 522,
+        bounds: { height: 6.57, halfWidth: 1.29 },
+      },
     ],
     /** Leafy trees: round and boxy crowns, mixed with pines in the lowland forests. */
     leafy: [
-      { modelPath: forestModelPath('Tree_1_A'), scale: 1.45, triangles: 530 },
-      { modelPath: forestModelPath('Tree_1_B'), scale: 1.25, triangles: 636 },
-      { modelPath: forestModelPath('Tree_2_A'), scale: 1.3, triangles: 336 },
-      { modelPath: forestModelPath('Tree_2_B'), scale: 1.05, triangles: 492 },
+      {
+        modelPath: forestModelPath('Tree_1_A'),
+        scale: 1.45,
+        triangles: 530,
+        bounds: { height: 3.9, halfWidth: 1.63 },
+      },
+      {
+        modelPath: forestModelPath('Tree_1_B'),
+        scale: 1.25,
+        triangles: 636,
+        bounds: { height: 4.59, halfWidth: 2 },
+      },
+      {
+        modelPath: forestModelPath('Tree_2_A'),
+        scale: 1.3,
+        triangles: 336,
+        bounds: { height: 4.3, halfWidth: 1.3 },
+      },
+      {
+        modelPath: forestModelPath('Tree_2_B'),
+        scale: 1.05,
+        triangles: 492,
+        bounds: { height: 5.7, halfWidth: 1.85 },
+      },
     ],
   },
   /**
@@ -47,10 +83,30 @@ export const FOREST_PACK = {
    * radius (`PLACEMENT_RULES.rockRadius` 0.9).
    */
   rocks: [
-    { modelPath: forestModelPath('Rock_3_A'), scale: 2.3, triangles: 84 },
-    { modelPath: forestModelPath('Rock_3_E'), scale: 1.8, triangles: 84 },
-    { modelPath: forestModelPath('Rock_3_G'), scale: 1.15, triangles: 168 },
-    { modelPath: forestModelPath('Rock_3_J'), scale: 1.1, triangles: 168 },
+    {
+      modelPath: forestModelPath('Rock_3_A'),
+      scale: 2.3,
+      triangles: 84,
+      bounds: { height: 0.39, halfWidth: 0.48 },
+    },
+    {
+      modelPath: forestModelPath('Rock_3_E'),
+      scale: 1.8,
+      triangles: 84,
+      bounds: { height: 0.7, halfWidth: 0.59 },
+    },
+    {
+      modelPath: forestModelPath('Rock_3_G'),
+      scale: 1.15,
+      triangles: 168,
+      bounds: { height: 1.13, halfWidth: 0.93 },
+    },
+    {
+      modelPath: forestModelPath('Rock_3_J'),
+      scale: 1.1,
+      triangles: 168,
+      bounds: { height: 0.98, halfWidth: 0.99 },
+    },
   ],
 } as const satisfies {
   atlasMaterial: string;

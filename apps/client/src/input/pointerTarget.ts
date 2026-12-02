@@ -1,20 +1,27 @@
 import { UNITS } from '@roe/game-data';
-import { isInPlayableArea, type Decoration, type EntityId, type Vec2 } from '@roe/shared';
+import { type Decoration, type EntityId, type Vec2 } from '@roe/shared';
 import {
   areEnemies,
   isAlive,
   isWalkable,
-  nearestWalkablePoint,
-  PLACEMENT_RULES,
   remainingAmount,
   type BuildingInstance,
+  type SimWorld,
 } from '@roe/sim';
-import { Raycaster, Vector2, Vector3, type Camera } from 'three';
+import { Raycaster, Vector2, Vector3, type Camera, type Ray } from 'three';
+import {
+  createPickShapes,
+  MAX_PICK_HEIGHT,
+  MAX_PICK_RADIUS,
+  type PickShape,
+} from '../world/resourceShapes';
 import { knownBuildings } from '../render/fog/knowledge';
 import { pickBuilding } from '../render/picking/pickBuilding';
 import { graveAt, unitAt } from '../render/picking/screenPick';
 import { pickGround } from '../render/placement/groundPick';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { snapOrderPoint } from './orderSnap';
+import { pickResource } from './resourcePick';
 
 /** Ground under the pointer. */
 export interface GroundTarget {
@@ -25,11 +32,14 @@ export interface GroundTarget {
   walkable: boolean;
   /**
    * Where units sent here end up: this point when walkable, else the nearest walkable
-   * spot (the same rule as the sim's pathfinding goal); null outside the playable area
-   * or when nothing walkable is near.
+   * spot (outside the playable area: the nearest one to its edge); null only when
+   * nothing walkable is anywhere near.
    */
   reachable: Vec2 | null;
-  /** The tree or rock occupying this spot, if any (depleted ones are gone). */
+  /**
+   * The tree or rock under the pointer: the first one the ray hits, anywhere on its
+   * drawn model, not only at its foot (depleted ones are gone).
+   */
   resource: Decoration | null;
   /** The resource can be harvested: inside the playable area, with something left. */
   harvestable: boolean;
@@ -52,9 +62,6 @@ export interface PointerTarget {
   ground: GroundTarget | null;
 }
 
-/** A tree or rock counts as under the pointer this far beyond its blocking radius. */
-const RESOURCE_PICK_MARGIN = 0.4;
-
 const raycaster = new Raycaster();
 const ndc = new Vector2();
 const hit = new Vector3();
@@ -76,41 +83,56 @@ export function enemyUnitIds(): EntityId[] {
     .map((u) => u.id);
 }
 
-/**
- * Where units ordered to (x, z) end up: the point when walkable, else the nearest
- * walkable spot (the sim's pathfinding goal); null outside the playable area or when
- * nothing walkable is near.
- */
+/** Where units ordered to (x, z) end up (see `snapOrderPoint`), for the local player. */
 export function orderPoint(x: number, z: number): Vec2 | null {
   const { ctx, world } = useGameStore.getState();
-  return isInPlayableArea(world.map, x, z)
-    ? nearestWalkablePoint(ctx.nav, x, z, LOCAL_PLAYER)
-    : null;
+  return snapOrderPoint(world.map, ctx.nav, LOCAL_PLAYER, x, z);
 }
 
-/** Tree or rock whose blocking circle (plus a margin) contains (x, z), nearest first. */
-function resourceAt(x: number, z: number): Decoration | null {
-  const { world, state } = useGameStore.getState();
-  const reach = 2.5;
-  let best: Decoration | null = null;
-  let bestDistance = Infinity;
-  for (const d of world.obstacleIndex.query({
-    minX: x - reach,
-    maxX: x + reach,
-    minZ: z - reach,
-    maxZ: z + reach,
-  })) {
-    const radius =
-      (d.kind === 'tree' ? PLACEMENT_RULES.treeRadius : PLACEMENT_RULES.rockRadius) * d.scale +
-      RESOURCE_PICK_MARGIN;
-    const distance = Math.hypot(d.x - x, d.z - z);
-    if (state.resourceNodes[d.id] === 0) continue; // depleted: gone from the world
-    if (distance < radius && distance < bestDistance) {
-      bestDistance = distance;
-      best = d;
-    }
+/** Pick shapes of one world's trees and rocks, made when first needed. */
+const shapes = new WeakMap<
+  SimWorld,
+  { make: (d: Decoration) => PickShape; made: Map<number, PickShape> }
+>();
+function shapeOf(world: SimWorld, d: Decoration): PickShape {
+  let entry = shapes.get(world);
+  if (!entry) {
+    entry = { make: createPickShapes(world.map), made: new Map() };
+    shapes.set(world, entry);
   }
-  return best;
+  let shape = entry.made.get(d.id);
+  if (!shape) {
+    shape = entry.make(d);
+    entry.made.set(d.id, shape);
+  }
+  return shape;
+}
+
+/**
+ * The tree or rock the ray hits first, on its drawn model: trunk, crown or boulder. Only
+ * nodes near the part of the ray that is low enough to touch one are tested.
+ */
+function resourceUnder(ray: Ray, ground: Vector3): Decoration | null {
+  const { world, state, heights } = useGameStore.getState();
+  // Back along the ray from the ground hit up to the tallest model's top (plus slack for
+  // slopes): trees, and only trees, can be hit anywhere along that stretch.
+  const rise = MAX_PICK_HEIGHT + 3;
+  const along = Math.min(60, rise / Math.max(-ray.direction.y, 0.05));
+  const x0 = ground.x - ray.direction.x * along;
+  const z0 = ground.z - ray.direction.z * along;
+  const candidates = world.obstacleIndex.query({
+    minX: Math.min(x0, ground.x) - MAX_PICK_RADIUS,
+    maxX: Math.max(x0, ground.x) + MAX_PICK_RADIUS,
+    minZ: Math.min(z0, ground.z) - MAX_PICK_RADIUS,
+    maxZ: Math.max(z0, ground.z) + MAX_PICK_RADIUS,
+  });
+  return pickResource(
+    ray,
+    candidates,
+    (d) => shapeOf(world, d),
+    (x, z) => heights.getHeightAt(x, z),
+    (d) => state.resourceNodes[d.id] === 0, // depleted: gone from the world
+  );
 }
 
 /** Picks every layer under client point (x, y) on `element` with one ray. */
@@ -136,7 +158,7 @@ export function pickPointerTarget(
   let ground: GroundTarget | null = null;
   if (pickGround(ray, heights, hit)) {
     const walkable = isWalkable(ctx.nav, hit.x, hit.z, LOCAL_PLAYER);
-    const resource = walkable ? null : resourceAt(hit.x, hit.z);
+    const resource = resourceUnder(ray, hit);
     ground = {
       x: hit.x,
       y: hit.y,

@@ -96,7 +96,7 @@ function attackMoveSelected(
   );
   if (intent.kind === 'attack') attackUnit(unitIds, intent.targetId);
   else if (intent.kind === 'move') {
-    orderToGround('attackMove', unitIds, intent, intent.destination);
+    orderToGround('attackMove', unitIds, intent.destination);
   } else return;
   if (!keep) useCommandModeStore.getState().setMode(null);
 }
@@ -115,8 +115,9 @@ function startAttackMove() {
 
 /**
  * Right click with units selected (see `commandIntent`): attack an enemy (soldiers),
- * build an own construction site or repair a damaged own building, harvest a tree or rock, or walk. Blocked spots do
- * nothing, matching the "not allowed" cursor. Accepted commands get a marker.
+ * build an own construction site or repair a damaged own building, harvest a tree or rock, or walk
+ * (to the nearest reachable ground when the click isn't on any). Only a click with nothing
+ * reachable anywhere near does nothing, matching the "not allowed" cursor. Accepted commands get a marker.
  */
 function commandSelected(element: HTMLElement, camera: Camera, x: number, y: number) {
   const unitIds = useSelectionStore.getState().units;
@@ -159,7 +160,7 @@ function commandSelected(element: HTMLElement, camera: Camera, x: number, y: num
       });
     }
   } else if (intent.kind === 'move') {
-    orderToGround('moveUnits', unitIds, intent, intent.destination);
+    orderToGround('moveUnits', unitIds, intent.destination);
   }
 }
 

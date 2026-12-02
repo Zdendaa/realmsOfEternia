@@ -1,4 +1,3 @@
-import { isWalkableBuilding } from '@roe/game-data';
 import type { Decoration, DecorationKind, EntityId, Vec2 } from '@roe/shared';
 import { areEnemies } from '@roe/sim';
 import { buildingInSight } from '../render/fog/knowledge';
@@ -30,8 +29,8 @@ export type CommandIntent =
   | { kind: 'revive'; graveId: EntityId }
   | { kind: 'build'; siteId: EntityId }
   | { kind: 'repair'; buildingId: EntityId }
-  /** (x, z): the clicked point, sent to the sim; `destination`: where the units end up. */
-  | { kind: 'move'; x: number; z: number; destination: Vec2 }
+  /** Walk to `destination`: the clicked point, or the nearest ground units can stand on. */
+  | { kind: 'move'; destination: Vec2 }
   | { kind: 'gather'; node: Decoration }
   | { kind: 'blocked' }
   | { kind: 'none' };
@@ -51,12 +50,11 @@ export interface SelectionKinds {
 /**
  * The right-click command for the selected units: attack an enemy (when some of them
  * fight), build an own construction site, repair a damaged own building or harvest a
- * tree or rock (when some are serfs), or walk. Without serfs a tree or rock is just an obstacle: like water and
- * steep slopes, the units go to the nearest walkable spot, as the sim resolves it.
- * Buildings units can walk across (fields) are ground too. Blocked: other buildings,
- * trees and rocks serfs can't harvest (the border forest), and points with nothing
- * reachable nearby. Own units under the pointer are ignored, so right-clicking a serf
- * walks to the ground there.
+ * tree or rock (when some are serfs), or walk. Everything else is ground: other buildings,
+ * trees and rocks (without serfs, or the border forest serfs can't harvest), water, steep
+ * slopes and the mountains beyond the map edge all send the units to the nearest ground
+ * they can stand on. Blocked only when no such ground is anywhere near. Own units under
+ * the pointer are ignored, so right-clicking a serf walks to the ground there.
  */
 export function commandIntent(target: PointerTarget, selection: SelectionKinds): CommandIntent {
   const { building, ground } = target;
@@ -82,14 +80,13 @@ export function commandIntent(target: PointerTarget, selection: SelectionKinds):
         return { kind: 'repair', buildingId: building.id };
       }
     }
-    if (!isWalkableBuilding(building.type)) return { kind: 'blocked' };
   }
   if (!ground) return { kind: 'none' };
-  if (serfs && ground.resource) {
-    return ground.harvestable ? { kind: 'gather', node: ground.resource } : { kind: 'blocked' };
+  if (serfs && ground.resource && ground.harvestable) {
+    return { kind: 'gather', node: ground.resource };
   }
   if (!ground.reachable) return { kind: 'blocked' };
-  return { kind: 'move', x: ground.x, z: ground.z, destination: ground.reachable };
+  return { kind: 'move', destination: ground.reachable };
 }
 
 /**
@@ -107,7 +104,7 @@ export function attackMoveIntent(target: PointerTarget, selection: SelectionKind
   }
   const ground = target.ground;
   if (!ground?.reachable) return { kind: 'blocked' };
-  return { kind: 'move', x: ground.x, z: ground.z, destination: ground.reachable };
+  return { kind: 'move', destination: ground.reachable };
 }
 
 /**
