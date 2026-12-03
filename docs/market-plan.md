@@ -31,7 +31,7 @@ Examples from normal prices, computed with the exact rule:
 - Round trip: 61 wood buys 10 gold, which buy back only 45 wood.
 - Ore stays scarce: 3 gold a minute costs about 5 wood each and the price stays near normal; 30 gold a minute climbs to about 21 wood each. A gold mine makes roughly 6 gold a minute (estimate from 8 s per ore).
 
-**The rule.** Each player has a whole-number pressure per resource: buying a unit raises it by 1, selling lowers it by 1 (within the limits). The price of one unit at pressure P is `worth × (1000 + 5 × worth × P)` thousandths. Buying N units pays for each at the pressure before it; selling pays for each at the pressure after it, so both walk the same steps. The fee is taken from what is given. Recovery is worked out from the tick of the last trade (a step toward 0 per `60 / recovery` seconds), so the state changes only when the player trades. Whole numbers only. Waiting never makes a price worse, so a command that arrives a few ticks late in multiplayer can only help.
+**The rule.** Each player has a whole-number pressure per resource: buying a unit raises it by 1, selling lowers it by 1 (within the limits). The price of one unit at pressure P is `worth × (1000 + 5 × worth × P)` thousandths. Buying N units pays for each at the pressure before it; selling pays for each at the pressure after it, so both walk the same steps. The fee is taken from what is given. Recovery is worked out from the tick of the last trade (a step toward 0 per `60 / recovery` seconds), so the state changes only when the player trades. Whole numbers only. Prices drift back to normal from both sides, so a price an earlier trade of the player's own made favourable gets worse while waiting (corrected in M.1: the approved plan said waiting never made a price worse). A trade therefore carries `maxPay`, the price the player was shown, and is refused with `priceChanged` when it would cost more.
 
 ## Milestones
 
@@ -40,10 +40,12 @@ Examples from normal prices, computed with the exact rule:
 - game-data `economy/market.ts`: `MARKET_RULES` (worth per resource, absent = not tradable; fee, impact, limits, recovery, caps). The Market: 8 wood and 8 stone, at most one per player, Economy group, `trades: true`. It stays hidden from the build menu until M.2.
 - `GameState.market[player] = { pressure, at }`. A save without it loads as "no trades yet".
 - `quoteTrade` (pure): the exact price; the command and the panel both use it.
-- Command `trade { buildingId, give, get, amount }`, parsed with `parseCommand`. Refused with `notOwner`, `underConstruction`, `notTradable`, `sameResource`, `tradeTooLarge` (0, above the cap or not whole), `notEnoughResources`, `gameOver`.
+- Command `trade { buildingId, give, get, amount, maxPay }`, parsed with `parseCommand`. Refused with `notOwner`, `underConstruction`, `notMarket`, `notTradable`, `sameResource`, `tradeTooLarge` (0, above the cap or not whole), `priceChanged` (above `maxPay`), `notEnoughResources`, `gameOver`.
 - `viewOf`: only the player's own market state.
 - A destroyed Market: no trading; the prices keep recovering. Statistics: worth traded per player.
 - Tests: the exact examples, no profit from any sequence of trades, recovery, every refusal, `viewOf`, determinism, saves.
+
+**Done 2026-12-03.** The sound of a trade is the button's click: the library has no coin sound yet.
 
 ### M.2 Market panel
 

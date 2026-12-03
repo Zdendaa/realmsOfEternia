@@ -17,6 +17,9 @@ import {
   unitRequirementOf,
   researchesAt,
   TECHNOLOGIES,
+  isTradedResource,
+  MARKET_RESOURCES,
+  tradesAt,
 } from '@roe/game-data';
 import { areEnemies } from '../combat/hostility.js';
 import { fireTrigger, nextWaveTrigger, triggersOf } from '../mission/mission.js';
@@ -31,6 +34,8 @@ import {
 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { hasFreeHousing, populationOf } from '../economy/population.js';
+import { marketOf, quoteTrade, worthOfAmount } from '../economy/market.js';
+import { addStats } from '../rules/outcome.js';
 import { canAfford, pay, refund, stockOf, withStock } from '../economy/stock.js';
 import {
   dequeue,
@@ -95,6 +100,7 @@ import type {
   TrainUnitCommand,
   StartResearchCommand,
   CancelResearchCommand,
+  TradeCommand,
 } from './types.js';
 
 export type CommandIssue =
@@ -171,6 +177,16 @@ export type CommandIssue =
   | 'noWave'
   /** The attack target isn't in the issuer's sight (fog of war). */
   | 'notVisible'
+  /** Resources are traded only at a Market. */
+  | 'notMarket'
+  /** That resource can't be traded. */
+  | 'notTradable'
+  /** A trade needs two different resources. */
+  | 'sameResource'
+  /** A trade gives a whole number of units, at least 1 and at most the resource's cap. */
+  | 'tradeTooLarge'
+  /** The trade now costs more than the most the player agreed to pay. */
+  | 'priceChanged'
   /** The game is over for the issuer (won or lost): no more orders. */
   | 'gameOver';
 
@@ -524,6 +540,35 @@ function makeGate(state: GameState, issuer: PlayerId, command: MakeGateCommand):
   };
 }
 
+function checkTrade(state: GameState, issuer: PlayerId, command: TradeCommand) {
+  const base = checkOwnComplete(state, issuer, command.buildingId);
+  if (!base.ok) return base;
+  const building = findBuilding(state, command.buildingId) as BuildingInstance;
+  if (!tradesAt(building.type)) return fail('notMarket');
+  const { give, get, amount } = command;
+  if (!isTradedResource(give) || !isTradedResource(get)) return fail('notTradable');
+  if (give === get) return fail('sameResource');
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > MARKET_RESOURCES[get].maxPerTrade) {
+    return fail('tradeTooLarge');
+  }
+  const { pay: price } = quoteTrade(marketOf(state.market, issuer), state.tick, give, get, amount);
+  if (price > command.maxPay) return fail('priceChanged');
+  return stockOf(state, issuer)[give] >= price ? OK : fail('notEnoughResources');
+}
+
+/** The trade `checkTrade` allowed: paid, received, and the issuer's prices moved. */
+function trade(state: GameState, issuer: PlayerId, command: TradeCommand): GameState {
+  const { give, get, amount } = command;
+  if (!isTradedResource(give) || !isTradedResource(get)) return state;
+  const quote = quoteTrade(marketOf(state.market, issuer), state.tick, give, get, amount);
+  const stock = refund(pay(stockOf(state, issuer), { [give]: quote.pay }), { [get]: amount });
+  return {
+    ...withStock(state, issuer, stock),
+    market: { ...state.market, [issuer]: quote.market },
+    stats: addStats(state.stats, issuer, { worthTraded: worthOfAmount(get, amount) }),
+  };
+}
+
 /** Checks whether `issuer` may execute `command` in `state`. `ctx` must be synced to `state`. */
 export function validateCommand(
   ctx: SimContext,
@@ -572,6 +617,8 @@ export function validateCommand(
       return checkStartResearch(state, issuer, command);
     case 'cancelResearch':
       return checkCancelResearch(state, issuer, command);
+    case 'trade':
+      return checkTrade(state, issuer, command);
     case 'debugSpawn': {
       const check = checkDebugSpawn(ctx, command);
       if (!check.ok || !isHeroId(command.unit)) return check;
@@ -1048,6 +1095,8 @@ export function applyCommand(
       return { ok: true, state: startResearch(state, issuer, command) };
     case 'cancelResearch':
       return { ok: true, state: cancelResearch(state, issuer, command) };
+    case 'trade':
+      return { ok: true, state: trade(state, issuer, command) };
     case 'debugSpawn':
       return { ok: true, state: debugSpawn(state, issuer, command) };
     case 'debugWave':

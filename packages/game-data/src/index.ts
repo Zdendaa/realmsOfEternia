@@ -40,6 +40,7 @@ export {
   productionOf,
   trainsOf,
   researchesAt,
+  tradesAt,
   maxPerPlayerOf,
   isDemolishable,
   buildingRequirementOf,
@@ -88,8 +89,17 @@ export {
   type PropSets,
   type PropSlot,
 } from './props/buildingProps.js';
+export {
+  isTradedResource,
+  MARKET_RESOURCES,
+  MARKET_RULES,
+  TRADED_RESOURCES,
+  type TradedResource,
+  type TradedResourceDefinition,
+} from './economy/market.js';
 export { STARTING_RESOURCES, STORAGE_BUILDINGS } from './economy/startingResources.js';
 export {
+  isResourceId,
   RESOURCE_IDS,
   RESOURCES,
   resourcesIn,

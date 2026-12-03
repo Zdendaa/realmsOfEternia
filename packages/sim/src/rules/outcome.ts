@@ -14,9 +14,16 @@ export interface PlayerStats {
   soldiersTrained: number;
   enemiesKilled: number;
   buildingsLost: number;
+  /** What the player got at its Market, at base worth (see `MARKET_RESOURCES`). */
+  worthTraded: number;
 }
 
-export const EMPTY_STATS: PlayerStats = { soldiersTrained: 0, enemiesKilled: 0, buildingsLost: 0 };
+export const EMPTY_STATS: PlayerStats = {
+  soldiersTrained: 0,
+  enemiesKilled: 0,
+  buildingsLost: 0,
+  worthTraded: 0,
+};
 
 /** `stats` with `player`'s numbers changed by `change` (a new object). */
 export function addStats(
@@ -31,6 +38,7 @@ export function addStats(
       soldiersTrained: current.soldiersTrained + (change.soldiersTrained ?? 0),
       enemiesKilled: current.enemiesKilled + (change.enemiesKilled ?? 0),
       buildingsLost: current.buildingsLost + (change.buildingsLost ?? 0),
+      worthTraded: current.worthTraded + (change.worthTraded ?? 0),
     },
   };
 }

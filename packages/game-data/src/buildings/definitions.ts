@@ -347,17 +347,20 @@ export const BUILDINGS = {
     id: 'market',
     material: 'wood',
     name: 'Market',
-    description: 'Stalls for the village; decorative for now.',
+    description: 'Stalls where you swap one resource for another.',
     modelPath: hexagonModel('building_market'),
     scale: H,
     footprint: { w: 7.5, d: 6 },
     yard: true,
     rotationOffset: 0,
-    // Hidden until it has gameplay (docs/status.md, open gameplay items).
+    // Hidden until the Market panel exists (docs/market-plan.md, M.2).
     buildable: false,
-    cost: { wood: 6, stone: 6, gold: 2 },
+    category: 'economy',
+    cost: { wood: 8, stone: 8 },
     buildTime: 50,
     maxBuilders: 4,
+    maxPerPlayer: 1,
+    trades: true,
   },
   barracks: {
     id: 'barracks',
@@ -775,6 +778,10 @@ export const buildingSightOf = (type: BuildingId): number =>
 /** Whether technologies are researched in a building of this type (the Library). */
 export const researchesAt = (type: BuildingId): boolean =>
   (BUILDINGS[type] as BuildingDefinition).researches === true;
+
+/** Whether resources are traded in a building of this type (the Market). */
+export const tradesAt = (type: BuildingId): boolean =>
+  (BUILDINGS[type] as BuildingDefinition).trades === true;
 
 /** Whether its owner may demolish a building of this type (all but the Town Hall). */
 export const isDemolishable = (type: BuildingId): boolean =>

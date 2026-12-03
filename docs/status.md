@@ -128,7 +128,7 @@ Measured with the final 9.5 tournaments (numbers in [phase-9-plan.md](phase-9-pl
 Both buildings keep their data and models (the prototype map still starts with one of each), but they do nothing yet, so nobody can build them (`buildable: false`, 2026-12-03). Computer players never built them.
 
 - **Well:** needs a purpose. Future: the villagers’ needs, putting out fires.
-- **Market:** needs a purpose. Future: trading resources.
+- **Market:** trading is planned ([market-plan.md](market-plan.md), approved 2026-12-03). M.1 is done (the rules in the simulation, no panel yet); the Market comes back to the build menu with its panel in M.2.
 
 Minor:
 

@@ -17,6 +17,8 @@ const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
   cancelResearch: 'cancel',
   cancelUpgrade: 'cancel',
   demolish: 'cancel',
+  // No coin sound in the library yet: the button's own click.
+  trade: null,
   // Orders to units are answered by voice (`acknowledge.ts`).
   moveUnits: null,
   attack: null,

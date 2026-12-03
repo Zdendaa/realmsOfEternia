@@ -226,6 +226,8 @@ export interface BuildingDefinition {
   maxPerPlayer?: number;
   /** Technologies are researched here (the Library). */
   researches?: boolean;
+  /** Resources are traded here (the Market). */
+  trades?: boolean;
   /** Whether players may place it from the construction menu. */
   buildable: boolean;
   /** Its group in the construction menu (every buildable one has it). */

@@ -2,10 +2,12 @@ import {
   isAbilityId,
   isBuildingId,
   isTechId,
+  isResourceId,
   isUnitKind,
   type AbilityId,
   type TechId,
   type BuildingId,
+  type ResourceId,
   type UnitKind,
 } from '@roe/game-data';
 import type { EntityId, PlayerId, Vec2 } from '@roe/shared';
@@ -163,6 +165,20 @@ export interface CancelResearchCommand {
   index: number;
 }
 
+/**
+ * Swap resources at the issuer's Market: get `amount` of `get`, paying as much `give` as
+ * `quoteTrade` says, but no more than `maxPay` (the price the player was shown; prices
+ * drift while a command is on its way). Instant.
+ */
+export interface TradeCommand {
+  type: 'trade';
+  buildingId: EntityId;
+  give: ResourceId;
+  get: ResourceId;
+  amount: number;
+  maxPay: number;
+}
+
 /** The given units drop what they are doing (orders, targets, routes) and stand. */
 export interface StopCommand {
   type: 'stop';
@@ -253,6 +269,7 @@ export type Command =
   | CancelTrainingCommand
   | StartResearchCommand
   | CancelResearchCommand
+  | TradeCommand
   | DebugSpawnCommand
   | DebugWaveCommand
   | DebugResourcesCommand
@@ -404,6 +421,12 @@ export function parseCommand(input: unknown): Command | null {
       const { buildingId, index } = data;
       if (!isEntityId(buildingId) || !isNodeId(index)) return null;
       return { type: 'cancelResearch', buildingId, index };
+    }
+    case 'trade': {
+      const { buildingId, give, get, amount, maxPay } = data;
+      if (!isEntityId(buildingId) || !isResourceId(give) || !isResourceId(get)) return null;
+      if (!isFiniteNumber(amount) || !isFiniteNumber(maxPay)) return null;
+      return { type: 'trade', buildingId, give, get, amount, maxPay };
     }
     case 'debugWave':
       return { type: 'debugWave' };

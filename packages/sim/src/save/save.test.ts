@@ -108,6 +108,23 @@ describe('saving a match', () => {
     expect(issue(encodeSave(save, INFO))).toBe('damaged');
   });
 
+  it('loads saves from before the Market: nobody has traded yet', () => {
+    const { ctx, state } = played(20);
+    // Leaves out what is new: the prices and the worth traded.
+    const without = (record: object, key: string) =>
+      Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+    const older = without(state, 'market');
+    const stats = Object.fromEntries(
+      Object.entries(state.stats).map(([player, s]) => [player, without(s, 'worthTraded')]),
+    );
+    const save = { ...saveGame(ctx, SKIRMISH, setup, state, []), state: { ...older, stats } };
+    const loaded = decodeSave(encodeSave(save as never, INFO), CONTENTS);
+    expect(loaded.ok && loaded.save.state.market).toEqual({});
+    for (const player of Object.keys(state.stats)) {
+      expect(loaded.ok && loaded.save.state.stats[player]?.worthTraded).toBe(0);
+    }
+  });
+
   it('has a version that belongs to the shape of the state and to the worlds', () => {
     const keys = (items: readonly object[]) => [...new Set(items.flatMap(Object.keys))].sort();
     const decorations = CONTENTS.map(({ map, settlement }) =>
@@ -181,6 +198,7 @@ describe('saving a match', () => {
           "construction",
           "fields",
           "graves",
+          "market",
           "mission",
           "nextEntityId",
           "outcome",

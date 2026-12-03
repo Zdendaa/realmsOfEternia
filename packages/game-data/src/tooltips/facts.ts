@@ -6,11 +6,13 @@ import {
   isWall,
   productionOf,
   trainsOf,
+  tradesAt,
   upgradesOf,
   type BuildingId,
 } from '../buildings/definitions.js';
 import type { ProductionDefinition } from '../buildings/types.js';
 import { RESOURCES, type ResourceId } from '../resources/definitions.js';
+import { TRADED_RESOURCES } from '../economy/market.js';
 import { RESOURCE_NODES } from '../resources/nodes.js';
 import { UNITS } from '../units/definitions.js';
 import { prerequisitesOf, TECH_IDS, TECHNOLOGIES, type TechId } from '../research/technologies.js';
@@ -53,6 +55,7 @@ export function buildingFacts(id: BuildingId): Fact[] {
         .map((unit) => UNITS[unit].name)
         .join(', '),
     ],
+    ['Trades', tradesAt(id) ? TRADED_RESOURCES.map(nameOf).join(', ') : undefined],
     [
       'Upgrades to',
       upgradesOf(id)

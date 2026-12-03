@@ -4,6 +4,7 @@ import { parseCommand, type IssuedCommand } from '../commands/types.js';
 import { ensureVision, type SimContext } from '../context/simContext.js';
 import { matchSetupIssue, type MatchSetup } from '../match/setup.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
+import { EMPTY_STATS } from '../rules/outcome.js';
 import { hashData, hashText } from './hash.js';
 
 /**
@@ -154,6 +155,17 @@ const isKnown = ({ buildings, units, ruins }: GameState) =>
   [...buildings, ...ruins].every((b) => isBuildingId(b.type)) &&
   units.every((u) => Object.hasOwn(UNITS, u.type));
 
+/**
+ * What a save from before the Market lacks: nobody has traded yet. Older states load
+ * unchanged otherwise (no new save version needed).
+ */
+function fillMissing(state: GameState): GameState {
+  const stats = Object.fromEntries(
+    Object.entries(state.stats).map(([player, stats]) => [player, { ...EMPTY_STATS, ...stats }]),
+  );
+  return { ...state, market: (state as Partial<GameState>).market ?? {}, stats };
+}
+
 export type DecodedSave =
   { ok: true; save: SavedGame; content: MatchContent } | { ok: false; issue: SaveIssue };
 
@@ -165,7 +177,8 @@ export function decodeSave(text: string, contents: readonly MatchContent[]): Dec
   const body = text.slice(text.indexOf('\n') + 1);
   if (hashText(body) !== head.checksum) return { ok: false, issue: 'damaged' };
   try {
-    const save = JSON.parse(body) as SavedGame;
+    const parsed = JSON.parse(body) as SavedGame;
+    const save = { ...parsed, state: fillMissing(parsed.state) };
     const content = contents.find(({ map }) => map.id === save.map);
     if (!content || contentHash(content) !== save.content) return { ok: false, issue: 'version' };
     const sound =

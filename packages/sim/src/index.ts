@@ -35,7 +35,21 @@ export {
   type CancelTrainingCommand,
   type StopCommand,
   type TrainUnitCommand,
+  type TradeCommand,
 } from './commands/types.js';
+export {
+  marketOf,
+  NO_TRADES,
+  pressureAt,
+  priceAt,
+  quoteTrade,
+  secondsToNormal,
+  worthOfAmount,
+  type MarketState,
+  type PlayerMarket,
+  type Pressure,
+  type TradeQuote,
+} from './economy/market.js';
 export {
   TRAINING_QUEUE_LIMIT,
   trainingProgress,

@@ -24,6 +24,7 @@ import type { Projectile } from '../combat/projectiles.js';
 import type { TowerCooldowns } from '../combat/towers.js';
 import type { TowerUpgrades } from '../combat/upgrades.js';
 import type { TrainingQueue } from '../training/training.js';
+import type { MarketState } from '../economy/market.js';
 import { NO_RESEARCH, type PlayerResearch, type ResearchState } from '../research/research.js';
 import { FRESH_MISSION, type MissionState } from '../mission/mission.js';
 import type { Outcome, PlayerStats } from '../rules/outcome.js';
@@ -121,6 +122,8 @@ export interface GameState {
    * is queued, cancelled or finished.
    */
   readonly research: ResearchState;
+  /** Each player's Market prices. Changes only when the player trades (recovery is worked out lazily). */
+  readonly market: MarketState;
   /** Towers being upgraded, by building id. Changes when one starts, ends or falls. */
   readonly upgrades: TowerUpgrades;
   /**
@@ -244,6 +247,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     towerCooldowns: {},
     upgrades: {},
     research,
+    market: {},
     training: {},
     buildingDamage: {},
     ruins: [],

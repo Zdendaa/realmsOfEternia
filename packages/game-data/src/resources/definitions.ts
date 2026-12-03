@@ -28,6 +28,10 @@ export type ResourceId = keyof typeof RESOURCES;
 /** Every resource id, in display order. */
 export const RESOURCE_IDS = Object.keys(RESOURCES) as readonly ResourceId[];
 
+/** Narrows an arbitrary string (e.g. from a network message) to a known resource id. */
+export const isResourceId = (value: unknown): value is ResourceId =>
+  typeof value === 'string' && Object.hasOwn(RESOURCES, value);
+
 /** The resource ids of one category, in display order. */
 export const resourcesIn = (category: ResourceCategory): readonly ResourceId[] =>
   RESOURCE_IDS.filter((id) => RESOURCES[id].category === category);

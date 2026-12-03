@@ -34,6 +34,8 @@ export interface PlayerView {
   readonly stocks: GameState['stocks'];
   /** The player's own research only. */
   readonly research: GameState['research'];
+  /** The player's own Market prices only. */
+  readonly market: GameState['market'];
   /** Arrows whose shooter or target is in sight. */
   readonly projectiles: readonly Projectile[];
   /** Ruins on explored ground. */
@@ -108,6 +110,7 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
     ),
     stocks: stock ? { [player]: stock } : {},
     research: state.research[player] ? { [player]: state.research[player] } : {},
+    market: state.market[player] ? { [player]: state.market[player] } : {},
     projectiles: state.projectiles.filter(
       (p) =>
         p.ownerId === player ||
