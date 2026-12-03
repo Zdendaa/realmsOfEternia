@@ -51,6 +51,8 @@ Examples from normal prices, computed with the exact rule:
 
 Give and Get rows of resource tiles with the price against normal, an amount picker (steps of 1 for ore, 5 otherwise, and Max), a live "Pay 61 wood → get 10 gold" line and a Trade button; tooltips with base value, current price and time to recover. The Market returns to the build menu with "Trades: Wood, Stone, Food, Iron, Gold". Browser check.
 
+**Done 2026-12-03.** The amount uses −, + and Max (no text field: some game hotkeys don't yet ignore typing). An amount above the cap, left over when the Get resource changes, turns Trade off with the reason. Found on the way: both starting villages (prototype and skirmish) include a Market for every player, so everyone can trade from the start (open question in status.md).
+
 ### M.3 Computer players
 
 They trade only when a building or technology they want needs iron or gold and they have no mine for it (`lacksSource`), and build a Market only then. They pay with wood or stone above 3 × their reserve, or food above what training and miners need, buy exactly what is missing, and only while its price is at most 130 %. A `trading` switch in `AI_BEHAVIORS`. Tournaments report trades; the Phase 9.5 sets are run before and after, plus pairings with trading off for one side. Accepted if win rates stay within the usual variation and no command is refused; otherwise the numbers (all data) are tuned.

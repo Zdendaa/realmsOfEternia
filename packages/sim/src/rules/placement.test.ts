@@ -17,7 +17,7 @@ describe('checkPlacement', () => {
   });
 
   it('rejects buildings that are not player-buildable', () => {
-    for (const building of ['townHall', 'well', 'market'] as const) {
+    for (const building of ['townHall', 'well'] as const) {
       expect(check(place(building, -20, -20)).issues).toContain('notBuildable');
     }
   });

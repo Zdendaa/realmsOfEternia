@@ -111,7 +111,7 @@ describe('prices', () => {
 });
 
 const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 200])) as ResourceAmounts;
-/** The Market is part of the settlement: it can't be placed until the panel exists (M.2). */
+/** The Market stands in the settlement from the start. */
 const LAYOUT: SettlementLayout = {
   ...TOWN,
   buildings: [...TOWN.buildings, { building: 'market', x: 0, z: 20, rotation: 0 }],

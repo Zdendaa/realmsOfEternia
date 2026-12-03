@@ -6,7 +6,9 @@ import { RESOURCE_ICONS } from '../icons/resourceIcons';
 import { Tip } from './Tip';
 
 interface IconTileProps {
-  icon: IconId;
+  /** A rendered icon, or `src`: any picture (the resources' SVGs). */
+  icon?: IconId;
+  src?: string;
   name: string;
   /** The tooltip, and on which side it opens. */
   tip: ReactNode;
@@ -32,7 +34,7 @@ interface IconTileProps {
  * tooltip, which says why (a disabled button would get no pointer events).
  */
 export function IconTile(props: IconTileProps) {
-  const { icon, name, tip, side, onClick, locked = false, disabled = false, short } = props;
+  const { icon, src, name, tip, side, onClick, locked = false, disabled = false, short } = props;
   const { badge, label, selected, className = '', children } = props;
   const blocked = locked || disabled;
   const states = [
@@ -53,7 +55,7 @@ export function IconTile(props: IconTileProps) {
           if (!blocked) onClick();
         }}
       >
-        <img src={fileUrl(`${ICON_ROOT}/${icon}.png`)} alt="" draggable={false} />
+        <img src={src ?? fileUrl(`${ICON_ROOT}/${icon}.png`)} alt="" draggable={false} />
         {badge && <img className="tile-badge" src={RESOURCE_ICONS[badge]} alt="" />}
         {label && <span className="tile-label">{label}</span>}
         {locked && <img className="tile-lock" src={lock} alt="Locked" />}

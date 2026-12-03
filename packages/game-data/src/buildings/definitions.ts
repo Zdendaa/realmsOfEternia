@@ -353,8 +353,7 @@ export const BUILDINGS = {
     footprint: { w: 7.5, d: 6 },
     yard: true,
     rotationOffset: 0,
-    // Hidden until the Market panel exists (docs/market-plan.md, M.2).
-    buildable: false,
+    buildable: true,
     category: 'economy',
     cost: { wood: 8, stone: 8 },
     buildTime: 50,

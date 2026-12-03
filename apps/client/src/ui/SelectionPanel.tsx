@@ -7,6 +7,7 @@ import {
   RESOURCE_NODES,
   RESOURCES,
   researchesAt,
+  tradesAt,
   trainsOf,
   UNITS,
   type ProductionDefinition,
@@ -34,6 +35,7 @@ import { CostList } from './CostList';
 import { DemolishAction } from './DemolishAction';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
+import { MarketPanel } from './market/MarketPanel';
 import { LibraryPanel } from './research/LibraryPanel';
 import { Upgraded } from './research/Upgraded';
 import { TrainingPanel } from './TrainingPanel';
@@ -424,6 +426,9 @@ function BuildingSelection() {
       )}
       {own && building.status === 'complete' && researchesAt(building.type) && (
         <LibraryPanel buildingId={building.id} />
+      )}
+      {own && building.status === 'complete' && tradesAt(building.type) && (
+        <MarketPanel buildingId={building.id} />
       )}
       {own && <DemolishAction building={building} />}
     </section>

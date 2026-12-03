@@ -4,6 +4,8 @@ _Last updated: 2026-12-03._
 
 **Menu, saves and offline play (approved 2026-12-03, see [pause-menu-plan.md](pause-menu-plan.md)), all four steps built, waiting for review:** P.1 is done: Esc opens the in-game menu and really pauses a single-player match; the settings moved into it and are remembered. P.2 is done: saving and loading (8 saves, files), automatic saves, and a refreshed page goes on with its match. P.3 is done: the main menu (Continue, New game, Load game, Settings, Controls, Credits). P.4 is done: everything is loaded before a match starts, a failed download offers a retry instead of a blank page, and the production build opens and plays without a connection. Left out on purpose: the multiplayer connection message and reconnecting (Phase 10). Not kept in a save: the camera position.
 
+**Market (approved 2026-12-03, see [market-plan.md](market-plan.md)), waiting for review:** M.1 the trading rules in the simulation; M.2 the Market panel (give, get, amount, exact price, Trade with the reason when it is off) and the Market back in the build menu. M.3 (computer players and tournaments) is next.
+
 **Icon menus (approved 2026-12-03), all four steps built, waiting for review:** U.1 `npx pnpm@10 icons` renders an icon of every building, commanded unit and a few items from the game’s models. U.2 the construction menu is a grid of icons in four groups with tooltips (cost, time, what it does, requirements); locked and unaffordable buildings are marked. U.3 the Library shows each technology as a tile (locked, available, queued, in research, done) under its three-place queue. U.4 training and tower upgrades use the same tiles. Left as text buttons: recruiting serfs, making a gate, repair, demolishing. The icons are drawn in blue for every player color.
 
 **Performance:** the short freezes in 4-player skirmishes were profiled ([perf-audit-4p.md](perf-audit-4p.md), reviewed 2026-12-01) and fixes 1–3 are done: grass is re-packed only where a building changed it, and the known-buildings list no longer churns with the fog. The 0.6 s freezes (1.2 s in the dev build) are gone in the same late-game scenario; no frame over 33 ms in production. The sustained frame rate in the late game was then measured (GPU-bound, cost grows with screen pixels; antialiasing is paid twice): findings and ranked fixes in the same document (reviewed). S1 and S2 are done: the canvas has no antialiasing of its own, and the scene drops its 4× MSAA at pixel ratio 2. On Retina screens the late-game frame takes 40–45 % less GPU time (16-inch window: 11.7–12.0 → 6.6–7.2 ms on an M1 Pro), **waiting for review**.
@@ -125,10 +127,11 @@ Measured with the final 9.5 tournaments (numbers in [phase-9-plan.md](phase-9-pl
 
 ## Open gameplay items
 
-Both buildings keep their data and models (the prototype map still starts with one of each), but they do nothing yet, so nobody can build them (`buildable: false`, 2026-12-03). Computer players never built them.
+The Well keeps its data and model (the prototype map still starts with one), but it does nothing yet, so nobody can build it (`buildable: false`, 2026-12-03). Computer players never built it.
 
 - **Well:** needs a purpose. Future: the villagers’ needs, putting out fires.
-- **Market:** trading is planned ([market-plan.md](market-plan.md), approved 2026-12-03). M.1 is done (the rules in the simulation, no panel yet); the Market comes back to the build menu with its panel in M.2.
+- **Market in the starting villages:** both maps start every player (computer players too) with a working Market, so trading is open from the first minute. To decide: keep it, or take it out of the starting village so it must be built.
+- **Trade sound:** no coin sound in the library yet; a trade plays the button click.
 
 Minor:
 

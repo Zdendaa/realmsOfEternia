@@ -172,6 +172,47 @@
   background: rgb(216 194 122 / 25%);
 }
 
+/* The Market: resource pictures are drawn smaller than the rendered icons. */
+.market-tile > img:first-child {
+  padding: 4px;
+}
+
+.market-amount {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.market-amount output {
+  min-width: 2.4em;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-amount .selection-action {
+  min-width: 0;
+  padding: 4px 11px;
+}
+
+.market-quote {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.market-quote.is-short strong:first-child {
+  color: #f08a7a;
+}
+
+.market-trade {
+  align-self: flex-start;
+  min-width: 96px;
+}
+
 .tip {
   position: fixed;
   z-index: 50;
