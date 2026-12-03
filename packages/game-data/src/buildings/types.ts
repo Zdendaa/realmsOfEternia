@@ -153,11 +153,22 @@ export interface TowerDefinition {
   };
 }
 
+/** The groups of the construction menu, in its order. */
+export const BUILDING_CATEGORIES = {
+  economy: 'Economy',
+  settlement: 'Settlement',
+  military: 'Military',
+  defense: 'Defense',
+} as const;
+
+export type BuildingCategory = keyof typeof BUILDING_CATEGORIES;
+
 export interface BuildingDefinition {
   /** What it is made of, as far as being hit goes. */
   material: Material;
   id: string;
   name: string;
+  /** One sentence (what it produces, trains or leads to is derived: `buildingFacts`). */
   description: string;
   /** Model file, relative to the client's public root. */
   modelPath: string;
@@ -217,6 +228,8 @@ export interface BuildingDefinition {
   researches?: boolean;
   /** Whether players may place it from the construction menu. */
   buildable: boolean;
+  /** Its group in the construction menu (every buildable one has it). */
+  category?: BuildingCategory;
   /** False for buildings their owner may not tear down (the Town Hall); absent: may. */
   demolishable?: false;
   /** Construction cost, paid from the player's stock when the site is placed. */

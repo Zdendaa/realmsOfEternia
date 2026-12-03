@@ -4,6 +4,7 @@ import { App } from './App';
 import { installOffline } from './offline';
 import './styles.css';
 import './ui/cursors/cursors.css';
+import './ui/tiles/tiles.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root not found');

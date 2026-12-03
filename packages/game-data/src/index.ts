@@ -60,6 +60,8 @@ export {
   type TechnologyDefinition,
 } from './research/technologies.js';
 export { unitRequirementOf, unlocksOf } from './research/unlocks.js';
+export { buildingFacts, techFacts, type Fact } from './tooltips/facts.js';
+export { BUILDING_CATEGORIES, type BuildingCategory } from './buildings/types.js';
 export { BUILDING_SIGHT } from './buildings/sight.js';
 export { REPAIR_RULES } from './buildings/repair.js';
 export { DEMOLITION_RULES } from './buildings/demolition.js';

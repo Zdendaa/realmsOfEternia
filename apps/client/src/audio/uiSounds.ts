@@ -3,6 +3,9 @@ import { playSound, soundRequests } from './engine';
 /** What counts as a control of the interface. */
 const CONTROL = 'button, a, summary, input[type="checkbox"], select';
 
+/** Disabled, or a tile that only keeps its tooltip. */
+const isOff = (control: Element) => control.matches(':disabled, [aria-disabled]');
+
 const controlOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest(CONTROL) : null;
 
@@ -18,7 +21,7 @@ export function attachUiSounds(): () => void {
   // Runs after the controls' own handlers (React listens below the window).
   const afterClick = (event: MouseEvent) => {
     const control = controlOf(event.target);
-    if (!control || soundRequests() !== requestsBefore) return;
+    if (!control || isOff(control) || soundRequests() !== requestsBefore) return;
     // A folding panel sounds as it opens or closes.
     if (control.tagName !== 'SUMMARY') playSound('uiClick');
   };
@@ -30,7 +33,7 @@ export function attachUiSounds(): () => void {
   const onOver = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
     const button = event.target.closest('button');
-    if (!button || button.disabled) return;
+    if (!button || isOff(button)) return;
     // Moving between a button's own parts isn't entering it again.
     if (event.relatedTarget instanceof Node && button.contains(event.relatedTarget)) return;
     playSound('uiHover');

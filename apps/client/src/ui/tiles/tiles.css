@@ -1,0 +1,156 @@
+/* Picture buttons of the construction menu and the side panel, and their tooltips. */
+.tip-anchor {
+  display: block;
+  position: relative;
+}
+
+.icon-tile {
+  position: relative;
+  display: block;
+  width: 50px;
+  height: 50px;
+  padding: 2px;
+  border: 1px solid var(--hud-border);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 7%);
+  color: var(--hud-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon-tile > img:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.icon-tile:hover {
+  background: rgb(255 255 255 / 16%);
+}
+
+.icon-tile:focus-visible {
+  outline: 2px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.icon-tile.is-selected {
+  border-color: var(--hud-accent);
+  background: rgb(216 194 122 / 25%);
+}
+
+.icon-tile[aria-disabled] {
+  cursor: not-allowed;
+}
+
+.icon-tile.is-disabled > img:first-child {
+  opacity: 0.5;
+}
+
+.icon-tile.is-short > img:first-child {
+  opacity: 0.6;
+}
+
+.icon-tile.is-locked > img:first-child {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.tile-badge,
+.tile-short,
+.tile-label {
+  position: absolute;
+  pointer-events: none;
+}
+
+.tile-badge {
+  left: 1px;
+  bottom: 1px;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 60%);
+}
+
+/* What the stock lacks, on red. */
+.tile-short {
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #a8382b;
+}
+
+.tile-label {
+  right: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 65%);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+}
+
+.tile-lock {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.tip {
+  position: fixed;
+  z-index: 50;
+  width: max-content;
+  max-width: 250px;
+  padding: 9px 11px;
+  border: 1px solid rgb(216 194 122 / 45%);
+  border-radius: 8px;
+  background: rgb(16 20 18 / 95%);
+  color: var(--hud-text);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-card p {
+  margin: 0;
+}
+
+.info-name {
+  color: var(--hud-accent);
+  font-size: 13px;
+}
+
+.info-price {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--hud-muted);
+}
+
+.info-price .cost-list {
+  color: var(--hud-text);
+  font-size: 12px;
+}
+
+.info-fact > span {
+  color: var(--hud-muted);
+}
+
+.info-fact.is-missing,
+.info-note {
+  color: #f0a08f;
+  font-weight: 600;
+}

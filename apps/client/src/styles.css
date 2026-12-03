@@ -106,53 +106,31 @@ body,
   padding: 8px;
 }
 
-/*
- * A grid with --columns columns (set by the menu: one row for up to 7 buildings, otherwise
- * two balanced rows), so it stays clear of the controls panel.
- */
+.construction-groups {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.construction-groups h2 {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hud-muted);
+}
+
+/* Two rows, as many columns as needed. */
 .construction-list {
   display: grid;
-  grid-template-columns: repeat(var(--columns, 7), auto);
-  justify-content: center;
-  gap: 6px;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.construction-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 82px;
-  padding: 5px 7px;
-  border: 1px solid var(--hud-border);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 4%);
-  color: var(--hud-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.construction-item:hover {
-  background: rgb(255 255 255 / 10%);
-}
-
-.construction-item:focus-visible {
-  outline: 2px solid var(--hud-accent);
-  outline-offset: 1px;
-}
-
-.construction-item.is-selected {
-  border-color: var(--hud-accent);
-  background: rgb(216 194 122 / 18%);
-}
-
-.construction-name {
-  font-weight: 600;
-  font-size: 12px;
 }
 
 .cost-list {
@@ -177,20 +155,6 @@ body,
 .cost.is-short {
   color: #f08a7a;
   font-weight: 600;
-}
-
-.construction-item.is-unaffordable .construction-name {
-  color: var(--hud-muted);
-}
-
-/* Locked until researched: greyed out, with what it needs. */
-.construction-item.is-locked {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.construction-item.is-locked:hover {
-  background: rgb(255 255 255 / 4%);
 }
 
 .lock-note {
@@ -317,11 +281,6 @@ body,
     right: 12px;
     transform: none;
     max-width: none;
-  }
-
-  /* Narrow screens: as many columns as fit. */
-  .construction-list {
-    grid-template-columns: repeat(auto-fit, 82px);
   }
 }
 

@@ -331,7 +331,7 @@ const buildingUnlocked = (state: GameState, issuer: PlayerId, type: BuildingId) 
   isUnlocked(state.research, issuer, buildingRequirementOf(type));
 
 /** Whether `issuer` already has as many buildings of `type` as one player may (sites count). */
-function atLimit(state: GameState, issuer: PlayerId, type: BuildingId): boolean {
+export function atLimit(state: GameState, issuer: PlayerId, type: BuildingId): boolean {
   const max = maxPerPlayerOf(type);
   if (max === undefined) return false;
   return state.buildings.filter((b) => b.ownerId === issuer && b.type === type).length >= max;

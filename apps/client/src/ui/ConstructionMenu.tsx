@@ -1,32 +1,32 @@
 import {
+  BUILDING_CATEGORIES,
+  buildingFacts,
   BUILDINGS,
   buildingRequirementOf,
   depositOf,
   isWall,
   RESOURCES,
   TECHNOLOGIES,
+  type BuildingCategory,
   type BuildingDefinition,
   type BuildingId,
   type ResourceAmounts,
 } from '@roe/game-data';
-import { EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
-import { type CSSProperties } from 'react';
+import { atLimit, EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { usePlacementStore } from '../state/placementStore';
 import { WallHint } from './WallHint';
-import { CostList } from './CostList';
 import { PLACEMENT_MESSAGES } from './placementMessages';
-import { LockNote } from './research/LockNote';
 import { missingTech, useResearched } from './research/useResearch';
+import { IconTile } from './tiles/IconTile';
+import { InfoCard } from './tiles/InfoCard';
 
-const BUILDABLE = Object.values(BUILDINGS).filter((b) => b.buildable) as (BuildingDefinition & {
-  id: BuildingId;
-})[];
+const BUILDABLE = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) => BUILDINGS[id].buildable);
 
-/** More buildings than this go into two balanced rows (the menu must clear the side panels). */
-const MAX_ONE_ROW = 7;
-const COLUMNS =
-  BUILDABLE.length <= MAX_ONE_ROW ? BUILDABLE.length : Math.ceil(BUILDABLE.length / 2);
+const GROUPS = (Object.keys(BUILDING_CATEGORIES) as BuildingCategory[]).map((category) => ({
+  category,
+  buildings: BUILDABLE.filter((id) => (BUILDINGS[id] as BuildingDefinition).category === category),
+}));
 
 /** "Not enough wood and stone" for the resources the stock can't cover. */
 function shortageMessage(building: BuildingId, stock: Readonly<ResourceAmounts>) {
@@ -52,16 +52,53 @@ function issueMessage(issue: CommandIssue, building: BuildingId, stock: Readonly
     : 'Cannot build here';
 }
 
+/** The buildings the local player can't have more of, as one string ("library"). */
+const useAtLimit = () =>
+  useGameStore((s) => BUILDABLE.filter((id) => atLimit(s.state, LOCAL_PLAYER, id)).join());
+
+/** One building of the menu. */
+function BuildingTile({ id, full }: { id: BuildingId; full: boolean }) {
+  const selected = usePlacementStore((s) => s.selected === id);
+  const select = usePlacementStore((s) => s.select);
+  const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
+  const done = useResearched();
+  const { name, description, cost, buildTime } = BUILDINGS[id];
+  const requires = buildingRequirementOf(id);
+  return (
+    <IconTile
+      icon={`buildings/${id}`}
+      name={name}
+      side="top"
+      locked={missingTech(done, requires) !== null}
+      disabled={full}
+      short={full ? undefined : missingResources(stock, cost)[0]}
+      badge={depositOf(id)}
+      selected={selected}
+      onClick={() => select(selected ? null : id)}
+      tip={
+        <InfoCard
+          name={name}
+          description={description}
+          price={{ cost, stock, seconds: buildTime }}
+          action="to build"
+          facts={buildingFacts(id)}
+          requires={requires ? [requires] : []}
+          note={full && "You can't have more of these."}
+        />
+      }
+    />
+  );
+}
+
 /**
- * Construction panel: pick a building, then place it in the world. Placing pays the
- * cost from the stock; costs the stock can't cover are shown in red.
+ * Construction panel: pick a building, then place it in the world. Placing pays the cost
+ * from the stock. Every building is in sight, grouped by what it is for.
  */
 export function ConstructionMenu() {
   const selected = usePlacementStore((s) => s.selected);
   const feedback = usePlacementStore((s) => s.feedback);
-  const select = usePlacementStore((s) => s.select);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
-  const done = useResearched();
+  const atLimitNow = useAtLimit().split(',');
 
   const firstIssue = feedback && !feedback.ok ? feedback.issues[0] : undefined;
 
@@ -75,31 +112,20 @@ export function ConstructionMenu() {
             : 'Click to build · R rotate · Shift+click build more · Esc cancel'}
         </p>
       )}
-      <ul className="construction-list" style={{ '--columns': COLUMNS } as CSSProperties}>
-        {BUILDABLE.map((building) => {
-          const affordable = missingResources(stock, building.cost).length === 0;
-          const locked = missingTech(done, buildingRequirementOf(building.id));
-          return (
-            <li key={building.id}>
-              <button
-                type="button"
-                className={`construction-item ${selected === building.id ? 'is-selected' : ''} ${affordable ? '' : 'is-unaffordable'} ${locked ? 'is-locked' : ''}`}
-                aria-pressed={selected === building.id}
-                disabled={locked !== null}
-                title={building.description}
-                onClick={() => select(selected === building.id ? null : building.id)}
-              >
-                <span className="construction-name">{building.name}</span>
-                {locked ? (
-                  <LockNote tech={locked} compact />
-                ) : (
-                  <CostList cost={building.cost} stock={stock} />
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="construction-groups">
+        {GROUPS.map(({ category, buildings }) => (
+          <section key={category} aria-label={BUILDING_CATEGORIES[category]}>
+            <h2>{BUILDING_CATEGORIES[category]}</h2>
+            <ul className="construction-list">
+              {buildings.map((id) => (
+                <li key={id}>
+                  <BuildingTile id={id} full={atLimitNow.includes(id)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </section>
   );
 }
