@@ -103,10 +103,10 @@
   pointer-events: none;
 }
 
-/* Tiles in the side panel: four to a row. */
+/* Tiles in the side panel: four to a row; a longer queue still fits on one line. */
 .tile-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--places, 4), minmax(0, 44px));
   gap: 5px;
   margin: 4px 0 0;
   padding: 0;
@@ -115,8 +115,9 @@
 
 .tile-row .icon-tile,
 .empty-tile {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .empty-tile {
@@ -125,8 +126,17 @@
 }
 
 /* The progress bar between its text and the queue. */
-.research-queue .unit-health {
+.tile-queue .unit-health {
   margin: 5px 0 7px;
+}
+
+/* Short windows: the Library scrolls instead of covering the heroes. */
+@media (max-height: 780px) {
+  .library {
+    max-height: calc(100vh - 390px);
+    padding-right: 5px;
+    overflow-y: auto;
+  }
 }
 
 /* Research: what is done, and what is on its way. */

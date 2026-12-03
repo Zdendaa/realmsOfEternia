@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { IconTile } from '../tiles/IconTile';
 import { InfoCard } from '../tiles/InfoCard';
+import { TileQueue } from '../tiles/TileQueue';
 import { LIBRARY_SLOTS, slotState, techStatus, type LibrarySlot } from './librarySlots';
 import { useResearched } from './useResearch';
 
@@ -57,52 +58,6 @@ function useQueueSummary() {
     const step = Math.floor((done / total) * PROGRESS_STEPS);
     return `${research.queue.join('|')};${step};${Math.ceil((total - done) / SIMULATION_TICK_RATE)}`;
   });
-}
-
-/** The research queue: a place for each technology, and the first one's progress. */
-function ResearchQueue(props: {
-  queue: readonly TechId[];
-  step: number;
-  left: number;
-  onCancel: (index: number) => void;
-}) {
-  const { queue, step, left, onCancel } = props;
-  const [current] = queue;
-  return (
-    <section className="research-queue" aria-label="Research queue">
-      <p className="selection-meta">
-        {current ? `${TECHNOLOGIES[current].name}: ${left} s left` : 'Nothing in research'}
-      </p>
-      <div className="unit-health" aria-label="Research progress">
-        <span style={{ width: `${(step / PROGRESS_STEPS) * 100}%` }} />
-      </div>
-      <ol className="tile-row">
-        {Array.from({ length: RESEARCH_RULES.queueLimit }, (_, index) => {
-          const tech = queue[index];
-          if (!tech) return <li key={index} className="empty-tile" />;
-          const { name, description } = TECHNOLOGIES[tech];
-          return (
-            <li key={index}>
-              <IconTile
-                icon={techIconOf(tech)}
-                name={`Cancel ${name}`}
-                label={tierOf(tech)}
-                side="left"
-                onClick={() => onCancel(index)}
-                tip={
-                  <InfoCard
-                    name={name}
-                    description={description}
-                    note="Click to cancel it and what needs it (refunded)."
-                  />
-                }
-              />
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
 }
 
 /** A technology, or a series of upgrades as its next tier. */
@@ -177,7 +132,20 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
 
   return (
     <div className="training library">
-      <ResearchQueue queue={queue} step={Number(step)} left={Number(left)} onCancel={cancel} />
+      <TileQueue
+        name="Research queue"
+        status={queue[0] ? `${TECHNOLOGIES[queue[0]].name}: ${left} s left` : 'Nothing in research'}
+        progress={Number(step) / PROGRESS_STEPS}
+        limit={RESEARCH_RULES.queueLimit}
+        items={queue.map((tech) => ({
+          icon: techIconOf(tech),
+          name: TECHNOLOGIES[tech].name,
+          description: TECHNOLOGIES[tech].description,
+          label: tierOf(tech),
+        }))}
+        cancelNote="Click to cancel it and what needs it (refunded)."
+        onCancel={cancel}
+      />
       {BRANCHES.map(([branch, title]) => (
         <section key={branch} aria-label={title}>
           <p className="selection-meta">{title}</p>

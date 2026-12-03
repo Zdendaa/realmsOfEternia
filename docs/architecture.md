@@ -143,7 +143,7 @@ src/
     picking/           pickBuilding (ray vs oriented building boxes), screenPick (units in screen space); trees and rocks: input/resourcePick
     shaders/           shared GLSL snippets (value noise)
   world/               decorateWorld: cosmetic layers (village ground, grass) on top of the sim world
-  ui/                  HTML/CSS overlay (ResourceBar, ConstructionMenu, SelectionPanel; cursors/ and icons/: original SVGs); never imports three.js
+  ui/                  HTML/CSS overlay (ResourceBar, ConstructionMenu, SelectionPanel; cursors/ and icons/: original SVGs; tiles/: icon buttons, tooltips and queues); never imports three.js
   input/               input hooks (keyboard, placement, selection), pointerTarget, cursorKind, orderSnap, resourcePick, useHoverCursor
   state/               Zustand stores: gameStore (simulation), placementStore, selectionStore and settings (UI only)
 ```
@@ -154,6 +154,7 @@ Rules:
 
 - **`render/` only visualizes.** It reads state and draws it. It does not compute gameplay outcomes.
 - **`ui/` is plain React DOM** that sits over the canvas. It talks to the scene only through stores.
+- **Menus are icon tiles** (`ui/tiles/`): the construction menu, training, tower upgrades and the Library share `IconTile` (states: locked, short of a resource, selected, done), `InfoCard` (the tooltip) and `TileQueue`. The texts are game data: one-sentence `description`s, and facts derived from the rules (`buildingFacts`, `techFacts` in game-data `tooltips/facts.ts`). A blocked tile is `aria-disabled`, not `disabled`, so its tooltip can still say why.
 - **Per-frame values never go through React state.** Camera movement, animation and similar values are mutated inside `useFrame` or kept in refs, which avoids re-renders. Zustand stores hold values that change at human speed, such as settings, selection and menus.
 - **Static props use chunked instancing.** `StaticInstances` uploads instance matrices once. Trees are split into 60×60 world-space chunks with their own bounding spheres, so chunks outside the camera or shadow frustum are skipped. Each chunk draws one instanced mesh per Forest pack model it contains (`FOREST_PACK` in game-data); all models share one material and texture, and `createTreeLooks` (client `world/treeLooks.ts`) picks each tree’s model from its id, its height and a seeded stand noise (cosmetic only).
 - **The world comes from `@roe/sim`.** `createWorld` (sim) builds the gameplay world, and the client's `decorateWorld` adds the cosmetic layers: the village ground and ground cover. Every renderer and the camera sample the same `world.heights`.

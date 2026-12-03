@@ -6,6 +6,7 @@ import {
   type UnitDefinition,
   type UnitKind,
 } from '@roe/game-data';
+import { SIMULATION_TICK_RATE } from '@roe/shared';
 import {
   EMPTY_STOCK,
   missingResources,
@@ -17,10 +18,11 @@ import {
 } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
-import { CostList } from './CostList';
-import { LockNote } from './research/LockNote';
 import { missingTech, useResearched } from './research/useResearch';
 import { rounded } from './research/rounded';
+import { IconTile } from './tiles/IconTile';
+import { InfoCard } from './tiles/InfoCard';
+import { TileQueue } from './tiles/TileQueue';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
 const PROGRESS_STEPS = 40;
@@ -33,9 +35,9 @@ const ISSUE_MESSAGES: Partial<Record<CommandIssue, string>> = {
 };
 
 /**
- * The selected building's training queue as one string ("swordsman|spearman;12;wait"):
- * units, progress step of the first, and whether it waits for housing. A primitive, so
- * the panel re-renders only when one of them changes.
+ * The selected building's training queue as one string ("swordsman|spearman;12;9;wait"):
+ * units, progress step and seconds left of the first, and whether it waits for housing. A
+ * primitive, so the panel re-renders only when one of them changes.
  */
 function useQueueSummary(buildingId: number) {
   return useGameStore((s) => {
@@ -43,28 +45,52 @@ function useQueueSummary(buildingId: number) {
     if (!queue) return '';
     const progress = trainingProgress(queue, s.state.tick);
     const step = progress ? Math.floor((progress.done / progress.total) * PROGRESS_STEPS) : 0;
+    const left = progress ? Math.ceil((progress.total - progress.done) / SIMULATION_TICK_RATE) : 0;
     const { used, capacity } = populationOf(s.state, LOCAL_PLAYER);
     const waiting = s.state.tick >= queue.readyAt && used >= capacity;
-    return `${queue.queue.join('|')};${step};${waiting ? 'wait' : ''}`;
+    return `${queue.queue.join('|')};${step};${left};${waiting ? 'wait' : ''}`;
   });
 }
 
+/** One unit the building trains. */
+function UnitTile({ unit, onTrain }: { unit: UnitKind; onTrain: () => void }) {
+  const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
+  const research = useGameStore((s) => s.state.research);
+  const done = useResearched();
+  const { name, description, cost }: UnitDefinition = UNITS[unit];
+  const requires = unitRequirementOf(unit);
+  const seconds = rounded(unitStats(research, LOCAL_PLAYER, unit).trainTime);
+  return (
+    <IconTile
+      icon={`units/${unit}`}
+      name={name}
+      side="left"
+      locked={missingTech(done, requires) !== null}
+      short={missingResources(stock, cost)[0]}
+      onClick={onTrain}
+      tip={
+        <InfoCard
+          name={name}
+          description={description}
+          price={{ cost, stock, seconds }}
+          action="to train"
+          requires={requires ? [requires] : []}
+        />
+      }
+    />
+  );
+}
+
 /**
- * Training at the player's own barracks or archery range: a button per unit it trains
- * (cost, time; disabled when the queue is full or the stock can't pay), and the queue
- * with the first unit's progress. Clicking a queued unit cancels it (refunded).
+ * Training at the player's own barracks, archery range or siege workshop: the queue with
+ * the first unit's progress, and a tile per unit it trains. Clicking a queued unit cancels
+ * it (refunded).
  */
 export function TrainingPanel({ buildingId, type }: { buildingId: number; type: BuildingId }) {
   const dispatch = useGameStore((s) => s.dispatch);
-  const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
-  const summary = useQueueSummary(buildingId);
-  const done = useResearched();
-  const research = useGameStore((s) => s.state.research);
+  const [units = '', step = '0', left = '0', waiting = ''] = useQueueSummary(buildingId).split(';');
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
-
-  const [units = '', step = '0', waiting = ''] = summary.split(';');
   const queue = units ? (units.split('|') as UnitKind[]) : [];
-  const full = queue.length >= TRAINING_QUEUE_LIMIT;
 
   const train = (unit: UnitKind) => {
     const check = dispatch({ type: 'trainUnit', buildingId, unit });
@@ -77,57 +103,26 @@ export function TrainingPanel({ buildingId, type }: { buildingId: number; type: 
 
   return (
     <div className="training">
-      <p className="selection-meta">Train</p>
-      {trainsOf(type).map((unit) => {
-        const definition: UnitDefinition = UNITS[unit];
-        const short = missingResources(stock, definition.cost).length > 0;
-        const locked = missingTech(done, unitRequirementOf(unit));
-        return (
-          <div key={unit} className="selection-action-row">
-            <button
-              type="button"
-              className="selection-action"
-              onClick={() => train(unit)}
-              disabled={full || short || locked !== null}
-              title={`Train a ${definition.name.toLowerCase()}: ${definition.description}`}
-            >
-              {definition.name}
-            </button>
-            {locked ? (
-              <LockNote tech={locked} />
-            ) : (
-              <>
-                <CostList cost={definition.cost} stock={stock} />
-                <span className="training-time">
-                  {rounded(unitStats(research, LOCAL_PLAYER, unit).trainTime)} s
-                </span>
-              </>
-            )}
-          </div>
-        );
-      })}
-      {queue.length > 0 && (
-        <ol className="training-queue" aria-label="Training queue">
-          {queue.map((unit, index) => (
-            <li key={`${index}-${unit}`}>
-              <button
-                type="button"
-                onClick={() => cancel(index)}
-                title={`Cancel ${UNITS[unit].name.toLowerCase()} (refunded)`}
-              >
-                {UNITS[unit].name}
-                {index === 0 && (
-                  <span
-                    className="training-progress"
-                    style={{ width: `${(Number(step) / PROGRESS_STEPS) * 100}%` }}
-                  />
-                )}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
+      <TileQueue
+        name="Training queue"
+        status={queue[0] ? `${UNITS[queue[0]].name}: ${left} s left` : 'Nobody in training'}
+        progress={Number(step) / PROGRESS_STEPS}
+        limit={TRAINING_QUEUE_LIMIT}
+        items={queue.map((unit) => ({
+          icon: `units/${unit}`,
+          name: UNITS[unit].name,
+          description: UNITS[unit].description,
+        }))}
+        cancelNote="Click to cancel (refunded)."
+        onCancel={cancel}
+      />
       {waiting && <p className="selection-issue">Waiting for housing: build a house.</p>}
+      <p className="selection-meta">Train</p>
+      <div className="tile-row">
+        {trainsOf(type).map((unit) => (
+          <UnitTile key={unit} unit={unit} onTrain={() => train(unit)} />
+        ))}
+      </div>
       {rejected && <p className="selection-issue">{ISSUE_MESSAGES[rejected] ?? rejected}</p>}
     </div>
   );
