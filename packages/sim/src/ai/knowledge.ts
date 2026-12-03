@@ -10,6 +10,7 @@ import {
 import { areAllies, areEnemies } from '../combat/hostility.js';
 import { ensureVision, type SimContext } from '../context/simContext.js';
 import { populationOf, type Population } from '../economy/population.js';
+import { marketOf, type PlayerMarket } from '../economy/market.js';
 import { stockOf } from '../economy/stock.js';
 import { researchOf, type PlayerResearch, type ResearchState } from '../research/research.js';
 import { cellCenterOf, nearestWalkableCell } from '../nav/navGrid.js';
@@ -35,6 +36,8 @@ export interface AiKnowledge {
   readonly player: PlayerId;
   readonly tick: number;
   readonly stock: ReturnType<typeof stockOf>;
+  /** Its own Market prices. */
+  readonly market: PlayerMarket;
   readonly population: Population;
   /** Its own living units. */
   readonly units: readonly UnitInstance[];
@@ -142,6 +145,7 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     player,
     tick: state.tick,
     stock: stockOf(state, player),
+    market: marketOf(state.market, player),
     population: populationOf(state, player),
     units,
     allyUnits,

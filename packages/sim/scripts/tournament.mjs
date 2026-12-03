@@ -108,6 +108,9 @@ const COLUMNS = [
   ['army 20m', (p) => p.armyAt20],
   ['army peak', (p) => p.armyPeak],
   ['trained', (p) => p.soldiersTrained],
+  // Older reports (before the Market) have neither.
+  ['traded', (p) => p.traded ?? null],
+  ['markets', (p) => (p.market === undefined ? null : Number(p.market))],
 ];
 console.log(
   `\n${'difficulty personality'.padEnd(20)} seats ${COLUMNS.map(([n]) => n.padStart(Math.max(8, n.length))).join(' ')}   attacked`,

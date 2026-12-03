@@ -134,6 +134,7 @@ export type AiDifficultyId = keyof typeof AI_DIFFICULTIES;
  * - `camps`: expeditions against the guards of a deposit
  * - `attacks`: expeditions against another player
  * - `scouting`: sending a soldier to look for the enemy
+ * - `trading`: a Market and trading at it when stuck on ore it can't mine
  */
 export const AI_BEHAVIORS = [
   'economy',
@@ -145,6 +146,7 @@ export const AI_BEHAVIORS = [
   'camps',
   'attacks',
   'scouting',
+  'trading',
 ] as const;
 
 export type AiBehavior = (typeof AI_BEHAVIORS)[number];
@@ -548,6 +550,11 @@ export const AI_RULES = {
   extraCatapults: 2,
   /** Food training leaves in the stock. */
   trainFoodReserve: 4,
+  /**
+   * Stuck on ore it can't mine, it buys at most this dear (thousandths of the normal
+   * price), so it waits while its own trades have pushed the price up.
+   */
+  tradeMaxPrice: 1300,
   /**
    * What it takes a camp it has never seen to be worth: low enough that the starting
    * heroes and the archers the starting gold pays for set out against one on any

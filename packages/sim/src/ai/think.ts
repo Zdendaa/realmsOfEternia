@@ -10,6 +10,7 @@ import { manageEconomy } from './economy.js';
 import { manageHeroes } from './heroes.js';
 import { manageMilitary } from './military.js';
 import { manageResearch } from './research.js';
+import { hasMarket, manageTrade, stuckOn } from './trade.js';
 import { manageWalls } from './walls.js';
 import { aiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
@@ -70,9 +71,12 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
   const heroes = isOff(ai, 'heroes') ? { care: [], casts: [], army: {} } : manageHeroes(input);
   const cared: AiState = { ...input.memory, army: { ...input.memory.army, ...heroes.army } };
   const army = manageArmy({ ...input, memory: cared });
+  // Stuck on ore it can't mine: a Market when nothing else is to be built, then trades.
+  const stuck = stuckOn({ ...input, memory: cared });
+  const market = stuck && !hasMarket(input) ? 'market' : null;
   const base = isOff(ai, 'building')
     ? { proposals: [], memory: {} }
-    : manageBase({ ...input, memory: cared });
+    : manageBase({ ...input, memory: cared }, market);
   const walls = isOff(ai, 'walls')
     ? { proposals: [], checkedAt: cared.wallCheckedAt }
     : manageWalls({ ...input, memory: cared });
@@ -87,6 +91,7 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
     ? { proposals: [], study: null }
     : manageResearch({ ...input, memory: planned });
   const memory: AiState = { ...planned, study: research.study };
+  const trades = manageTrade({ ...input, memory }, stuck);
   const economy = isOff(ai, 'economy') ? [] : manageEconomy({ ...input, memory });
   const military = isOff(ai, 'training') ? [] : manageMilitary({ ...input, memory });
   const proposals = [
@@ -95,6 +100,7 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
     ...heroes.casts,
     ...base.proposals,
     ...research.proposals,
+    ...trades,
     ...walls.proposals,
     ...economy,
     ...military,

@@ -124,7 +124,7 @@ const hasGoldMine = (knowledge: AiKnowledge) =>
   knowledge.buildings.some((b) => b.status === 'complete' && depositOf(b.type) === 'gold');
 
 /** Whether a deposit of the mine's ore, seen unguarded and still free, is in its surroundings. */
-function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): boolean {
+export function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): boolean {
   const ore = depositOf(mine);
   const hall = knowledge.townHall;
   if (!ore || !hall) return false;
@@ -145,9 +145,14 @@ function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): 
 /**
  * Goes down its build order: `next` is the first building it has fewer of than the list
  * asks for by then, skipping what it can't place now; `locked` are those it passed
- * because they still have to be researched.
+ * because they still have to be researched; `starved` the first it passed for ore it has
+ * no mine for.
  */
-function scanBuildOrder(input: ManagerInput): { next: BuildingId | null; locked: BuildingId[] } {
+function scanBuildOrder(input: ManagerInput): {
+  next: BuildingId | null;
+  locked: BuildingId[];
+  starved: BuildingId | null;
+} {
   const { knowledge, memory, personality } = input;
   const owned = new Map<BuildingId, number>();
   for (const building of knowledge.buildings) {
@@ -156,6 +161,7 @@ function scanBuildOrder(input: ManagerInput): { next: BuildingId | null; locked:
   }
   const listed = new Map<BuildingId, number>();
   const locked: BuildingId[] = [];
+  let starved: BuildingId | null = null;
   for (const building of personality.buildOrder) {
     const wanted = (listed.get(building) ?? 0) + 1;
     listed.set(building, wanted);
@@ -171,15 +177,22 @@ function scanBuildOrder(input: ManagerInput): { next: BuildingId | null; locked:
     // who clear the way to it.
     if (researchesAt(building) && !hasGoldMine(knowledge)) continue;
     // Saving up for what it has no way to come by would stop everything behind it.
-    if (lacksSource(knowledge, BUILDINGS[building].cost)) continue;
-    return { next: building, locked };
+    if (lacksSource(knowledge, BUILDINGS[building].cost)) {
+      starved ??= building;
+      continue;
+    }
+    return { next: building, locked, starved };
   }
-  return { next: null, locked };
+  return { next: null, locked, starved };
 }
 
 /** The building of its build order to start next, or null. */
 export const nextInBuildOrder = (input: ManagerInput): BuildingId | null =>
   scanBuildOrder(input).next;
+
+/** The first building of its build order it can't pay for lack of a mine, or null. */
+export const starvedInBuildOrder = (input: ManagerInput): BuildingId | null =>
+  scanBuildOrder(input).starved;
 
 /** The buildings its build order wants now that it hasn't researched yet. */
 export const lockedInBuildOrder = (input: ManagerInput): BuildingId[] =>
@@ -205,8 +218,9 @@ export interface BasePlan {
  * The base manager: repairs, builders for its sites, then the next building: a house
  * when places run short (at once), otherwise the next of its build order, as fast as the
  * difficulty lets it. It starts at most one building per decision and saves up for it.
+ * `fallback` is built when the build order has nothing to start (a Market when stuck).
  */
-export function manageBase(input: ManagerInput): BasePlan {
+export function manageBase(input: ManagerInput, fallback: BuildingId | null = null): BasePlan {
   const { knowledge, memory, difficulty } = input;
   const proposals = [...repairs(input), ...builders(input)];
   const { builtAt, noRoom } = memory;
@@ -214,7 +228,7 @@ export function manageBase(input: ManagerInput): BasePlan {
   if (!knowledge.townHall) return idle;
 
   const house = needsHouse(input);
-  const building = house ? 'house' : nextInBuildOrder(input);
+  const building = house ? 'house' : (nextInBuildOrder(input) ?? fallback);
   if (!building) return idle;
 
   const sites = knowledge.buildings.filter(

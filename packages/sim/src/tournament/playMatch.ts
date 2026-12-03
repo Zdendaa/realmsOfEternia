@@ -53,6 +53,9 @@ export interface MatchReport {
     /** Times its base was attacked while its army was out, and times it recalled it. */
     hitWhileOut: number;
     recalls: number;
+    /** What it got at its Market (base worth), and whether it built one. */
+    traded: number;
+    market: boolean;
   }[];
   refused: number;
   /** Real milliseconds per tick: average and slowest. */
@@ -182,6 +185,8 @@ export function playMatch(
         walls: track[i]?.walls.size ?? 0,
         hitWhileOut: track[i]?.hitWhileOut ?? 0,
         recalls: track[i]?.recalls ?? 0,
+        traded: state.stats[player]?.worthTraded ?? 0,
+        market: state.buildings.some((b) => b.ownerId === player && b.type === 'market'),
       };
     }),
     refused,

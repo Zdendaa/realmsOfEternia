@@ -72,6 +72,21 @@ export function nextResearch(input: ManagerInput): TechId | null {
   );
 }
 
+/** The first technology it wants and could start but can't pay for lack of a mine, or null. */
+export function starvedResearch(input: ManagerInput): TechId | null {
+  const { knowledge, personality } = input;
+  const { done } = knowledge.research;
+  const wanted = [...demands(input), ...personality.research].flatMap(withPrerequisites);
+  return (
+    wanted.find(
+      (tech) =>
+        !done.includes(tech) &&
+        prerequisitesOf(tech).every((p) => done.includes(p)) &&
+        lacksSource(knowledge, TECHNOLOGIES[tech].cost),
+    ) ?? null
+  );
+}
+
 export interface ResearchPlan {
   proposals: AiProposal[];
   /** What it means to research next, and what that waits for. */
