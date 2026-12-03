@@ -3,6 +3,8 @@ import {
   createMatch,
   createSimContext,
   eventsFor,
+  restoreVisions,
+  saveGame,
   stepGame,
   validateCommand,
   type Command,
@@ -16,7 +18,7 @@ import { create } from 'zustand';
 import { answerOrder } from '../audio/answers';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
-import { LOCAL_PLAYER, MATCH } from './matchConfig';
+import { LOCAL_PLAYER, MATCH, SAVED } from './matchConfig';
 import { isPaused } from './pause';
 import { publishSimEvents } from './simEvents';
 
@@ -46,14 +48,16 @@ interface GameStore {
   advance: () => void;
 }
 
-const { world, state: initialState } = createMatch(MATCH.map, MATCH.settlement, MATCH.setup);
+const { world, state: freshState } = createMatch(MATCH.map, MATCH.settlement, MATCH.setup);
+const initialState = SAVED?.state ?? freshState;
 // Dev builds accept dev-only commands (the spawn panel); production and the server never do.
 const ctx = createSimContext(world, initialState, {
   dev: import.meta.env.DEV,
   // The fog of war shows what the local player sees.
   visions: [LOCAL_PLAYER],
 });
-let queue: IssuedCommand[] = [];
+if (SAVED) restoreVisions(ctx, SAVED);
+let queue: IssuedCommand[] = [...(SAVED?.commands ?? [])];
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   world,
@@ -86,3 +90,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick, state);
   },
 }));
+
+/** The match as it is now, to be saved. */
+export const currentSave = () =>
+  saveGame(ctx, MATCH, MATCH.setup, useGameStore.getState().state, queue);

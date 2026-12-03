@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /** The pages of the in-game menu. */
-export type MenuPage = 'main' | 'settings' | 'controls' | 'quit';
+export type MenuPage = 'main' | 'save' | 'load' | 'settings' | 'controls' | 'quit';
 
 /** The in-game menu: the page shown, or null while it is closed. UI-only. */
 interface MenuState {

@@ -1272,3 +1272,49 @@ body,
   margin: 0;
   color: var(--hud-muted);
 }
+
+/* Saved games: in the in-game menu and the main menu. */
+.save-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(460px, calc(100vw - 80px));
+}
+
+.save-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.save-list li,
+.save-list form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.save-list li div,
+.save-list form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.save-list form input {
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.save-list small {
+  display: block;
+  color: var(--hud-muted);
+}
+
+.save-list li.is-unfit strong {
+  color: var(--hud-muted);
+}

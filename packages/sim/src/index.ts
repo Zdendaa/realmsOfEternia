@@ -238,3 +238,16 @@ export {
 export { boostOf, isStunned } from './heroes/status.js';
 export type { CastTarget } from './state/units.js';
 export { REVIVE_TICKS, reviveStatus, type Grave, type ReviveStatus } from './heroes/graves.js';
+export { hashState } from './save/hash.js';
+export {
+  decodeSave,
+  encodeSave,
+  readSaveHead,
+  restoreVisions,
+  SAVE_VERSION,
+  saveGame,
+  type MatchContent,
+  type SavedGame,
+  type SaveInfo,
+  type SaveIssue,
+} from './save/save.js';

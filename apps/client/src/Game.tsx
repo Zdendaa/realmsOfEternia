@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';
+import { startAutosave } from './state/autosave';
 import { LOCAL_PLAYER } from './state/matchConfig';
 import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
@@ -22,6 +23,7 @@ import { ResearchToast } from './ui/research/ResearchToast';
 export default function Game() {
   useAudio();
   useEffect(() => startFightWatch(LOCAL_PLAYER), []);
+  useEffect(startAutosave, []);
   return (
     <div className="app">
       <GameCanvas />

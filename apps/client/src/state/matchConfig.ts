@@ -2,17 +2,22 @@ import {
   isAiDifficultyId,
   isAiPersonalityId,
   PLAYER_COLOR_IDS,
-  PROTOTYPE_MAP,
-  PROTOTYPE_SETTLEMENT,
-  SKIRMISH_MAP,
-  SKIRMISH_SETTLEMENT,
   type AiDifficultyId,
   type AiPersonalityId,
   type PlayerColorId,
-  type SettlementLayout,
 } from '@roe/game-data';
-import { MAX_PLAYERS, type MapDefinition, type PlayerId } from '@roe/shared';
-import type { MatchSetup, SeatSetup } from '@roe/sim';
+import { MAX_PLAYERS, type PlayerId } from '@roe/shared';
+import {
+  decodeSave,
+  type MatchContent,
+  type MatchSetup,
+  type SavedGame,
+  type SeatSetup,
+} from '@roe/sim';
+import { CONTENTS, PROTOTYPE, SKIRMISH } from './matchContents';
+import { takeResume } from './resume';
+import { SaveError } from './saveError';
+import { saveSlots } from './saveSlots';
 
 /**
  * The local player's id. In multiplayer the server attaches the real player from the
@@ -23,9 +28,7 @@ export const LOCAL_PLAYER: PlayerId = 'local';
 /** The computer player in seat `index` (1-based among the others). */
 export const aiPlayerId = (index: number): PlayerId => `ai-${index}`;
 
-export interface MatchConfig {
-  map: MapDefinition;
-  settlement: SettlementLayout;
+export interface MatchConfig extends MatchContent {
   setup: MatchSetup;
 }
 
@@ -41,8 +44,7 @@ const localSeat: SeatSetup = {
 
 /** The single-player game: you alone on the prototype map. */
 const SOLO: MatchConfig = {
-  map: PROTOTYPE_MAP,
-  settlement: PROTOTYPE_SETTLEMENT,
+  ...PROTOTYPE,
   setup: { seed: DEFAULT_SEED, seats: [localSeat] },
 };
 
@@ -97,13 +99,44 @@ export function matchFromQuery(query: string): MatchConfig {
     };
   });
   return {
-    map: SKIRMISH_MAP,
-    settlement: SKIRMISH_SETTLEMENT,
+    ...SKIRMISH,
     setup: { seed: Number.isNaN(seed) ? DEFAULT_SEED : seed, seats },
   };
 }
 
-/** This page's match, as its address says (the setup screen writes it). */
-export const MATCH: MatchConfig = matchFromQuery(window.location.search);
+interface Start {
+  match: MatchConfig;
+  /** The saved game it goes on from; null: a new match. */
+  save: SavedGame | null;
+  /** The automatic save a refreshed page goes on from. */
+  resumed: string | null;
+}
+
+/**
+ * What this page plays: after a refresh, the match it was playing; else what the address
+ * says, a save (`?load=`) or a new match.
+ */
+function findStart(): Start {
+  const resumed = takeResume();
+  const resume = resumed && decodeSave(saveSlots.read(resumed) ?? '', CONTENTS);
+  if (resume && resume.ok) {
+    const { save, content } = resume;
+    return { match: { ...content, setup: save.setup }, save, resumed };
+  }
+  const { search } = window.location;
+  const id = new URLSearchParams(search).get('load');
+  if (id === null) return { match: matchFromQuery(search), save: null, resumed: null };
+  const loaded = decodeSave(saveSlots.read(id) ?? '', CONTENTS);
+  if (!loaded.ok) throw new SaveError(loaded.issue);
+  const { save, content } = loaded;
+  return { match: { ...content, setup: save.setup }, save, resumed: null };
+}
+
+const START = findStart();
+
+/** This page's match. */
+export const MATCH: MatchConfig = START.match;
+export const SAVED: SavedGame | null = START.save;
+export const RESUMED: string | null = START.resumed;
 
 export const seatOf = (player: PlayerId) => MATCH.setup.seats.find((s) => s.player === player);

@@ -1,6 +1,7 @@
 import { SIMULATION_TICK_RATE } from '@roe/shared';
 import { EMPTY_STATS } from '@roe/sim';
 import { useState } from 'react';
+import { playAgain, quitToMenu } from '../state/autosave';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 
 const clock = (seconds: number) =>
@@ -50,18 +51,10 @@ export function OutcomeOverlay() {
           <button type="button" className="selection-action" onClick={() => setDismissed(true)}>
             Continue watching
           </button>
-          <button
-            type="button"
-            className="selection-action"
-            onClick={() => window.location.reload()}
-          >
+          <button type="button" className="selection-action" onClick={playAgain}>
             Play again
           </button>
-          <button
-            type="button"
-            className="selection-action"
-            onClick={() => window.location.assign(window.location.pathname)}
-          >
+          <button type="button" className="selection-action" onClick={() => quitToMenu()}>
             Main menu
           </button>
         </div>
