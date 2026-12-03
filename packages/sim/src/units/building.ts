@@ -2,8 +2,8 @@ import { distanceToFootprint, type Vec2 } from '@roe/shared';
 import {
   addTransit,
   canWork,
+  lackedMaterial,
   missingMaterial,
-  needsMaterial,
   type InTransit,
 } from '../construction/delivery.js';
 import { workSlots } from '../construction/workSlots.js';
@@ -24,19 +24,20 @@ const slotPoint = (site: BuildingInstance, slot: number): Vec2 =>
 const atSite = (site: BuildingInstance, unit: UnitInstance) =>
   distanceToFootprint(toPlacedFootprint(site), unit.x, unit.z) <= BUILD_RULES.workReach;
 
-/** Hands in material the unit carries for this site, if the site still needs it. */
+/** Hands in material the unit carries for this site, as much as the site still needs. */
 function handIn(unit: UnitInstance, site: BuildingInstance, economy: EconomyDraft): void {
   const cargo = unit.carrying;
   if (cargo?.siteId !== site.id) return;
   const progress = economy.construction[site.id];
-  if (progress && needsMaterial(site, progress, cargo.resource)) {
-    deliverToSite(economy, site.id, cargo.resource);
+  if (progress) {
+    const amount = Math.min(cargo.amount, lackedMaterial(site, progress, cargo.resource));
+    deliverToSite(economy, site.id, cargo.resource, amount);
   }
   // Surplus reserved material simply returns to the site's reserve.
   unit.carrying = null;
 }
 
-/** Starts fetching the site's next missing unit, if any and a storage exists. */
+/** Starts fetching the site's next missing load, if any and a storage exists. */
 function startFetching(
   unit: UnitInstance,
   site: BuildingInstance,
@@ -51,13 +52,14 @@ function startFetching(
   if (!missing) return false;
   const storage = nearestStorage(buildings, unit.ownerId, unit);
   if (!storage) return false;
-  addTransit(transit, site.id, missing);
+  addTransit(transit, site.id, missing.resource, missing.amount);
   unit.task = {
     kind: 'deliver',
     siteId: site.id,
     slot: task.slot,
     manual: task.manual,
-    resource: missing,
+    resource: missing.resource,
+    amount: missing.amount,
     phase: 'toStorage',
   };
   unit.movement = moveTo(storageDoor(storage));
@@ -65,7 +67,7 @@ function startFetching(
 }
 
 /**
- * A builder of a site: fetches the next missing unit if nobody is fetching it yet (also
+ * A builder of a site: fetches the next missing load if nobody is fetching it yet (also
  * on the way to the site, so it doesn't walk there first; unless it brings material for
  * this site), hands in reserved material at its slot, and builds otherwise; the work
  * waits for deliveries (`activityOf` decides whether there is work to do).
@@ -96,7 +98,7 @@ export function updateBuilder(
 }
 
 /**
- * A builder fetching one unit: at the storage it hands in anything else it carries and
+ * A builder fetching a load: at the storage it hands in anything else it carries and
  * picks up the material (reserved for the site), then walks back to its slot, delivers
  * and builds again. A route that ends short of its target makes it give up.
  */
@@ -125,7 +127,7 @@ export function updateDeliverer(
       return;
     }
     if (unit.carrying && unit.ownerId !== null) deposit(economy, unit.ownerId, unit.carrying);
-    unit.carrying = { resource: task.resource, amount: 1, siteId: site.id };
+    unit.carrying = { resource: task.resource, amount: task.amount, siteId: site.id };
     unit.task = { ...task, phase: 'toSite' };
     unit.movement = moveTo(slotPoint(site, task.slot));
     return;

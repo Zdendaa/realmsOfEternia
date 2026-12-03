@@ -103,17 +103,22 @@ export function withdraw(
   return true;
 }
 
-/** Records one delivered unit of `resource` at construction site `siteId`. */
-export function deliverToSite(draft: EconomyDraft, siteId: EntityId, resource: ResourceId): void {
+/** Records `amount` delivered units of `resource` at construction site `siteId`. */
+export function deliverToSite(
+  draft: EconomyDraft,
+  siteId: EntityId,
+  resource: ResourceId,
+  amount: number,
+): void {
   const progress = draft.construction[siteId];
-  if (!progress) return;
+  if (!progress || amount <= 0) return;
   if (!draft.constructionCopied) {
     draft.construction = { ...draft.construction };
     draft.constructionCopied = true;
   }
   (draft.construction as Record<EntityId, ConstructionProgress>)[siteId] = {
     ...progress,
-    delivered: { ...progress.delivered, [resource]: (progress.delivered[resource] ?? 0) + 1 },
+    delivered: { ...progress.delivered, [resource]: (progress.delivered[resource] ?? 0) + amount },
   };
 }
 

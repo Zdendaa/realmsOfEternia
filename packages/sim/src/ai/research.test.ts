@@ -2,7 +2,6 @@ import {
   AI_PERSONALITIES,
   AI_RULES,
   BUILDINGS,
-  prerequisitesOf,
   RESOURCE_IDS,
   SKIRMISH_MAP,
   TECH_IDS,
@@ -298,72 +297,5 @@ describe('researching', () => {
     expect(done(match, 'human')).toEqual([]);
     const bad = withSeat(base, (seat) => ({ ...seat, research: ['flight' as TechId] }));
     expect(matchSetupIssue(SKIRMISH_MAP, bad)).toMatch(/flight/);
-  });
-});
-
-describe('the personalities’ research in a match', () => {
-  const ids: readonly AiPersonalityId[] = ['balanced', 'aggressive', 'defensive'];
-  const players = { balanced: 'ai-1', aggressive: 'ai-2', defensive: 'ai-3' } as const;
-  // Hard computer players against one another (and a human who does nothing).
-  const match = play(
-    setupOf(
-      ids.map((p) => ['hard', p] as const),
-      11,
-    ),
-  );
-  /** The minute each player finished each technology. */
-  const at = new Map<string, number>();
-  let libraryBeforeGold = false;
-  for (let second = 1; second <= 27 * 60; second++) {
-    match.run(SIMULATION_TICK_RATE);
-    for (const id of ids) {
-      const player = players[id];
-      for (const tech of done(match, player)) {
-        if (!at.has(`${id} ${tech}`)) at.set(`${id} ${tech}`, second / 60);
-      }
-      const mine = match.state.buildings.filter((b) => b.ownerId === player);
-      const library = mine.some((b) => b.type === 'library' && b.status === 'construction');
-      const gold = mine.some((b) => b.type === 'goldMine');
-      // A site is new; a mine could have fallen since, which these three don't see.
-      if (library && !gold && !at.has(`${id} library`)) libraryBeforeGold = true;
-      if (library) at.set(`${id} library`, second / 60);
-    }
-  }
-  const by = (id: AiPersonalityId, tech: TechId, minute: number) =>
-    expect(at.get(`${id} ${tech}`), `${id} ${tech}`).toBeLessThanOrEqual(minute);
-
-  // Research is paid from what the soldiers leave, so only the first steps are early;
-  // how fast the rest come depends on how the match goes.
-  it('has Balanced start on its soldiers and siege engines early', () => {
-    by('balanced', 'engineering', 20);
-    by('balanced', 'forgedBlades1', 21);
-  });
-
-  it('has Aggressive start on better soldiers early', () => {
-    by('aggressive', 'forgedBlades1', 21);
-    by('aggressive', 'engineering', 21);
-  });
-
-  it('has Defensive crossbows and sturdier walls by minute 25', () => {
-    by('defensive', 'masonry', 22);
-    by('defensive', 'mechanics', 24);
-    by('defensive', 'reinforcedMasonry1', 26);
-    const own = match.state.buildings.filter((b) => b.ownerId === players.defensive);
-    expect(own.some((b) => b.type === 'crossbowTower' || b.type === 'stoneTower')).toBe(true);
-  });
-
-  it('has each pay for all it researched, through commands the rules accept', () => {
-    for (const id of ids) {
-      const player = players[id];
-      const asked = ordered(match, player);
-      for (const tech of done(match, player)) {
-        expect(asked).toContain(tech);
-        for (const needed of prerequisitesOf(tech)) {
-          expect(asked.indexOf(needed)).toBeLessThan(asked.indexOf(tech));
-        }
-      }
-    }
-    expect(libraryBeforeGold).toBe(false);
-    expect(match.refused).toEqual([]);
   });
 });

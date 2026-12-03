@@ -1,4 +1,10 @@
-import { BUILDINGS, RESOURCE_IDS, type ResourceCost, type ResourceId } from '@roe/game-data';
+import {
+  BUILDINGS,
+  CONSTRUCTION_RULES,
+  RESOURCE_IDS,
+  type ResourceCost,
+  type ResourceId,
+} from '@roe/game-data';
 import type { EntityId } from '@roe/shared';
 import type { BuildingInstance, ConstructionProgress } from '../state/gameState.js';
 import type { UnitInstance } from '../state/units.js';
@@ -31,41 +37,49 @@ export const canWork = (site: Pick<BuildingInstance, 'type'>, progress: Construc
 /** Units of material on their way to each site, by resource. */
 export type InTransit = Map<EntityId, Partial<Record<ResourceId, number>>>;
 
-/** Counts every fetch in progress (builders with a `deliver` task). */
+/** Counts every unit being fetched (builders with a `deliver` task). */
 export function materialsInTransit(units: readonly UnitInstance[]): InTransit {
   const transit: InTransit = new Map();
   for (const u of units)
-    if (u.task.kind === 'deliver') addTransit(transit, u.task.siteId, u.task.resource);
+    if (u.task.kind === 'deliver')
+      addTransit(transit, u.task.siteId, u.task.resource, u.task.amount);
   return transit;
 }
 
-export function addTransit(transit: InTransit, siteId: EntityId, resource: ResourceId): void {
+export function addTransit(
+  transit: InTransit,
+  siteId: EntityId,
+  resource: ResourceId,
+  amount: number,
+): void {
   const site = transit.get(siteId) ?? {};
-  site[resource] = (site[resource] ?? 0) + 1;
+  site[resource] = (site[resource] ?? 0) + amount;
   transit.set(siteId, site);
 }
 
 /**
- * The first resource (display order) the site still needs that nobody is fetching yet,
- * or null when everything is delivered or on its way.
+ * The next load to fetch for the site: the first resource (display order) it still needs
+ * that nobody is fetching yet, as much of it as one trip carries; null when everything
+ * is delivered or on its way.
  */
 export function missingMaterial(
   site: BuildingInstance,
   progress: ConstructionProgress,
   transit: InTransit,
-): ResourceId | null {
+): { resource: ResourceId; amount: number } | null {
   const required = requiredMaterials(site);
   const coming = transit.get(site.id) ?? {};
-  for (const id of RESOURCE_IDS) {
-    const short = (required[id] ?? 0) - (progress.delivered[id] ?? 0) - (coming[id] ?? 0);
-    if (short > 0) return id;
+  for (const resource of RESOURCE_IDS) {
+    const short =
+      (required[resource] ?? 0) - (progress.delivered[resource] ?? 0) - (coming[resource] ?? 0);
+    if (short > 0) return { resource, amount: Math.min(short, CONSTRUCTION_RULES.carryPerTrip) };
   }
   return null;
 }
 
-/** True if the site still lacks delivered units of `resource`. */
-export const needsMaterial = (
+/** Units of `resource` the site still lacks (delivered ones counted, none on the way). */
+export const lackedMaterial = (
   site: BuildingInstance,
   progress: ConstructionProgress,
   resource: ResourceId,
-) => (progress.delivered[resource] ?? 0) < (requiredMaterials(site)[resource] ?? 0);
+) => Math.max(0, (requiredMaterials(site)[resource] ?? 0) - (progress.delivered[resource] ?? 0));

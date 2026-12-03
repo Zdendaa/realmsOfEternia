@@ -156,14 +156,20 @@ const isKnown = ({ buildings, units, ruins }: GameState) =>
   units.every((u) => Object.hasOwn(UNITS, u.type));
 
 /**
- * What a save from before the Market lacks: nobody has traded yet. Older states load
+ * What older saves lack: from before the Market, nobody has traded yet; from before
+ * builders carried loads, a builder fetching material fetches one unit. Older states load
  * unchanged otherwise (no new save version needed).
  */
 function fillMissing(state: GameState): GameState {
   const stats = Object.fromEntries(
     Object.entries(state.stats).map(([player, stats]) => [player, { ...EMPTY_STATS, ...stats }]),
   );
-  return { ...state, market: (state as Partial<GameState>).market ?? {}, stats };
+  const units = state.units.map((unit) =>
+    unit.task.kind === 'deliver' && unit.task.amount === undefined
+      ? { ...unit, task: { ...unit.task, amount: 1 } }
+      : unit,
+  );
+  return { ...state, market: (state as Partial<GameState>).market ?? {}, stats, units };
 }
 
 export type DecodedSave =

@@ -6,6 +6,7 @@ import {
   SKIRMISH_MAP,
   SKIRMISH_SETTLEMENT,
   type AiDifficultyId,
+  type AiOverrides,
   type AiPersonalityId,
   type BuildingId,
 } from '@roe/game-data';
@@ -34,6 +35,7 @@ const PLAYERS: PlayerId[] = ['ai-1', 'ai-2', 'ai-3'];
 const setupOf = (
   difficulty: AiDifficultyId,
   personalities: readonly AiPersonalityId[],
+  overrides?: AiOverrides,
 ): MatchSetup => ({
   seed: 5,
   seats: [
@@ -43,7 +45,7 @@ const setupOf = (
       slot: i + 1,
       team: i + 2,
       color: COLORS[i] ?? ('red' as const),
-      controller: { kind: 'ai' as const, difficulty, personality },
+      controller: { kind: 'ai' as const, difficulty, personality, ...(overrides && { overrides }) },
     })),
   ],
 });
@@ -103,7 +105,15 @@ describe('Normal economy targets', () => {
   const match = play(setupOf('normal', ['balanced', 'balanced', 'balanced']));
   match.run(minutes(5));
   const at5 = match.state;
-  match.run(minutes(5));
+  // The lowest food stock of each player from minute 5 to 10.
+  const lowestFood = new Map<PlayerId, number>();
+  for (let i = 0; i < minutes(5); i++) {
+    match.run(1);
+    for (const player of PLAYERS) {
+      const food = stock(match.state, player).food;
+      lowestFood.set(player, Math.min(lowestFood.get(player) ?? Infinity, food));
+    }
+  }
   const at10 = match.state;
 
   it('has a food chain and stone within five minutes, on every start', () => {
@@ -130,8 +140,9 @@ describe('Normal economy targets', () => {
       expect(complete(at10, player, 'lumbermill'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at10, player, 'ironMine'), player).toBe(1);
       expect(at10.stats[player]?.soldiersTrained, player).toBeGreaterThanOrEqual(12);
-      // Its soldiers eat into the stock, but it never runs dry.
-      expect(stock(at10, player).food, player).toBeGreaterThanOrEqual(15);
+      // Its soldiers eat into the stock, but it never runs dry. (Checked over five
+      // minutes: the stock at one moment says little, it rises and falls with each batch.)
+      expect(lowestFood.get(player), player).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -274,7 +285,11 @@ describe('mines', () => {
   const PEACEFUL: MapDefinition = { ...SKIRMISH_MAP, camps: [] };
 
   it('are built on deposits it has seen unguarded, on every start, and pay off', () => {
-    const match = play(setupOf('normal', ['aggressive', 'aggressive', 'aggressive']), PEACEFUL);
+    // They don't attack one another: a raid on a mine says nothing about building it.
+    const match = play(
+      setupOf('normal', ['aggressive', 'aggressive', 'aggressive'], { off: ['attacks'] }),
+      PEACEFUL,
+    );
     // A lookout of its own at each of its deposits (scouting comes with the army).
     const lookouts = PLAYERS.flatMap((player) => {
       const hall = match.state.buildings.find(

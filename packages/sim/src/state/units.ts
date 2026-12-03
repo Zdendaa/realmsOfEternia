@@ -24,8 +24,8 @@ export type UnitTask =
    */
   | { kind: 'gather'; nodeId: number; phase: GatherPhase; progress: number }
   /**
-   * A builder of site `siteId` (work slot `slot`, which it keeps) fetching one unit of
-   * `resource` from storage. Each phase starts walking right away; a route that ends
+   * A builder of site `siteId` (work slot `slot`, which it keeps) fetching `amount` units
+   * of `resource` from storage. Each phase starts walking right away; a route that ends
    * short of its target makes the builder give up (idle). Back at the site it delivers
    * and builds again.
    */
@@ -35,6 +35,7 @@ export type UnitTask =
       slot: number;
       manual: boolean;
       resource: ResourceId;
+      amount: number;
       phase: DeliverPhase;
     }
   | WorkTask

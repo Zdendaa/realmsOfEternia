@@ -125,6 +125,28 @@ describe('saving a match', () => {
     }
   });
 
+  it('loads saves from before loads: a builder fetching material fetches one unit', () => {
+    const { ctx, state } = played(20);
+    const unit = state.units.find((u) => u.type === 'serf');
+    if (!unit) throw new Error('no serf');
+    const fetching = {
+      ...unit,
+      task: {
+        kind: 'deliver',
+        siteId: 1,
+        slot: 0,
+        manual: false,
+        resource: 'wood',
+        phase: 'toStorage',
+      },
+    };
+    const older = { ...state, units: state.units.map((u) => (u.id === unit.id ? fetching : u)) };
+    const save = { ...saveGame(ctx, SKIRMISH, setup, state, []), state: older };
+    const loaded = decodeSave(encodeSave(save as never, INFO), CONTENTS);
+    const task = loaded.ok ? loaded.save.state.units.find((u) => u.id === unit.id)?.task : null;
+    expect(task).toMatchObject({ kind: 'deliver', resource: 'wood', amount: 1 });
+  });
+
   it('has a version that belongs to the shape of the state and to the worlds', () => {
     const keys = (items: readonly object[]) => [...new Set(items.flatMap(Object.keys))].sort();
     const decorations = CONTENTS.map(({ map, settlement }) =>
