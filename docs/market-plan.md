@@ -56,3 +56,33 @@ Give and Get rows of resource tiles with the price against normal, an amount pic
 ### M.3 Computer players
 
 They trade only when a building or technology they want needs iron or gold and they have no mine for it (`lacksSource`), and build a Market only then. They pay with wood or stone above 3 × their reserve, or food above what training and miners need, buy exactly what is missing, and only while its price is at most 130 %. A `trading` switch in `AI_BEHAVIORS`. Tournaments report trades; the Phase 9.5 sets are run before and after, plus pairings with trading off for one side. Accepted if win rates stay within the usual variation and no command is refused; otherwise the numbers (all data) are tuned.
+
+**Done 2026-12-03.** "Stuck" means: nothing else in the build order (or, with research idle, the research order) can go ahead, and what remains needs iron or gold with no mine, none being built and no free deposit seen. Research already under way isn't stuck (found in testing: the AI otherwise bought the ore a second time after paying for the queued technology). The Library still waits for a gold mine as before.
+
+**Tournament** (personality set, 24 matches per pairing, the old starting village with its Market, M.2 code against M.3; wins, the rest unfinished at 45 minutes; no command refused):
+
+| Pairing                        | Without trading | With trading |
+| ------------------------------ | --------------- | ------------ |
+| Normal: Balanced – Aggressive  | 20–3            | 20–3         |
+| Normal: Balanced – Defensive   | 5–6             | 5–8          |
+| Normal: Aggressive – Defensive | 4–18            | 4–18         |
+| Hard: Balanced – Aggressive    | 10–14           | 10–14        |
+| Hard: Balanced – Defensive     | 7–14            | 7–15         |
+| Hard: Aggressive – Defensive   | 3–15            | 3–15         |
+
+21 of 288 seats traded (mostly Defensive on Normal, about 10 worth a seat on average). Accepted: within the usual variation.
+
+### The starting village without its Market (not committed, waiting for a decision)
+
+Approved 2026-12-03: the Market leaves the starting village and must be built; its plot by the north road stays free. Measured before committing (same personality set, M.2 code, old village against new):
+
+| Pairing                        | With the Market | Without |
+| ------------------------------ | --------------- | ------- |
+| Normal: Balanced – Aggressive  | 20–3            | 20–4    |
+| Normal: Balanced – Defensive   | 5–6             | 3–17    |
+| Normal: Aggressive – Defensive | 4–18            | 3–13    |
+| Hard: Balanced – Aggressive    | 10–14           | 12–12   |
+| Hard: Balanced – Defensive     | 7–14            | 2–15    |
+| Hard: Aggressive – Defensive   | 3–15            | 4–18    |
+
+Balanced now loses clearly to Defensive. Computer players build on the free plot by the Town Hall (an archery range 14 units away instead of 25 in one traced match), which changes their opening order. Five single-seed AI tests also move past their limits.
