@@ -71,46 +71,6 @@ body,
   text-transform: uppercase;
 }
 
-.hud-title p {
-  margin: 2px 0 0;
-  color: var(--hud-muted);
-  font-size: 12px;
-}
-
-.hud-settings {
-  top: 12px;
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.hud-settings label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-}
-
-/* Controls help: collapsed above the minimap (which is 200px plus its frame). */
-.hud-controls {
-  bottom: 236px;
-  left: 12px;
-  /* Opened on a short screen it lies over the dev panel, not under it. */
-  z-index: 2;
-}
-
-.hud-controls summary {
-  cursor: pointer;
-  user-select: none;
-  color: var(--hud-muted);
-}
-
-.hud-controls[open] summary {
-  margin-bottom: 8px;
-}
-
 /* The minimap sits in the HUD layer on its own, outside .hud. */
 .minimap {
   left: 12px;
@@ -125,23 +85,6 @@ body,
   background: #000;
   cursor: crosshair;
   touch-action: none;
-}
-
-.hud-controls dl {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 3px 14px;
-  margin: 0;
-}
-
-.hud-controls dt {
-  color: var(--hud-accent);
-  font-weight: 600;
-}
-
-.hud-controls dd {
-  margin: 0;
-  color: var(--hud-muted);
 }
 
 /* stats.js positions itself inline at top-left; move it to the free bottom-right corner. */
@@ -915,7 +858,7 @@ body,
 
 /* The player's heroes: right side, under the settings. */
 .hero-strip {
-  top: 158px;
+  top: 66px;
   right: 12px;
   width: 220px;
   box-sizing: border-box;
@@ -1210,12 +1153,6 @@ body,
   color: var(--hud-accent);
 }
 
-.hud-menu {
-  align-self: flex-start;
-  color: var(--hud-accent);
-  pointer-events: auto;
-}
-
 /* The table scrolls on its own where the window is narrower than it. */
 @media (max-width: 640px) {
   .setup-panel {
@@ -1226,12 +1163,6 @@ body,
 
 /* Sound: a button in the settings panel; the sliders open to its left, so the panel
    itself doesn't grow over the hero list below it. */
-/* The sound panel opens over the resource bar. The settings panel is its own stacking
-   context (backdrop-filter), so the z-index has to be here. */
-.hud-settings {
-  z-index: 3;
-}
-
 .audio-button {
   line-height: 16px;
   padding: 0;
@@ -1242,19 +1173,7 @@ body,
   cursor: pointer;
 }
 
-.audio-panel {
-  top: 0;
-  background: #161b19;
-  /* Left of both the settings and the hero list (220px wide), whichever is wider. */
-  right: max(100% + 8px, 228px);
-  width: 250px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  z-index: 2;
-}
-
-.audio-settings .audio-slider {
+.settings .audio-slider {
   display: grid;
   grid-template-columns: 68px 1fr 26px;
   gap: 8px;
@@ -1270,10 +1189,86 @@ body,
   color: var(--hud-muted);
 }
 
-.hud-footer {
-  line-height: 16px;
-  align-items: center;
+.hud-menu {
+  top: 12px;
+  right: 12px;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  padding: 6px 8px 6px 12px;
+}
+
+/* The in-game menu, over every other panel. */
+.game-menu {
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 20px 24px;
+  background: rgb(16 20 18 / 92%);
+  color: var(--hud-text);
+  font-size: 14px;
+}
+
+.game-menu h2 {
+  margin: 0 0 6px;
+  color: var(--hud-accent);
+  font-size: 20px;
+  text-align: center;
+}
+
+.game-menu p {
+  margin: 0;
+}
+
+.game-menu-note {
+  color: var(--hud-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.settings,
+.settings section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings {
+  gap: 18px;
+  min-width: 260px;
+}
+
+.settings label:not(.audio-slider) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.controls-list {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.controls-list div {
+  display: contents;
+}
+
+.controls-list dt {
+  color: var(--hud-accent);
+  font-weight: 600;
+}
+
+.controls-list dd {
+  margin: 0;
+  color: var(--hud-muted);
 }

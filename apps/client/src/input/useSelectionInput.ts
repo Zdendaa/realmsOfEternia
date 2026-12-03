@@ -230,14 +230,8 @@ export function useSelectionInput() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target) || usePlacementStore.getState().selected) return;
-      if (event.code === 'Escape') {
-        // First cancel a waiting attack-move or demolish question, then clear the selection.
-        const modes = useCommandModeStore.getState();
-        const selection = useSelectionStore.getState();
-        if (modes.mode) modes.setMode(null);
-        else if (selection.demolishAsked !== null) selection.askDemolish(null);
-        else selection.clear();
-      } else if ((event.code === 'Delete' || event.code === 'Backspace') && !event.repeat) {
+      // Esc is `input/escape.ts`.
+      if ((event.code === 'Delete' || event.code === 'Backspace') && !event.repeat) {
         // Delete (Backspace on a Mac keyboard): cancel or demolish the selected building.
         requestDemolish(useSelectionStore.getState().building);
       } else if (event.code === 'KeyF' && !event.repeat) startAttackMove();

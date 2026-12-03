@@ -15,6 +15,7 @@ import { SelectionBox } from './ui/SelectionBox';
 import { SelectionPanel } from './ui/SelectionPanel';
 import { OutcomeOverlay } from './ui/OutcomeOverlay';
 import { MissionAlert } from './ui/MissionAlert';
+import { GameMenu } from './ui/menu/GameMenu';
 import { ResearchToast } from './ui/research/ResearchToast';
 
 /** The running game: the 3D view and the interface around it. */
@@ -35,6 +36,7 @@ export default function Game() {
       <MissionAlert />
       <ResearchToast />
       <OutcomeOverlay />
+      <GameMenu />
       {import.meta.env.DEV && <DevSpawnPanel />}
       {import.meta.env.DEV && <AiInspector />}
     </div>

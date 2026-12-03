@@ -17,6 +17,7 @@ import { answerOrder } from '../audio/answers';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { LOCAL_PLAYER, MATCH } from './matchConfig';
+import { isPaused } from './pause';
 import { publishSimEvents } from './simEvents';
 
 export { LOCAL_PLAYER };
@@ -61,6 +62,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   previous: initialState,
   heights: ctx.heights,
   dispatch: (command) => {
+    // A paused game takes no orders: they would only show once it goes on.
+    if (isPaused()) {
+      playSound('uiError');
+      return { ok: false, issues: [] };
+    }
     const check = validateCommand(ctx, get().state, LOCAL_PLAYER, command);
     if (check.ok) queue.push({ issuer: LOCAL_PLAYER, command });
     // Only the local player's commands come through here (computer players' don't).

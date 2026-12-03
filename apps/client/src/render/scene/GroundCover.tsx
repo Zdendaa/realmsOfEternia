@@ -16,6 +16,7 @@ import { GENERATED_GROUND, type GroundLevel } from './groundLevel';
 import { createFlowerGeometry, createGrassPatchGeometry } from './groundCoverGeometry';
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
 import { StaticInstances } from './StaticInstances';
+import { simClock } from '../simulation/simClock';
 
 /** Smaller than tree chunks: ground cover is dense, so finer culling pays off. */
 const CHUNK_SIZE = 40;
@@ -205,8 +206,8 @@ export function GroundCover({ cover, groundLevel, placed, ruins }: GroundCoverPr
   );
   const groupRefs = useRef<(Group | null)[]>([]);
 
-  useFrame(({ camera }, delta) => {
-    windTime.value += delta;
+  useFrame(({ camera }) => {
+    windTime.value += simClock.delta;
     // Skip whole chunks that are entirely beyond the fade-out distance.
     chunks.forEach((chunk, i) => {
       const group = groupRefs.current[i];

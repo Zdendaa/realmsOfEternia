@@ -11,6 +11,7 @@ import {
   UniformsUtils,
 } from 'three';
 import { VALUE_NOISE_GLSL } from '../shaders/noise.glsl';
+import { simClock } from '../simulation/simClock';
 
 const RINGS = 40;
 const SEGMENTS = 96;
@@ -150,7 +151,8 @@ export function Water({ lakes, heights }: WaterProps) {
   useEffect(() => () => material.dispose(), [material]);
 
   const meshRef = useRef<Mesh>(null);
-  useFrame((_, delta) => {
+  useFrame(() => {
+    const { delta } = simClock;
     const surface = meshRef.current?.material;
     if (surface instanceof ShaderMaterial && surface.uniforms.uTime) {
       surface.uniforms.uTime.value += delta;

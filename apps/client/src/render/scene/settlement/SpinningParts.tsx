@@ -20,6 +20,7 @@ import { useGameStore } from '../../../state/gameStore';
 import { busyBuildings } from './busyBuildings';
 import { applyMaterialOverrides, publicUrl } from './modelAssets';
 import { isTeamColorable, teamColorMaterial, writeTeamColor } from './teamColorMaterial';
+import { simClock } from '../../simulation/simClock';
 
 /** A complete building with a spinning part, and its ground height. */
 export interface AnimatedBuilding {
@@ -114,7 +115,8 @@ function SpinLayer({
     });
   }, [buildings, parts]);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
+    const { delta } = simClock;
     const busy = busyBuildings(useGameStore.getState().state.units);
     const { angle, speed } = motion.current;
     const full = part.turnsPerSecond * Math.PI * 2;

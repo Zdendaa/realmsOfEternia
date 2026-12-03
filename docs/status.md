@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-02._
+_Last updated: 2026-12-03._
+
+**Menu, saves and offline play (approved 2026-12-03, see [pause-menu-plan.md](pause-menu-plan.md)), in progress:** P.1 is done: Esc opens the in-game menu and really pauses a single-player match; the settings moved into it and are remembered.
 
 **Performance:** the short freezes in 4-player skirmishes were profiled ([perf-audit-4p.md](perf-audit-4p.md), reviewed 2026-12-01) and fixes 1–3 are done: grass is re-packed only where a building changed it, and the known-buildings list no longer churns with the fog. The 0.6 s freezes (1.2 s in the dev build) are gone in the same late-game scenario; no frame over 33 ms in production. The sustained frame rate in the late game was then measured (GPU-bound, cost grows with screen pixels; antialiasing is paid twice): findings and ranked fixes in the same document (reviewed). S1 and S2 are done: the canvas has no antialiasing of its own, and the scene drops its 4× MSAA at pixel ratio 2. On Retina screens the late-game frame takes 40–45 % less GPU time (16-inch window: 11.7–12.0 → 6.6–7.2 ms on an M1 Pro), **waiting for review**.
 

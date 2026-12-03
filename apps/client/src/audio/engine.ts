@@ -115,13 +115,32 @@ const warn = (message: string, error: unknown) => {
 /** A slider position as gain: squared, so the lower half isn't all "nearly full". */
 const sliderGain = (value: number) => value * value;
 
-function applyVolumes() {
+/** What is left of each channel while the game is paused; the interface stays as it is. */
+const HUSHED: Partial<Record<VolumeChannel, number>> = {
+  effects: 0,
+  ambient: 0,
+  voice: 0,
+  alerts: 0,
+  music: 0.35,
+};
+/** How quickly a pause quietens the game, and the game comes back (seconds). */
+const HUSH_FADE = 0.15;
+let hushed = false;
+
+/** Silences the world and lowers the music (a paused game), or brings them back. */
+export function setHushed(value: boolean): void {
+  hushed = value;
+  applyVolumes(HUSH_FADE);
+}
+
+function applyVolumes(fade = FADE) {
   if (!engine) return;
   const { volumes, muted } = useAudioSettings.getState();
   const now = engine.context.currentTime;
   for (const [channel, value] of Object.entries(volumes) as [VolumeChannel, number][]) {
-    const gain = channel === 'master' && muted ? 0 : sliderGain(value);
-    engine.buses.get(channel)?.gain.setTargetAtTime(gain, now, FADE);
+    const share = hushed ? (HUSHED[channel] ?? 1) : 1;
+    const gain = channel === 'master' && muted ? 0 : sliderGain(value) * share;
+    engine.buses.get(channel)?.gain.setTargetAtTime(gain, now, fade);
   }
 }
 
@@ -191,7 +210,7 @@ export function initAudio(): void {
   }
   const target = engine;
   applyVolumes();
-  useAudioSettings.subscribe(applyVolumes);
+  useAudioSettings.subscribe(() => applyVolumes());
   document.addEventListener('visibilitychange', () => {
     if (!unlocked) return;
     const change = hiddenAndSilenced() ? target.context.suspend() : target.context.resume();

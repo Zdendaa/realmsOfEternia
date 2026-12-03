@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_AUDIO, safeStorage, sanitizeAudio } from './audioSettings';
+import { DEFAULT_AUDIO, sanitizeAudio } from './audioSettings';
+import { safeStorage } from './safeStorage';
 
 describe('sanitizeAudio', () => {
   it('falls back to the defaults for anything missing or broken', () => {

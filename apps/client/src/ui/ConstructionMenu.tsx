@@ -10,7 +10,7 @@ import {
   type ResourceAmounts,
 } from '@roe/game-data';
 import { EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
-import { useEffect, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { usePlacementStore } from '../state/placementStore';
 import { WallHint } from './WallHint';
@@ -62,15 +62,6 @@ export function ConstructionMenu() {
   const select = usePlacementStore((s) => s.select);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const done = useResearched();
-
-  // Escape leaves placement mode from anywhere in the page.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Escape') usePlacementStore.getState().select(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const firstIssue = feedback && !feedback.ok ? feedback.issues[0] : undefined;
 

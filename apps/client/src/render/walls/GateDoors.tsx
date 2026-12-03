@@ -10,6 +10,7 @@ import { useGameStore } from '../../state/gameStore';
 import { instanceMatrix } from '../scene/settlement/instanceMatrix';
 import { extractModelParts, publicUrl } from '../scene/settlement/modelAssets';
 import { renderedUnitList } from '../units/renderedUnits';
+import { simClock } from '../simulation/simClock';
 
 /** The doors swing open while a unit of the owner's side is this close to the gate. */
 const OPEN_DISTANCE = 3;
@@ -99,7 +100,8 @@ export function GateDoors({ type, gates }: { type: BuildingId; gates: readonly D
     return () => doors.dispose();
   }, [doors]);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
+    const { delta } = simClock;
     let moved = drawn.current !== gates;
     for (const gate of gates) {
       const now = open.current.get(gate.id) ?? 0;

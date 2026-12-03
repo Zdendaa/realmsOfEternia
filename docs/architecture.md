@@ -292,3 +292,8 @@ What this gives you: hot reload across packages, go-to-definition that lands in 
 ## Minimap
 
 `ui/minimap/` is a 2D canvas in the HTML HUD, outside the three.js scene, redrawn on a timer (`MINIMAP_REDRAW_MS`), never from the render loop. Layers, bottom up: the ground picture (made once from the shared height field, water and the terrain colorizer), paths, trees and rocks (redrawn when one runs out), buildings and walls from `knownBuildings`, the fog (a vision-sized image repainted when `Vision.version` changes), units filtered by `shownAt`, the view rectangle (`viewRect.ts`, tested, from the camera’s ground corners) and the fight markers on top; while a fight is marked it redraws faster (`MINIMAP_FIGHT_REDRAW_MS`). It reads the same player knowledge as the 3D view, so it can't show more than the fog allows. The camera is reached through `render/camera/cameraRig.ts` (view corners and look-at), which `RtsCameraControls` registers. Ground orders from the minimap and from the 3D view share `input/groundOrders.ts`.
+
+## Menu, pause, saves and offline play
+
+- **Esc** is decided in one place (`input/escape.ts`): each press does the first thing that applies (menu page → aiming → build tool → demolish question → selection → open the menu). Never listen for Esc elsewhere.
+- **Pause** (`state/pause.ts`): the game stands still while the menu is open, but only in a match with a single human. `createFrameStepper` (`render/simulation/simClock.ts`) then runs no ticks. Anything that moves in the world uses `simClock.time` / `simClock.delta` (0 while paused), never the frame's own delta; the camera and the interface use real time. `dispatch` refuses orders, and `setHushed` silences the world's sounds and lowers the music.

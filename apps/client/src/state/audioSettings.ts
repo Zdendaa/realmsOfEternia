@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { safeStorage } from './safeStorage';
 
 /** The volume sliders, in the order they show. `effects` covers combat, work and world. */
 export const VOLUME_CHANNELS = [
@@ -56,25 +57,6 @@ export function sanitizeAudio(saved: unknown): AudioPreferences {
     volumes,
     muted: flag(data.muted, DEFAULT_AUDIO.muted),
     muteWhenHidden: flag(data.muteWhenHidden, DEFAULT_AUDIO.muteWhenHidden),
-  };
-}
-
-/**
- * Browser storage that never throws: it can be blocked, full or missing (a private
- * window, cleared site data), and then the settings just aren't kept.
- */
-export function safeStorage(storage: () => StateStorage): StateStorage {
-  const attempt = <T>(run: () => T, fallback: T): T => {
-    try {
-      return run();
-    } catch {
-      return fallback;
-    }
-  };
-  return {
-    getItem: (name) => attempt(() => storage().getItem(name), null),
-    setItem: (name, value) => attempt(() => void storage().setItem(name, value), undefined),
-    removeItem: (name) => attempt(() => void storage().removeItem(name), undefined),
   };
 }
 

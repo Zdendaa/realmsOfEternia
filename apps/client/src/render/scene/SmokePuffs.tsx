@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial,
   type InstancedMesh,
 } from 'three';
+import { simClock } from '../simulation/simClock';
 
 /** A point that emits puffs this frame (keyed by `id` for its own emit timer). */
 export interface SmokeEmitter {
@@ -94,7 +95,8 @@ export function SmokePuffs({
     mesh.count = 0;
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(() => {
+    const { delta } = simClock;
     const mesh = ref.current;
     if (!mesh) return;
     const list = puffs.current;

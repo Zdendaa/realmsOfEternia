@@ -94,7 +94,7 @@ export function UnitFrameDriver() {
     units: new Map<EntityId, UnitInstance>(),
   });
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     const { state, previous, ctx, world } = useGameStore.getState();
     const look = lookups.current;
     if (look.previous !== previous) {
@@ -111,7 +111,7 @@ export function UnitFrameDriver() {
       look.units = new Map(state.units.map((u) => [u.id, u]));
     }
 
-    const alpha = simClock.alpha;
+    const { alpha, delta } = simClock;
     // Rendering runs one tick behind: between the previous state (tick - 1) and this one.
     const now = state.tick - 1 + alpha;
     const turn = Math.min(1, delta * TURN_RATE);
