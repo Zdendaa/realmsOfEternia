@@ -1,5 +1,6 @@
 import { BUILDINGS, type BuildingId } from '../buildings/definitions.js';
 import { UNITS, type UnitKind } from '../units/definitions.js';
+import { TECHNOLOGIES, type TechId } from '../research/technologies.js';
 import { CHARACTER_PACK } from './characterPack.js';
 
 const accessory = (file: string) => `${CHARACTER_PACK.dir}accessories/${file}.glb`;
@@ -42,3 +43,6 @@ export const ICON_IDS: readonly IconId[] = [
     .map((id): IconId => `units/${id}`),
   ...keysOf(ICON_ITEMS).map((id): IconId => `items/${id}`),
 ];
+
+/** The picture of a technology: something it improves or unlocks. */
+export const techIconOf = (tech: TechId): IconId => TECHNOLOGIES[tech].icon;

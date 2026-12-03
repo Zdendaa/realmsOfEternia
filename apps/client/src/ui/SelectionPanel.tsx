@@ -391,7 +391,8 @@ function BuildingSelection() {
   const definition = BUILDINGS[building.type];
   const own = building.ownerId === LOCAL_PLAYER;
   return (
-    <section className="hud-panel selection-panel" aria-label="Selection">
+    // Keyed: what the panels remember belongs to one building.
+    <section key={building.id} className="hud-panel selection-panel" aria-label="Selection">
       <h2>{definition.name}</h2>
       <BuildingHealth building={building} />
       {building.status === 'construction' ? (
@@ -412,19 +413,19 @@ function BuildingSelection() {
       {own && building.status === 'complete' && <RepairPanel building={building} />}
       {towerOf(building.type) && <TowerStats building={building} />}
       {own && towerOf(building.type) && building.status === 'complete' && (
-        <UpgradePanel key={building.id} buildingId={building.id} type={building.type} />
+        <UpgradePanel buildingId={building.id} type={building.type} />
       )}
-      {own && gateFor(building.type) && <GateAction key={building.id} building={building} />}
+      {own && gateFor(building.type) && <GateAction building={building} />}
       {own && building.type === 'townHall' && building.status === 'complete' && (
-        <TownHallActions key={building.id} buildingId={building.id} />
+        <TownHallActions buildingId={building.id} />
       )}
       {own && building.status === 'complete' && trainsOf(building.type).length > 0 && (
-        <TrainingPanel key={building.id} buildingId={building.id} type={building.type} />
+        <TrainingPanel buildingId={building.id} type={building.type} />
       )}
       {own && building.status === 'complete' && researchesAt(building.type) && (
-        <LibraryPanel key={building.id} buildingId={building.id} />
+        <LibraryPanel buildingId={building.id} />
       )}
-      {own && <DemolishAction key={building.id} building={building} />}
+      {own && <DemolishAction building={building} />}
     </section>
   );
 }

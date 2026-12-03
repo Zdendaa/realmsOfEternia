@@ -414,50 +414,6 @@ body,
   background: rgb(224 72 58 / 25%);
 }
 
-/* Research at the Library. */
-.library {
-  max-height: 46vh;
-  overflow-y: auto;
-}
-
-.research-branch {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.library .selection-action-row {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-
-/* A technology's cost and time wrap together. */
-.research-price {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.research-price .cost-list {
-  flex-wrap: nowrap;
-  gap: 0 5px;
-}
-
-.research-row .upgrade-description {
-  margin: 1px 0 3px;
-  font-size: 11px;
-  color: var(--hud-muted);
-}
-
-.research-row.is-done .selection-action {
-  opacity: 0.6;
-}
-
-.research-state {
-  font-size: 12px;
-  color: var(--hud-muted);
-}
-
 .research-toast {
   top: 104px;
   left: 50%;

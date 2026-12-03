@@ -14,6 +14,7 @@ export {
   ICON_IDS,
   ICON_ITEMS,
   ICON_ROOT,
+  techIconOf,
   type IconId,
   type IconItem,
   type IconItemId,

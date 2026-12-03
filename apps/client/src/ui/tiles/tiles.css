@@ -84,7 +84,7 @@
 }
 
 .tile-label {
-  right: 2px;
+  left: 2px;
   bottom: 1px;
   padding: 0 3px;
   border-radius: 3px;
@@ -101,6 +101,65 @@
   width: 18px;
   height: 18px;
   pointer-events: none;
+}
+
+/* Tiles in the side panel: four to a row. */
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile-row .icon-tile,
+.empty-tile {
+  width: 44px;
+  height: 44px;
+}
+
+.empty-tile {
+  border: 1px dashed var(--hud-border);
+  border-radius: 6px;
+}
+
+/* The progress bar between its text and the queue. */
+.research-queue .unit-health {
+  margin: 5px 0 7px;
+}
+
+/* Research: what is done, and what is on its way. */
+.icon-tile.is-done {
+  border-color: #6fae5f;
+  background: rgb(111 174 95 / 28%);
+}
+
+.icon-tile.is-done > img:first-child {
+  opacity: 0.9;
+}
+
+.icon-tile.is-done::after {
+  content: '✓';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #4d8a3e;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.icon-tile.is-queued,
+.icon-tile.is-researching {
+  border-color: var(--hud-accent);
+}
+
+.icon-tile.is-researching {
+  background: rgb(216 194 122 / 25%);
 }
 
 .tip {
@@ -149,8 +208,11 @@
   color: var(--hud-muted);
 }
 
-.info-fact.is-missing,
-.info-note {
+.info-fact.is-missing {
   color: #f0a08f;
   font-weight: 600;
+}
+
+.info-note {
+  color: #c9b98a;
 }

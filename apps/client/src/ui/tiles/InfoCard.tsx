@@ -14,19 +14,23 @@ interface InfoCardProps {
   description: string;
   /** Absent: nothing to pay any more (researched). */
   price?: { cost: ResourceCost; stock: Readonly<ResourceAmounts>; seconds: number } | undefined;
-  /** What the seconds are, e.g. "to build". */
-  action: string;
+  /** What the seconds are for, e.g. "to build". */
+  action?: string;
   facts?: readonly Fact[];
   /** Technologies it needs; those still missing stand out. */
   requires?: readonly TechId[];
+  /** Technologies on their way: they count as there. */
+  queued?: readonly TechId[];
   /** Why it can't be used right now, or what it is doing. */
   note?: ReactNode;
 }
 
 /** What a tile's tooltip says: the same layout for buildings, units and technologies. */
 export function InfoCard(props: InfoCardProps) {
-  const { name, description, price, action, facts = [], requires = [], note } = props;
+  const { name, description, price, action, facts = [], requires = [], queued = [], note } = props;
   const done = useResearched();
+  const stateOf = (tech: TechId) =>
+    done.includes(tech) ? ' ✓' : queued.includes(tech) ? ' (in the queue)' : '';
   return (
     <div className="info-card">
       <strong className="info-name">{name}</strong>
@@ -45,9 +49,9 @@ export function InfoCard(props: InfoCardProps) {
         </p>
       ))}
       {requires.length > 0 && (
-        <p className={`info-fact ${requires.every((t) => done.includes(t)) ? '' : 'is-missing'}`}>
+        <p className={`info-fact ${requires.every(stateOf) ? '' : 'is-missing'}`}>
           <span>Requires:</span>{' '}
-          {requires.map((t) => `${TECHNOLOGIES[t].name}${done.includes(t) ? ' ✓' : ''}`).join(', ')}
+          {requires.map((t) => `${TECHNOLOGIES[t].name}${stateOf(t)}`).join(', ')}
         </p>
       )}
       {note && <p className="info-note">{note}</p>}

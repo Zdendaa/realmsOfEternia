@@ -1,4 +1,10 @@
-import { TECH_IDS, TECHNOLOGIES, type TechId, type TechnologyDefinition } from '@roe/game-data';
+import {
+  prerequisitesOf,
+  TECH_IDS,
+  TECHNOLOGIES,
+  type TechId,
+  type TechnologyDefinition,
+} from '@roe/game-data';
 
 /** One row of the Library: a technology, or a series of upgrades shown as its next tier. */
 export type LibrarySlot = readonly TechId[];
@@ -23,4 +29,19 @@ export function slotState(slot: LibrarySlot, done: readonly TechId[], queue: rea
     tech: open ?? (slot.at(-1) as TechId),
     have: [...slot].reverse().find((t) => done.includes(t)),
   };
+}
+
+export type TechStatus = 'locked' | 'available' | 'queued' | 'researching' | 'done';
+
+/** Where a technology stands. One whose prerequisites are queued is available: it can follow them. */
+export function techStatus(
+  tech: TechId,
+  done: readonly TechId[],
+  queue: readonly TechId[],
+): TechStatus {
+  if (done.includes(tech)) return 'done';
+  if (queue[0] === tech) return 'researching';
+  if (queue.includes(tech)) return 'queued';
+  const known = prerequisitesOf(tech).every((t) => done.includes(t) || queue.includes(t));
+  return known ? 'available' : 'locked';
 }
