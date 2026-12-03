@@ -1099,10 +1099,6 @@ body,
   border-color: var(--hud-accent);
 }
 
-.setup-credits {
-  margin-left: auto;
-}
-
 /* The credits: a native modal dialog over the setup screen or the game. */
 .credits {
   width: min(460px, calc(100vw - 32px));
@@ -1317,4 +1313,22 @@ body,
 
 .save-list li.is-unfit strong {
   color: var(--hud-muted);
+}
+
+.main-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 300px;
+  margin-top: 16px;
+}
+
+.main-menu small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.setup-back {
+  margin-top: 14px;
 }

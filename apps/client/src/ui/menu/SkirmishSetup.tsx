@@ -15,7 +15,6 @@ import {
   skirmishQuery,
   type SeatForm,
 } from '../../state/skirmishForm';
-import { Credits } from '../credits/Credits';
 
 /** What each personality does, in a line, for whoever chooses. */
 const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
@@ -23,8 +22,6 @@ const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
   aggressive: 'No towers. Masses soldiers early, attacks often, rarely turns back to defend.',
   defensive: 'Walls and many towers, one late, big attack. Comes home when attacked.',
 };
-
-const go = (query: string) => window.location.assign(window.location.pathname + query);
 
 interface SelectProps<T extends string> {
   label: string;
@@ -132,78 +129,76 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
 }
 
 /**
- * The first screen: set up a skirmish (opponents, their difficulty and personality,
- * teams and colors) or play the single-player map. Starting loads the page again with
- * the match in its address, so a match can be shared or replayed by its link.
+ * A new game: set up a skirmish (opponents, their difficulty and personality, teams and
+ * colors) or play the single-player map. `onStart` gets the match's address.
  */
-export function SkirmishSetup() {
+export function SkirmishSetup({ onStart }: { onStart: (query: string) => void }) {
   const [seats, setSeats] = useState(defaultSeats);
   const issue = formIssue(seats);
   const start = () => {
     // Which of the computer players' seeded choices a match gets: any number will do.
     const seed = 1 + (Math.floor(performance.timeOrigin + performance.now()) % 100_000);
-    go(skirmishQuery(seats, seed));
+    onStart(skirmishQuery(seats, seed));
   };
   const opponents = seats.slice(1).filter((s) => s.open);
   const described = [...new Set(opponents.map((s) => s.personality))];
 
   return (
-    <main className="setup">
-      <section className="hud-panel setup-panel">
-        <h1>Realms of Eternia</h1>
-        <h2>Skirmish · Four Corners</h2>
-        <table className="setup-seats">
-          <thead>
-            <tr>
-              <th scope="col">Player</th>
-              <th scope="col">Difficulty</th>
-              <th scope="col">Personality</th>
-              <th scope="col">Team</th>
-              <th scope="col">Color</th>
-            </tr>
-          </thead>
-          <tbody>
-            {seats.map((seat, index) => (
-              <SeatRow
-                key={index}
-                index={index}
-                seat={seat}
-                onChange={(change) => setSeats((all) => changeSeat(all, index, change))}
-              />
-            ))}
-          </tbody>
-        </table>
-        <ul className="setup-hints">
-          {described.map((id) => (
-            <li key={id}>
-              <strong>{AI_PERSONALITIES[id].name}:</strong> {PERSONALITY_HINTS[id]}
-            </li>
+    <>
+      <table className="setup-seats">
+        <thead>
+          <tr>
+            <th scope="col">Player</th>
+            <th scope="col">Difficulty</th>
+            <th scope="col">Personality</th>
+            <th scope="col">Team</th>
+            <th scope="col">Color</th>
+          </tr>
+        </thead>
+        <tbody>
+          {seats.map((seat, index) => (
+            <SeatRow
+              key={index}
+              index={index}
+              seat={seat}
+              onChange={(change) => setSeats((all) => changeSeat(all, index, change))}
+            />
           ))}
-        </ul>
-        <p className="setup-muted">
-          Players on the same team are allies and share what they see. Every computer player plays
-          by the same rules as you: no extra resources and no seeing through the fog.
+        </tbody>
+      </table>
+      <ul className="setup-hints">
+        {described.map((id) => (
+          <li key={id}>
+            <strong>{AI_PERSONALITIES[id].name}:</strong> {PERSONALITY_HINTS[id]}
+          </li>
+        ))}
+      </ul>
+      <p className="setup-muted">
+        Players on the same team are allies and share what they see. Every computer player plays by
+        the same rules as you: no extra resources and no seeing through the fog.
+      </p>
+      {issue && (
+        <p className="setup-issue" role="alert">
+          {issue}
         </p>
-        {issue && (
-          <p className="setup-issue" role="alert">
-            {issue}
-          </p>
-        )}
-        <div className="setup-actions">
-          <button
-            type="button"
-            className="selection-action setup-start"
-            disabled={issue !== null}
-            onClick={start}
-          >
-            Start skirmish
-          </button>
-          <button type="button" className="selection-action" onClick={() => go('?map=prototype')}>
-            Single player against the skeletons
-          </button>
-          <Credits className="selection-action setup-credits" />
-        </div>
-      </section>
-    </main>
+      )}
+      <div className="setup-actions">
+        <button
+          type="button"
+          className="selection-action setup-start"
+          disabled={issue !== null}
+          onClick={start}
+        >
+          Start skirmish
+        </button>
+        <button
+          type="button"
+          className="selection-action"
+          onClick={() => onStart('?map=prototype')}
+        >
+          Single player against the skeletons
+        </button>
+      </div>
+    </>
   );
 }
