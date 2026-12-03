@@ -1332,3 +1332,12 @@ body,
 .setup-back {
   margin-top: 14px;
 }
+
+.load-game {
+  width: 360px;
+}
+
+.load-game progress {
+  width: 100%;
+  accent-color: var(--hud-accent);
+}

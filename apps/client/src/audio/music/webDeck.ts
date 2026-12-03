@@ -1,4 +1,5 @@
 import { MUSIC, SOUND_FILES, SOUND_ROOT, type SoundFileId } from '@roe/game-data';
+import { fileUrl } from '../../assets/fileUrl';
 import { audioOutput } from '../engine';
 import { dbToGain } from '../mix/variation';
 import type { Deck } from './player';
@@ -45,7 +46,7 @@ export function createWebDeck(): (Deck & { debug: () => object }) | null {
       fader.gain.cancelScheduledValues(context.currentTime);
       fader.gain.setValueAtTime(0, context.currentTime);
       element.loop = loop;
-      element.src = `${import.meta.env.BASE_URL}${SOUND_ROOT}/${file}`;
+      element.src = fileUrl(`${SOUND_ROOT}/${file}`);
     },
     play() {
       wanted = true;

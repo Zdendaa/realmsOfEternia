@@ -7,6 +7,7 @@ import {
   type SoundFileId,
   type SoundId,
 } from '@roe/game-data';
+import { fileUrl } from '../assets/fileUrl';
 import { useAudioSettings, type VolumeChannel } from '../state/audioSettings';
 import { anywhereKey, cooldownKey, selectSound, type PlayingVoice } from './mix/select';
 import { dbToGain, GAIN_JITTER_DB, jitter, pickVariant, PITCH_JITTER } from './mix/variation';
@@ -165,7 +166,7 @@ async function loadSounds(target: Engine) {
   await Promise.all(
     [...files].map(async (file) => {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}${SOUND_ROOT}/${file}`);
+        const response = await fetch(fileUrl(`${SOUND_ROOT}/${file}`));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const buffer = await target.context.decodeAudioData(await response.arrayBuffer());
         target.buffers.set(file, buffer);

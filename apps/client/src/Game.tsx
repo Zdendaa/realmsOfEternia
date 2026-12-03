@@ -1,3 +1,5 @@
+// First: see there.
+import './assets/modelFiles';
 import { useEffect } from 'react';
 import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';

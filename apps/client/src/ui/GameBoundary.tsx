@@ -17,6 +17,16 @@ export class GameBoundary extends Component<{ children: ReactNode }, { error: un
         <section className="hud-panel setup-panel" role="alert">
           <h1>{error instanceof SaveError ? 'Can’t load this game' : 'Something went wrong'}</h1>
           <p>{error instanceof Error ? error.message : String(error)}</p>
+          {!(error instanceof SaveError) && (
+            <button
+              type="button"
+              className="selection-action"
+              // The match itself lives outside the page's elements: it goes on.
+              onClick={() => this.setState({ error: null })}
+            >
+              Try again
+            </button>
+          )}{' '}
           <button
             type="button"
             className="selection-action"
