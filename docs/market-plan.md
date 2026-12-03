@@ -72,17 +72,17 @@ They trade only when a building or technology they want needs iron or gold and t
 
 21 of 288 seats traded (mostly Defensive on Normal, about 10 worth a seat on average). Accepted: within the usual variation.
 
-### The starting village without its Market (not committed, waiting for a decision)
+### The starting village keeps its Market (decided 2026-12-03)
 
-Approved 2026-12-03: the Market leaves the starting village and must be built; its plot by the north road stays free. Measured before committing (same personality set, M.2 code, old village against new):
+Approved first: the Market leaves the starting village and must be built, its plot by the north road kept free. Measured on the personality set (24 matches per pairing, wins) before committing, with the Market in the village and without:
 
-| Pairing                        | With the Market | Without |
-| ------------------------------ | --------------- | ------- |
-| Normal: Balanced – Aggressive  | 20–3            | 20–4    |
-| Normal: Balanced – Defensive   | 5–6             | 3–17    |
-| Normal: Aggressive – Defensive | 4–18            | 3–13    |
-| Hard: Balanced – Aggressive    | 10–14           | 12–12   |
-| Hard: Balanced – Defensive     | 7–14            | 2–15    |
-| Hard: Aggressive – Defensive   | 3–15            | 4–18    |
+| Pairing                        | M.2, with | M.2, without | M.3, with | M.3, without, plot reserved |
+| ------------------------------ | --------- | ------------ | --------- | --------------------------- |
+| Normal: Balanced – Aggressive  | 20–3      | 20–4         | 20–3      | 20–4                        |
+| Normal: Balanced – Defensive   | 5–6       | 3–17         | 5–8       | 2–13                        |
+| Normal: Aggressive – Defensive | 4–18      | 3–13         | 4–18      | 10–13                       |
+| Hard: Balanced – Aggressive    | 10–14     | 12–12        | 10–14     | 9–15                        |
+| Hard: Balanced – Defensive     | 7–14      | 2–15         | 7–15      | 5–13                        |
+| Hard: Aggressive – Defensive   | 3–15      | 4–18         | 3–15      | 3–19                        |
 
-Balanced now loses clearly to Defensive. Computer players build on the free plot by the Town Hall (an archery range 14 units away instead of 25 in one traced match), which changes their opening order. Five single-seed AI tests also move past their limits.
+Without the Market, computer players build on the free plot next to the Town Hall (an archery range 14 units away instead of 25 in one traced match) and their openings change. Keeping them off the plot (players could still build there) didn't restore the balance either: two Normal pairings stayed far off. So, as agreed for that case, every village keeps its Market and trading is open from the start. Five single-seed AI tests had also crossed their limits without it.
