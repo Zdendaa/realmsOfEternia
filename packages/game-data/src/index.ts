@@ -10,6 +10,14 @@ export {
   type WeaponId,
 } from './assets/characterPack.js';
 export { FOREST_PACK, type ForestModel, type TreeKind } from './assets/forestPack.js';
+export {
+  ICON_IDS,
+  ICON_ITEMS,
+  ICON_ROOT,
+  type IconId,
+  type IconItem,
+  type IconItemId,
+} from './assets/icons.js';
 export { HEXAGON_PACK } from './assets/hexagonPack.js';
 export { MEDIEVAL_PACK, type MaterialOverride } from './assets/medievalPack.js';
 export { SIEGE_MODELS, SIEGE_SIZE } from './assets/siegeModels.js';

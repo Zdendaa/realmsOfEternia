@@ -6,7 +6,7 @@ import type { Plugin } from 'vite';
 /** The module the game reads its file list from. */
 const MODULE = 'virtual:game-files';
 const RESOLVED = `\0${MODULE}`;
-const MEDIA = /\.(glb|ogg|wav|m4a)$/;
+const MEDIA = /\.(glb|ogg|wav|m4a|png)$/;
 
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true })
@@ -20,7 +20,7 @@ const hash = (content: string | Uint8Array) =>
 
 /**
  * Playing without a connection:
- * - `virtual:game-files` lists every model and sound with its size, for the loading screen;
+ * - `virtual:game-files` lists every model, sound and icon with its size, for the loading screen;
  * - a production build gets `sw.js`, the service worker with the list of everything built.
  */
 export function gameFiles(): Plugin {
