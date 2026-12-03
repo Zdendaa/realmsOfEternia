@@ -145,7 +145,8 @@ export const BUILDINGS = {
     footprint: { w: 3, d: 3 },
     yard: true,
     rotationOffset: 0,
-    buildable: true,
+    // Hidden until it has gameplay (docs/status.md, open gameplay items).
+    buildable: false,
     cost: { stone: 3 },
     buildTime: 15,
     maxBuilders: 2,
@@ -346,7 +347,8 @@ export const BUILDINGS = {
     footprint: { w: 7.5, d: 6 },
     yard: true,
     rotationOffset: 0,
-    buildable: true,
+    // Hidden until it has gameplay (docs/status.md, open gameplay items).
+    buildable: false,
     cost: { wood: 6, stone: 6, gold: 2 },
     buildTime: 50,
     maxBuilders: 4,

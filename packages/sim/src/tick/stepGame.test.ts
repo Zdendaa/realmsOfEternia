@@ -238,11 +238,11 @@ describe('construction', () => {
 
   it('completes the site, clears its progress and frees the builders', () => {
     const g = game();
-    g.step(place('well', 10, 8));
+    g.step(place('house', 10, 8));
     const siteId = g.state.buildings.at(-1)?.id as number;
     expect(g.state.buildings.at(-1)?.status).toBe('construction');
-    // Three trips for the stone, then 15 s of work.
-    g.run(120 * SIMULATION_TICK_RATE, (s) => s.buildings.at(-1)?.status === 'complete');
+    // Six trips for the materials, then 30 s of work.
+    g.run(240 * SIMULATION_TICK_RATE, (s) => s.buildings.at(-1)?.status === 'complete');
     expect(g.state.buildings.at(-1)?.status).toBe('complete');
     expect(g.state.construction[siteId]).toBeUndefined();
     g.step();
@@ -294,7 +294,7 @@ describe('construction', () => {
 
 describe('stepGame', () => {
   const script = (tick: number, state: GameState): Command[] => {
-    if (tick === 0) return [place('house', 14, 6), place('well', -12, 10)];
+    if (tick === 0) return [place('house', 14, 6), place('house', -12, 10)];
     if (tick === 5) return [{ type: 'recruitSerf', buildingId: TOWN_HALL }];
     if (tick === 20)
       return [{ type: 'moveUnits', unitIds: ids(serfs(state)).slice(0, 2), x: -25, z: -5 }];

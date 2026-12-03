@@ -121,6 +121,13 @@ Measured with the final 9.5 tournaments (numbers in [phase-9-plan.md](phase-9-pl
 - **Sharp Axes is weak** and changing its numbers can't fix it: chopping is a few seconds of a trip that is mostly walking, so even instant chopping adds only about 8% wood. It needs another effect; to be revisited with the economy (decided 2026-11-28).
 - **Easy Defensive on the prototype map** usually loses to the skeleton wave or the camps (3 of 4 test runs).
 
+## Open gameplay items
+
+Both buildings keep their data and models (the prototype map still starts with one of each), but they do nothing yet, so nobody can build them (`buildable: false`, 2026-12-03). Computer players never built them.
+
+- **Well:** needs a purpose. Future: the villagers’ needs, putting out fires.
+- **Market:** needs a purpose. Future: trading resources.
+
 ## What works today
 
 - **Unit voices (S.5, reworked after playtests):** all lines are phrases of kurt’s “voice test” (CC BY 3.0), picked at random, never the same twice in a row, never pitch-shifted, the same for every unit, heroes included. **Selecting units** says a greeting or “ready” line (12 of them): one however many are selected at once, and at most one every 2 s. An **order to units** (move, attack, gathering, building, repairing, reviving; also the Repair button, which sends idle serfs) is answered (10 lines), at most one every 1 s; click spam gets no answer (from the third order within 1 s, for as long as it goes on). Only one voice speaks at a time: an order cuts a greeting or the last order’s line short; a greeting cuts nothing. Selecting a **building** clicks (on the Interface slider). Stop is silent, and placing a building only has its placement sound. 13 **work-finished** lines are in the game but nothing plays them yet. The lists are in game-data `audio/voiceLines.ts`.

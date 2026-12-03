@@ -76,25 +76,26 @@ describe('paying for construction', () => {
   });
 
   it('lets a player without a stock place nothing', () => {
-    const result = applyCommand(ctx, initial, 'mallory', place('well', -10, -20));
+    const result = applyCommand(ctx, initial, 'mallory', place('house', -10, -20));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.check.issues).toEqual(['notEnoughResources']);
   });
 
   it('runs out after repeated placements', () => {
-    // A market costs 6 wood, 6 stone and 2 gold: the starting stock pays for two.
+    // Barracks cost 8 wood and 6 stone: the starting stock pays for three.
     let state = initial;
     const spots = [
       [-20, -20],
       [-20, -30],
       [-30, -20],
+      [-30, -30],
     ] as const;
     const results = spots.map(([x, z]) => {
-      const result = applyCommand(ctx, state, 'alice', place('market', x, z));
+      const result = applyCommand(ctx, state, 'alice', place('barracks', x, z));
       state = result.state;
       return result.ok;
     });
-    expect(results).toEqual([true, true, false]);
-    expect(state.stocks.alice?.gold).toBe(1);
+    expect(results).toEqual([true, true, true, false]);
+    expect(state.stocks.alice?.wood).toBe(6);
   });
 });

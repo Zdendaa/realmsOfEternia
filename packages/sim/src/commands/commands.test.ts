@@ -91,7 +91,7 @@ describe('applyCommand', () => {
   });
 
   it('takes the owner from the issuer, never from the payload', () => {
-    const command = parseCommand({ ...place('well', -10, -20), playerId: 'mallory' });
+    const command = parseCommand({ ...place('house', -10, -20), playerId: 'mallory' });
     expect(command).not.toBeNull();
     if (!command) return;
     const result = applyCommand(ctx, initial, 'alice', command);
@@ -108,8 +108,8 @@ describe('applyCommand', () => {
   });
 
   it('is deterministic', () => {
-    const a = applyCommand(ctx, initial, 'alice', place('market', 15, -15, 2));
-    const b = applyCommand(ctx, initial, 'alice', place('market', 15, -15, 2));
+    const a = applyCommand(ctx, initial, 'alice', place('barracks', 15, -15, 2));
+    const b = applyCommand(ctx, initial, 'alice', place('barracks', 15, -15, 2));
     expect(a).toEqual(b);
   });
 });

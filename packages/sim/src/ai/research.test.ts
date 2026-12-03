@@ -1,6 +1,7 @@
 import {
   AI_PERSONALITIES,
   AI_RULES,
+  BUILDINGS,
   prerequisitesOf,
   RESOURCE_IDS,
   SKIRMISH_MAP,
@@ -93,6 +94,14 @@ const ordered = (match: Play, player: PlayerId = 'ai-1') =>
   );
 const trained = (match: Play) =>
   match.given.flatMap((g) => (g.command.type === 'trainUnit' ? [g.command.unit] : []));
+
+describe('build orders (game data)', () => {
+  it('name only buildings that can be built', () => {
+    for (const { buildOrder } of Object.values(AI_PERSONALITIES)) {
+      for (const building of buildOrder) expect(BUILDINGS[building].buildable).toBe(true);
+    }
+  });
+});
 
 describe('research orders (game data)', () => {
   it('name each technology once, and all that its tower and siege engines need', () => {

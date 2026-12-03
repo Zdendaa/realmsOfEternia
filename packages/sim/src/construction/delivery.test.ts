@@ -81,7 +81,7 @@ describe('material delivery', () => {
     const g = game(FLAT_MAP, 5);
     g.step(place('house', 14, 6));
     const first = g.state.buildings.at(-1)?.id as number;
-    g.step(place('well', -12, 8));
+    g.step(place('house', -12, 8));
     const second = g.state.buildings.at(-1)?.id as number;
     g.run(400 * SIMULATION_TICK_RATE, (s) => complete(first)(s) && complete(second)(s));
     expect(complete(first)(g.state) && complete(second)(g.state)).toBe(true);
@@ -111,7 +111,7 @@ describe('material delivery', () => {
     const play = () => {
       const g = game(FLAT_MAP, 5);
       g.step(place('house', 14, 6));
-      g.step(place('well', -12, 8));
+      g.step(place('house', -12, 8));
       g.run(90 * SIMULATION_TICK_RATE);
       return g.state;
     };
