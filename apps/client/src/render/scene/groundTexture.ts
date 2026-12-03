@@ -1,3 +1,4 @@
+import type { BuildingInstance } from '@roe/sim';
 import {
   DataTexture,
   DataUtils,
@@ -9,14 +10,8 @@ import {
   UnsignedByteType,
 } from 'three';
 import { buildPavingPattern, PAVING_PATTERN } from '../../world/pavingPattern';
-import {
-  copyGroundMask,
-  stampShape,
-  yardShape,
-  type GroundMask,
-  type YardBuilding,
-} from '../../world/villageGround';
-import { doorstepPaving, stampPaving } from '../../world/villagePaving';
+import { stampBuilding } from '../../world/placedGround';
+import type { GroundMask } from '../../world/villageGround';
 
 function maskLayerTexture(data: Uint8Array<ArrayBuffer>, texels: number) {
   const texture = new DataTexture(data, texels, texels, RedFormat, UnsignedByteType);
@@ -27,25 +22,23 @@ function maskLayerTexture(data: Uint8Array<ArrayBuffer>, texels: number) {
 }
 
 /**
- * The village ground mask on the GPU: a copy of the world's mask that gains the yards and
- * doorsteps of new buildings. A change uploads its whole layer again (about 1–1.6 MB, only
+ * The village ground mask on the GPU. It owns `mask`, which gains the yards and doorsteps
+ * of new buildings. A change uploads its whole layer again (about 1–1.6 MB, only
  * when a building appears): three.js supports partial uploads for four-channel textures
  * only. No mipmaps: both layers stay sharp with linear filtering at every zoom the camera
  * allows.
  */
-export function createGroundTexture(initial: GroundMask) {
-  const mask = copyGroundMask(initial);
+export function createGroundTexture(mask: GroundMask) {
   const gravel = maskLayerTexture(mask.data, mask.texels);
   const paving = maskLayerTexture(mask.paving, mask.texels);
 
   return {
     gravel,
     paving,
-    addBuilding(building: YardBuilding) {
-      const yard = yardShape(building);
-      if (yard && stampShape(mask, yard)) gravel.needsUpdate = true;
-      const doorstep = doorstepPaving(building);
-      if (doorstep && stampPaving(mask, doorstep)) paving.needsUpdate = true;
+    addBuilding(building: BuildingInstance) {
+      const changed = stampBuilding(mask, building);
+      if (changed.gravel) gravel.needsUpdate = true;
+      if (changed.paving) paving.needsUpdate = true;
     },
     dispose() {
       gravel.dispose();

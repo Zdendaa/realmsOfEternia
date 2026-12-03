@@ -132,13 +132,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
       <fog attach="fog" args={[ATMOSPHERE.skyHorizon, ATMOSPHERE.fogNear, ATMOSPHERE.fogFar]} />
       <Sky />
       <Lighting />
-      <Terrain
-        map={world.map}
-        heights={heights}
-        buildings={buildings}
-        ground={world.ground}
-        lakes={world.water.lakes}
-      />
+      <Terrain world={world} heights={heights} buildings={buildings} ruins={ruins} />
       <Water lakes={world.water.lakes} heights={heights} />
       <GroundCover
         cover={world.groundCover}
