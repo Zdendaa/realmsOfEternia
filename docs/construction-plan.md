@@ -42,13 +42,13 @@ The same for a house: 24 / 39 / 82 s instead of 49 / 99 / 227 s.
 - **Builders per site:** `maxBuilders` + 1 for everything but walls and gates: house 4, most buildings 5, Town Hall 7.
 - **Slower gains:** 1–5 builders build at 1×, 1.8×, 2.5×, 3.1×, 3.6× the speed of one (before: linear); 6 and 7 (the Town Hall only) 4.0× and 4.3×.
 - **Auto-assign:** a site without any builder draws the nearest idle serf from anywhere; topping up a manned site keeps the 30-unit radius.
-- **Computer players:** `buildersPerSite` + 1 (Easy 4, Normal 4, Hard 5).
+- **Computer players:** `buildersPerSite` + 1 (Easy 4, Normal 4, Hard 5). **Dropped in B.3** (owner’s decision 2026-12-04): they keep 3 / 3 / 4, see [B.3](#b3-computer-players-measured).
 
 ## Milestones
 
 1. **B.1 Carry up to 3 per trip.** Done 2026-12-03 (measured below). A `deliver` task carries `amount`; the in-transit tally counts units; handing in counts only what the site still lacks; cancelling a site refunds all carried for it. Saves from before load with `amount: 1`.
 2. **B.2 +1 builder, slower gains, auto-assign unstaffed sites at any distance.** Done 2026-12-04 (measured below). Work counts in tenths, so the speed table stays integer (`workRequired` × 10; older saves are converted on load). Builders beyond the table (7) add nothing more.
-3. **B.3 Computer players +1 builder per site.** Re-enable the three AI tests B.2 skipped (see below). Personality and difficulty tournaments before and after. If Normal Aggressive – Defensive keeps stalling (prototype: 4–18 became 5–9, 10 of 24 undecided), tune in data and report.
+3. **B.3 Computer players.** Done 2026-12-04, changed from the plan: the extra AI builder was tried and dropped (it took gatherers away; measured below). Instead the three AI tests B.2 skipped are back, made robust over several seeds.
 4. **B.4 Builder dots on each site:** one per work slot under the progress bar, filled while a builder works there; drawn in the scene, no React re-renders.
 
 ## Tournament (prototype)
@@ -103,4 +103,35 @@ A new script for B.1 and B.2 alike (the one from the prototype wasn't kept): Ski
 | 4    | 5/0/8      | 6/0/7      | 7/0/7                           | 12/16/12 | 12/16/11 | 13/15/12       |
 | 5    | 6/0/8      | 3/0/8      | 5/0/8                           | 15/15/10 | 12/10/10 | 12/14/9        |
 
-On B.1 every seed meets the tests' rules (Defensive at least 2 towers more than Balanced; Aggressive's army the biggest); on B.2 the towers fail on 3 of 6 seeds and the army on 2; with the trial of B.3's change only seed 4's towers fail. So B.2 skips `differ in towers`, `has the Aggressive one raise the biggest early army` (both seed 11) and `has Aggressive start on better soldiers early` (median 21.1 minutes against 21) instead of loosening them; B.3 re-enables them.
+On B.1 every seed meets the tests' rules (Defensive at least 2 towers more than Balanced; Aggressive's army the biggest); on B.2 the towers fail on 3 of 6 seeds and the army on 2; with the trial of B.3's change only seed 4's towers fail. So B.2 skips `differ in towers`, `has the Aggressive one raise the biggest early army` (both seed 11) and `has Aggressive start on better soldiers early` (median 21.1 minutes against 21) instead of loosening them; B.3 re-enabled them, made robust (below).
+
+## B.3 computer players (measured)
+
+**Tried:** `buildersPerSite` Easy 3 → 4, Normal 3 → 4, Hard 4 → 5. The computer player takes builders from idle serfs first, then from the nearest gatherers, and keeps up to `maxSites` sites going (Normal 2, Hard 3). So one builder more per site meant up to 2 or 3 serfs fewer gathering at any time.
+
+Personality tournament, 12 seeds × both sides = 24 matches per pairing, 45-minute limit (wins, the rest undecided):
+
+| Pairing                        | B.2 (3 / 3 / 4) | Trial (4 / 4 / 5)  |
+| ------------------------------ | --------------- | ------------------ |
+| Normal: Balanced – Aggressive  | 21–3            | 20–4               |
+| Normal: Balanced – Defensive   | 1–10            | 4–8                |
+| Normal: Aggressive – Defensive | 8–10            | 3–8 (13 undecided) |
+| Hard: Balanced – Aggressive    | 18–6            | 12–12              |
+| Hard: Balanced – Defensive     | 3–19            | 3–20               |
+| Hard: Aggressive – Defensive   | 1–21            | 2–21               |
+
+144 matches each: 121 and 117 decided, no command refused, mean tick 1.12 ms in both. The trial's slowest tick (6.3 s, in four matches at once) was the Mac sleeping: replayed alone, the slowest tick was 24 ms. Averages per seat (towers, walls, armies) moved little.
+
+The tests showed what the averages hid. Played on several seeds (see below), the trial:
+
+- Defensive's wall within 20 minutes (Normal): on 1 of seeds 11, 1, 2 (B.2: on most). On seed 11 it never had more than 12 wood, so it never afforded the wall.
+- Balanced's engineering (Hard, median over the seeds where it still stands): 25.1 minutes (B.2: under 20). On seeds 2–4 Aggressive overran Balanced in the three-way match (B.2: seed 2 only). With Hard alone left at 4 this passed, but the wall did not.
+- Aggressive's engineering: 22.2 minutes (B.2: 21.65).
+
+**Decided:** computer players keep 3 / 3 / 4 builders per site. They already gain from carrying 3 per trip. More builders could come back once the AI chooses builders without stripping its gatherers.
+
+**The AI tests made robust** (the open item on fragile single-seed tests):
+
+- `personalities.test.ts` plays seeds 11, 1 and 2. What a personality never does (Aggressive builds no towers, only Defensive walls, no command refused, no own serf walled in) is checked on every seed; what it does more or less of (towers, the wall with its gate, the biggest early army) on most of them.
+- `personalityResearch.test.ts` plays seeds 1–6. Each timing is the median over the matches where the personality still stands at the minute checked, from at least 3 matches.
+- Aggressive's forgedBlades1 and engineering limits 21 → 22 minutes: they are 21.3 and 21.65 since B.2 (each extra builder adds less).

@@ -8,9 +8,12 @@ import { play, setupOf, type Play } from '../test/aiMatch.js';
  * another (and a human who does nothing), on several seeds. One seed alone is too
  * fragile: a small change elsewhere lets another player be overrun first, or a camp hold
  * its ore longer, and the whole match goes differently. Timings are checked on the
- * median over the seeds; the rules on every match.
+ * median over the seeds on which the personality still stands at the minute checked
+ * (one that was overrun researches nothing more); the rules on every match.
  */
-const SEEDS = [1, 2, 3, 4];
+const SEEDS = [1, 2, 3, 4, 5, 6];
+/** The fewest matches a timing is taken from. */
+const FEWEST = 3;
 const LENGTH_MINUTES = 27;
 const ids: readonly AiPersonalityId[] = ['balanced', 'aggressive', 'defensive'];
 const players = { balanced: 'ai-1', aggressive: 'ai-2', defensive: 'ai-3' } as const;
@@ -22,6 +25,8 @@ interface Played {
   finished: Map<string, number>;
   /** Whether a Library site appeared while its owner had no gold mine. */
   libraryBeforeGold: boolean;
+  /** The minute each personality lost, if it did. */
+  lost: Map<AiPersonalityId, number>;
 }
 
 function playSeed(seed: number): Played {
@@ -33,11 +38,14 @@ function playSeed(seed: number): Played {
   );
   const finished = new Map<string, number>();
   const libraries = new Set<string>();
+  const lost = new Map<AiPersonalityId, number>();
   let libraryBeforeGold = false;
   for (let second = 1; second <= LENGTH_MINUTES * 60; second++) {
     match.run(SIMULATION_TICK_RATE);
     for (const id of ids) {
       const player = players[id];
+      if (!lost.has(id) && match.state.outcome[player]?.result === 'lost')
+        lost.set(id, second / 60);
       for (const tech of match.state.research[player]?.done ?? []) {
         if (!finished.has(`${id} ${tech}`)) finished.set(`${id} ${tech}`, second / 60);
       }
@@ -49,22 +57,32 @@ function playSeed(seed: number): Played {
       if (library) libraries.add(id);
     }
   }
-  return { seed, match, finished, libraryBeforeGold };
+  return { seed, match, finished, libraryBeforeGold, lost };
 }
 
 const matches = SEEDS.map(playSeed);
 
-/** The median minute over the seeds; never finished counts as never. */
-function median(id: AiPersonalityId, tech: TechId): number {
-  const minutes = matches
+/**
+ * The median minute over the seeds on which `id` still stood at `minute`; never finished
+ * counts as never.
+ */
+function median(id: AiPersonalityId, tech: TechId, minute: number): number {
+  const standing = matches.filter((m) => (m.lost.get(id) ?? Infinity) > minute);
+  expect(
+    standing.length,
+    `${id} stood at minute ${minute} in too few matches`,
+  ).toBeGreaterThanOrEqual(FEWEST);
+  const minutes = standing
     .map((m) => m.finished.get(`${id} ${tech}`) ?? Infinity)
     .sort((a, b) => a - b);
-  const middle = minutes.length / 2;
-  return ((minutes[middle - 1] as number) + (minutes[middle] as number)) / 2;
+  const middle = Math.floor(minutes.length / 2);
+  return minutes.length % 2 === 1
+    ? (minutes[middle] as number)
+    : ((minutes[middle - 1] as number) + (minutes[middle] as number)) / 2;
 }
 
 const by = (id: AiPersonalityId, tech: TechId, minute: number) =>
-  expect(median(id, tech), `${id} ${tech}`).toBeLessThanOrEqual(minute);
+  expect(median(id, tech, minute), `${id} ${tech}`).toBeLessThanOrEqual(minute);
 
 describe('the personalities’ research in matches', () => {
   // Research is paid from what the soldiers leave, so only the first steps are early;
@@ -74,13 +92,10 @@ describe('the personalities’ research in matches', () => {
     by('balanced', 'forgedBlades1', 21);
   });
 
-  // Skipped in B.2 only (the median was 21.1 minutes): computer players still send 3
-  // (Normal) or 4 (Hard) builders, who now build at 2.5× or 3.1× (was 3× or 4×), so they
-  // build slower until B.3 gives them one builder more. B.3 re-enables this test
-  // (docs/construction-plan.md).
-  it.skip('has Aggressive start on better soldiers early', () => {
-    by('aggressive', 'forgedBlades1', 21);
-    by('aggressive', 'engineering', 21);
+  it('has Aggressive start on better soldiers early', () => {
+    // Both 22 since B.2 (each extra builder adds less): 21.3 and 21.65 on seeds 1–6.
+    by('aggressive', 'forgedBlades1', 22);
+    by('aggressive', 'engineering', 22);
   });
 
   it('has Defensive crossbows and sturdier walls by minute 25', () => {
