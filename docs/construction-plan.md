@@ -49,7 +49,7 @@ The same for a house: 24 / 39 / 82 s instead of 49 / 99 / 227 s.
 1. **B.1 Carry up to 3 per trip.** Done 2026-12-03 (measured below). A `deliver` task carries `amount`; the in-transit tally counts units; handing in counts only what the site still lacks; cancelling a site refunds all carried for it. Saves from before load with `amount: 1`.
 2. **B.2 +1 builder, slower gains, auto-assign unstaffed sites at any distance.** Done 2026-12-04 (measured below). Work counts in tenths, so the speed table stays integer (`workRequired` × 10; older saves are converted on load). Builders beyond the table (7) add nothing more.
 3. **B.3 Computer players.** Done 2026-12-04, changed from the plan: the extra AI builder was tried and dropped (it took gatherers away; measured below). Instead the three AI tests B.2 skipped are back, made robust over several seeds.
-4. **B.4 Builder dots on each site:** one per work slot under the progress bar, filled while a builder works there; drawn in the scene, no React re-renders.
+4. **B.4 Builder dots on each site:** one per work slot under the progress bar, filled while a builder works there; drawn in the scene, no React re-renders. Done 2026-12-04: three looks (free: dark; a builder on the way or fetching material: a gold ring; working: solid gold), on own and allied sites only (enemy sites would show builders the fog hides). Wall segments have no progress bar and get no dots.
 
 ## Tournament (prototype)
 

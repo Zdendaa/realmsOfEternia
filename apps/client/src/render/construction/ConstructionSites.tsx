@@ -7,11 +7,12 @@ import {
   tileOffsets,
   type BuildingDefinition,
 } from '@roe/game-data';
-import type { BuildingInstance, GameState } from '@roe/sim';
+import { areAllies, type BuildingInstance, type GameState } from '@roe/sim';
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Material, Object3D } from 'three';
 import {
   Box3,
+  CircleGeometry,
   DoubleSide,
   Group,
   Mesh,
@@ -21,7 +22,8 @@ import {
   Plane,
   Vector3,
 } from 'three';
-import { useGameStore } from '../../state/gameStore';
+import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
+import { builderSlotsOf, type SlotLook } from './builderSlots';
 import { lowerCrop } from '../scene/settlement/cropHeight';
 import { applyMaterialOverrides, publicUrl } from '../scene/settlement/modelAssets';
 import { simClock } from '../simulation/simClock';
@@ -65,6 +67,25 @@ const barBackMaterial = new MeshBasicMaterial({
 });
 const barFillMaterial = new MeshBasicMaterial({ color: '#e0c45c' });
 const barGeometry = new PlaneGeometry(1, 1).translate(0.5, 0, 0);
+
+/** Builder dots: one per work slot in a row under the bar, from the left. */
+const DOT_RADIUS = 0.1;
+const DOT_RING = 0.06;
+const DOT_SPACING = 0.42;
+/** Centre of the dots below the bar's centre. */
+const DOT_DROP = BAR_HEIGHT / 2 + 0.05 + DOT_RADIUS + DOT_RING + 0.08;
+const dotGeometry = new CircleGeometry(DOT_RADIUS, 16);
+const dotRingGeometry = new CircleGeometry(DOT_RADIUS + DOT_RING, 16);
+const dotDarkMaterial = new MeshBasicMaterial({ color: '#3a3f39' });
+/**
+ * Ring and middle of a dot: a free slot is dark; a builder on the way or fetching
+ * material, a gold ring; a builder at work, solid gold (the bar's colour).
+ */
+const dotLooks: Record<SlotLook, { ring: MeshBasicMaterial; middle: MeshBasicMaterial }> = {
+  free: { ring: barBackMaterial, middle: dotDarkMaterial },
+  taken: { ring: barFillMaterial, middle: dotDarkMaterial },
+  working: { ring: barFillMaterial, middle: barFillMaterial },
+};
 
 /** Fraction of a site's work done, interpolated between the previous and current tick. */
 function progressOf(state: GameState, previous: GameState, id: number, alpha: number): number {
@@ -188,7 +209,10 @@ function showStage(
   parts.scaffolding.visible = index >= 1;
 }
 
-/** Bare ground (without a yard), the site's look (children) and a camera-facing progress bar above it. */
+/**
+ * Bare ground (without a yard), the site's look (children) and a camera-facing progress
+ * bar above it, with a dot per work slot under it on your own and allied sites.
+ */
 function SiteFrame({
   building,
   y,
@@ -210,7 +234,12 @@ function SiteFrame({
   );
   const barRef = useRef<Group>(null);
   const fillRef = useRef<Mesh>(null);
+  const dotRefs = useRef<(Group | null)[]>([]);
   useEffect(() => () => dirt.dispose(), [dirt]);
+  // Builder dots only on your own and your allies' sites (you share their sight).
+  const dots = areAllies(useGameStore.getState().state.teams, LOCAL_PLAYER, building.ownerId)
+    ? definition.maxBuilders
+    : 0;
 
   useFrame(({ camera }) => {
     const { state, previous } = useGameStore.getState();
@@ -218,6 +247,15 @@ function SiteFrame({
     onProgress(progress);
     if (fillRef.current) fillRef.current.scale.x = Math.max(0.001, BAR_WIDTH * progress);
     barRef.current?.quaternion.copy(camera.quaternion);
+    if (dots > 0) {
+      const slots = builderSlotsOf(state).get(building.id);
+      dotRefs.current.forEach((dot, i) => {
+        const look = dotLooks[slots?.[i] ?? 'free'];
+        const [ring, middle] = (dot?.children ?? []) as Mesh[];
+        if (ring && ring.material !== look.ring) ring.material = look.ring;
+        if (middle && middle.material !== look.middle) middle.material = look.middle;
+      });
+    }
   });
 
   return (
@@ -243,6 +281,25 @@ function SiteFrame({
           position={[-BAR_WIDTH / 2, 0, 0]}
           scale={[0.001, BAR_HEIGHT, 1]}
         />
+        {Array.from({ length: dots }, (_, i) => {
+          const x = (i - (dots - 1) / 2) * DOT_SPACING;
+          return (
+            <group
+              key={i}
+              ref={(dot) => {
+                dotRefs.current[i] = dot;
+              }}
+              position={[x, -DOT_DROP, 0]}
+            >
+              <mesh
+                geometry={dotRingGeometry}
+                material={dotLooks.free.ring}
+                position={[0, 0, -0.01]}
+              />
+              <mesh geometry={dotGeometry} material={dotLooks.free.middle} />
+            </group>
+          );
+        })}
       </group>
     </group>
   );
