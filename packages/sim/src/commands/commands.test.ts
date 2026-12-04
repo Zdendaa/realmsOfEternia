@@ -1,4 +1,5 @@
 import { SIMULATION_TICK_RATE } from '@roe/shared';
+import { CONSTRUCTION_RULES } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { createSimContext, syncContext } from '../context/simContext.js';
 import { createInitialState } from '../state/gameState.js';
@@ -71,7 +72,7 @@ describe('applyCommand', () => {
     });
     expect(result.state.construction[initial.nextEntityId]).toEqual({
       workDone: 0,
-      workRequired: 30 * SIMULATION_TICK_RATE,
+      workRequired: 30 * SIMULATION_TICK_RATE * CONSTRUCTION_RULES.workPerSerfTick,
       delivered: {},
     });
     expect(result.state.nextEntityId).toBe(initial.nextEntityId + 1);

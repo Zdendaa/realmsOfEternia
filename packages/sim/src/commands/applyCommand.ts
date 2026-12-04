@@ -21,17 +21,12 @@ import {
   MARKET_RESOURCES,
   tradesAt,
 } from '@roe/game-data';
+import { workRequiredFor } from '../construction/construction.js';
 import { areEnemies } from '../combat/hostility.js';
 import { fireTrigger, nextWaveTrigger, triggersOf } from '../mission/mission.js';
 import { startUpgrade } from '../combat/upgrades.js';
 import { buildingSeen, isVisible } from '../vision/vision.js';
-import {
-  entrancePoint,
-  isInPlayableArea,
-  SIMULATION_TICK_RATE,
-  type EntityId,
-  type PlayerId,
-} from '@roe/shared';
+import { entrancePoint, isInPlayableArea, type EntityId, type PlayerId } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { hasFreeHousing, populationOf } from '../economy/population.js';
 import { marketOf, quoteTrade, worthOfAmount } from '../economy/market.js';
@@ -531,7 +526,7 @@ function makeGate(state: GameState, issuer: PlayerId, command: MakeGateCommand):
       ...withoutKey(state.construction, segment.id),
       [site.id]: {
         workDone: 0,
-        workRequired: BUILDINGS[gate].buildTime * SIMULATION_TICK_RATE,
+        workRequired: workRequiredFor(gate),
         delivered: {},
       },
     },
@@ -666,7 +661,7 @@ function placeBuilding(state: GameState, issuer: PlayerId, command: PlaceBuildin
       ...state.construction,
       [site.id]: {
         workDone: 0,
-        workRequired: definition.buildTime * SIMULATION_TICK_RATE,
+        workRequired: workRequiredFor(site.type),
         delivered: {},
       },
     },
@@ -699,7 +694,6 @@ function placeWall(
   command: PlaceWallCommand,
 ): GameState {
   const { building, from, to } = command;
-  const definition = BUILDINGS[building];
   const plan = budgetWall(
     building,
     planWall(ctx.world, state, building, from, to, ctx.heights),
@@ -720,7 +714,7 @@ function placeWall(
   for (const site of sites) {
     construction[site.id] = {
       workDone: 0,
-      workRequired: definition.buildTime * SIMULATION_TICK_RATE,
+      workRequired: workRequiredFor(building),
       delivered: {},
     };
   }

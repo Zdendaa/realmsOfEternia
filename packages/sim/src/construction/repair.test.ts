@@ -1,5 +1,6 @@
 import {
   buildingHealthOf,
+  BUILDINGS,
   REPAIR_RULES,
   RESOURCE_IDS,
   type BuildingId,
@@ -99,11 +100,19 @@ describe('repair cost', () => {
 });
 
 describe('repairing', () => {
+  it('sends serfs beyond the work slots to the door to wait', () => {
+    const g = game('house', 100);
+    expect(g.repair()).toEqual([]);
+    expect(g.repairers()).toHaveLength(BUILDINGS.house.maxBuilders); // four of five serfs
+    const waiting = g.state.units.filter((u) => u.type === 'serf' && u.task.kind === 'move');
+    expect(waiting).toHaveLength(1);
+  });
+
   it('sends serfs to the work slots, restores health and pays as it goes', () => {
     const g = game('barracks', 1000);
     expect(g.repair()).toEqual([]);
-    expect(g.repairers()).toHaveLength(4); // the barracks' maxBuilders; one waits at the door
-    expect(new Set(g.repairers().map((u) => u.task.kind === 'repair' && u.task.slot)).size).toBe(4);
+    expect(g.repairers()).toHaveLength(BUILDINGS.barracks.maxBuilders); // all five serfs
+    expect(new Set(g.repairers().map((u) => u.task.kind === 'repair' && u.task.slot)).size).toBe(5);
     expect(g.state.stocks.alice).toEqual(stockWith(50)); // nothing paid up front
     g.run(seconds(120), () => g.damage() === 0);
     expect(g.damage()).toBe(0);

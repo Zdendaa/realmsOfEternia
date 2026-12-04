@@ -114,7 +114,7 @@ export const BUILDINGS = {
     demolishable: false,
     cost: {},
     buildTime: 120,
-    maxBuilders: 6,
+    maxBuilders: 7,
     housing: 10,
   },
   house: {
@@ -133,7 +133,7 @@ export const BUILDINGS = {
     category: 'settlement',
     cost: { wood: 4, stone: 2 },
     buildTime: 30,
-    maxBuilders: 3,
+    maxBuilders: 4,
     housing: 4,
   },
   well: {
@@ -150,7 +150,7 @@ export const BUILDINGS = {
     buildable: false,
     cost: { stone: 3 },
     buildTime: 15,
-    maxBuilders: 2,
+    maxBuilders: 3,
   },
   field: {
     id: 'field',
@@ -169,7 +169,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 3 },
     buildTime: 20,
-    maxBuilders: 3,
+    maxBuilders: 4,
     walkable: true,
     production: {
       kind: 'farm',
@@ -194,7 +194,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 6, stone: 4 },
     buildTime: 45,
-    maxBuilders: 4,
+    maxBuilders: 5,
     spinningPart: { mesh: 'building_windmill_top_fan_yellow', axis: 'z', turnsPerSecond: 0.25 },
     production: {
       kind: 'process',
@@ -221,7 +221,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 5, stone: 4 },
     buildTime: 40,
-    maxBuilders: 4,
+    maxBuilders: 5,
     smokeFrom: { x: 0.21, y: 0.98, z: -0.14 },
     production: {
       kind: 'process',
@@ -247,7 +247,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 5, stone: 2 },
     buildTime: 40,
-    maxBuilders: 4,
+    maxBuilders: 5,
     production: {
       kind: 'harvest',
       profession: 'woodcutter',
@@ -269,7 +269,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 6, stone: 1 },
     buildTime: 40,
-    maxBuilders: 4,
+    maxBuilders: 5,
     production: {
       kind: 'harvest',
       profession: 'stonecutter',
@@ -292,7 +292,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 8, stone: 4 },
     buildTime: 50,
-    maxBuilders: 4,
+    maxBuilders: 5,
     production: {
       kind: 'process',
       profession: 'miner',
@@ -316,7 +316,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 8, stone: 4 },
     buildTime: 50,
-    maxBuilders: 4,
+    maxBuilders: 5,
     production: {
       kind: 'process',
       profession: 'miner',
@@ -340,7 +340,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 6, stone: 3 },
     buildTime: 40,
-    maxBuilders: 4,
+    maxBuilders: 5,
     yard: true,
   },
   market: {
@@ -357,7 +357,7 @@ export const BUILDINGS = {
     category: 'economy',
     cost: { wood: 8, stone: 8 },
     buildTime: 50,
-    maxBuilders: 4,
+    maxBuilders: 5,
     maxPerPlayer: 1,
     trades: true,
   },
@@ -375,7 +375,7 @@ export const BUILDINGS = {
     category: 'military',
     cost: { wood: 8, stone: 6 },
     buildTime: 50,
-    maxBuilders: 4,
+    maxBuilders: 5,
     trains: ['swordsman', 'spearman'],
   },
   archeryRange: {
@@ -392,7 +392,7 @@ export const BUILDINGS = {
     category: 'military',
     cost: { wood: 8, stone: 3 },
     buildTime: 45,
-    maxBuilders: 4,
+    maxBuilders: 5,
     trains: ['archer'],
   },
   siegeWorkshop: {
@@ -411,7 +411,7 @@ export const BUILDINGS = {
     category: 'military',
     cost: { wood: 12, stone: 8, iron: 2 },
     buildTime: 60,
-    maxBuilders: 4,
+    maxBuilders: 5,
     trains: ['ram', 'catapult'],
   },
   library: {
@@ -428,7 +428,7 @@ export const BUILDINGS = {
     category: 'settlement',
     cost: { wood: 10, stone: 8, gold: 4 },
     buildTime: 60,
-    maxBuilders: 4,
+    maxBuilders: 5,
     maxPerPlayer: 1,
     researches: true,
   },
@@ -569,7 +569,7 @@ export const BUILDINGS = {
     category: 'defense',
     cost: { wood: 8, stone: 1 },
     buildTime: 25,
-    maxBuilders: 3,
+    maxBuilders: 4,
     health: 600,
     sight: BUILDING_SIGHT.woodenTower,
     upgradesTo: ['stoneTower'],
@@ -601,7 +601,7 @@ export const BUILDINGS = {
     buildable: false,
     cost: { stone: 10, wood: 4 },
     buildTime: 30,
-    maxBuilders: 3,
+    maxBuilders: 4,
     health: 1200,
     sight: BUILDING_SIGHT.stoneTower,
     upgradesTo: ['crossbowTower', 'magicTower', 'fireTower'],
@@ -635,7 +635,7 @@ export const BUILDINGS = {
     buildable: false,
     cost: { wood: 6, stone: 6, iron: 4 },
     buildTime: 35,
-    maxBuilders: 3,
+    maxBuilders: 4,
     health: 1200,
     sight: BUILDING_SIGHT.crossbowTower,
     tower: {
@@ -670,7 +670,7 @@ export const BUILDINGS = {
     buildable: false,
     cost: { stone: 8, gold: 8 },
     buildTime: 35,
-    maxBuilders: 3,
+    maxBuilders: 4,
     health: 1400,
     sight: BUILDING_SIGHT.magicTower,
     tower: {
@@ -705,7 +705,7 @@ export const BUILDINGS = {
     buildable: false,
     cost: { stone: 8, wood: 8, iron: 3 },
     buildTime: 35,
-    maxBuilders: 3,
+    maxBuilders: 4,
     health: 1100,
     sight: BUILDING_SIGHT.fireTower,
     tower: {

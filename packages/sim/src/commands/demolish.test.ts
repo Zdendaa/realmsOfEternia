@@ -142,7 +142,8 @@ describe('placing with serfs selected', () => {
     const siteId = g.state.nextEntityId;
     expect(g.send(place('house', 20, 0))).toEqual([]);
     expect(g.building(siteId)?.status).toBe('construction');
-    expect(g.serfs().every((u) => u.task.kind === 'idle')).toBe(true);
+    // Nobody is sent by the command (the site still draws a serf on its own, as any site).
+    expect(g.serfs().some((u) => u.task.kind === 'build' && u.task.manual)).toBe(false);
   });
 
   it('ignores ids that are not the issuer’s serfs', () => {
@@ -151,7 +152,7 @@ describe('placing with serfs selected', () => {
     // A building id and a made-up id: placed, nobody assigned.
     expect(g.send({ ...place('house', 20, 0), builderIds: [1, 9999] })).toEqual([]);
     expect(g.building(siteId)).toBeDefined();
-    expect(g.serfs().some((u) => u.task.kind === 'build')).toBe(false);
+    expect(g.serfs().some((u) => u.task.kind === 'build' && u.task.manual)).toBe(false);
     // Alice's serfs can't be sent by bob.
     const bobSite = g.state.nextEntityId;
     const ids = g.serfs().map((u) => u.id);

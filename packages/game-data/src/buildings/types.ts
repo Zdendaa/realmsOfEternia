@@ -236,7 +236,10 @@ export interface BuildingDefinition {
   demolishable?: false;
   /** Construction cost, paid from the player's stock when the site is placed. */
   cost: ResourceCost;
-  /** Seconds one serf needs to build it. More builders work linearly faster. */
+  /**
+   * Seconds one serf needs to build it. More builders work faster, each extra one less so
+   * (`CONSTRUCTION_RULES.workByBuilders`).
+   */
   buildTime: number;
   /** How many serfs can work on its construction site at once. */
   maxBuilders: number;

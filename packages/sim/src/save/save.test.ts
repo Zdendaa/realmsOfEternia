@@ -1,9 +1,11 @@
 import {
+  CONSTRUCTION_RULES,
   PROTOTYPE_MAP,
   PROTOTYPE_SETTLEMENT,
   SKIRMISH_MAP,
   SKIRMISH_SETTLEMENT,
 } from '@roe/game-data';
+import { SIMULATION_TICK_RATE } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import type { IssuedCommand } from '../commands/types.js';
 import { createSimContext } from '../context/simContext.js';
@@ -145,6 +147,42 @@ describe('saving a match', () => {
     const loaded = decodeSave(encodeSave(save as never, INFO), CONTENTS);
     const task = loaded.ok ? loaded.save.state.units.find((u) => u.id === unit.id)?.task : null;
     expect(task).toMatchObject({ kind: 'deliver', resource: 'wood', amount: 1 });
+  });
+
+  it('loads saves from before work counted in tenths: older sites are scaled up', () => {
+    const { ctx, state } = played(20);
+    const id = state.nextEntityId;
+    const site = (n: number): GameState['buildings'][number] => ({
+      id: id + n,
+      type: 'house',
+      x: 40 + 10 * n,
+      z: 40,
+      rotation: 0,
+      ownerId: 'local',
+      status: 'construction',
+    });
+    const required = 30 * SIMULATION_TICK_RATE; // a house before: 30 s of one serf's ticks
+    const scale = CONSTRUCTION_RULES.workPerSerfTick;
+    const sites: GameState = {
+      ...state,
+      buildings: [...state.buildings, site(0), site(1)],
+      construction: {
+        ...state.construction,
+        [id]: { workDone: 120, workRequired: required, delivered: { wood: 2 } },
+        [id + 1]: { workDone: 120, workRequired: required * scale, delivered: {} },
+      },
+      nextEntityId: id + 2,
+    };
+    const save = { ...saveGame(ctx, SKIRMISH, setup, state, []), state: sites };
+    const loaded = decodeSave(encodeSave(save, INFO), CONTENTS);
+    const construction = loaded.ok ? loaded.save.state.construction : {};
+    expect(construction[id]).toEqual({
+      workDone: 120 * scale,
+      workRequired: required * scale,
+      delivered: { wood: 2 },
+    });
+    // A site saved since keeps its numbers.
+    expect(construction[id + 1]).toEqual(sites.construction[id + 1]);
   });
 
   it('has a version that belongs to the shape of the state and to the worlds', () => {

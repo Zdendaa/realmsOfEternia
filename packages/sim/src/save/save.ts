@@ -1,4 +1,4 @@
-import { isBuildingId, UNITS, type SettlementLayout } from '@roe/game-data';
+import { CONSTRUCTION_RULES, isBuildingId, UNITS, type SettlementLayout } from '@roe/game-data';
 import type { MapDefinition, PlayerId } from '@roe/shared';
 import { parseCommand, type IssuedCommand } from '../commands/types.js';
 import { ensureVision, type SimContext } from '../context/simContext.js';
@@ -6,6 +6,7 @@ import { matchSetupIssue, type MatchSetup } from '../match/setup.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { EMPTY_STATS } from '../rules/outcome.js';
 import { hashData, hashText } from './hash.js';
+import { workRequiredFor } from '../construction/construction.js';
 
 /**
  * The version of everything a save depends on: the shape of `GameState` and the world
@@ -157,8 +158,9 @@ const isKnown = ({ buildings, units, ruins }: GameState) =>
 
 /**
  * What older saves lack: from before the Market, nobody has traded yet; from before
- * builders carried loads, a builder fetching material fetches one unit. Older states load
- * unchanged otherwise (no new save version needed).
+ * builders carried loads, a builder fetching material fetches one unit; from before work
+ * counted in tenths, a site's work is scaled up. Older states load unchanged otherwise
+ * (no new save version needed).
  */
 function fillMissing(state: GameState): GameState {
   const stats = Object.fromEntries(
@@ -169,7 +171,37 @@ function fillMissing(state: GameState): GameState {
       ? { ...unit, task: { ...unit.task, amount: 1 } }
       : unit,
   );
-  return { ...state, market: (state as Partial<GameState>).market ?? {}, stats, units };
+  return {
+    ...state,
+    market: (state as Partial<GameState>).market ?? {},
+    stats,
+    units,
+    construction: inWorkTenths(state),
+  };
+}
+
+/**
+ * Sites saved before work counted in `CONSTRUCTION_RULES.workPerSerfTick` units: their
+ * work required is the old one (`buildTime` × tick rate), so both numbers are scaled.
+ */
+function inWorkTenths({ buildings, construction }: GameState): GameState['construction'] {
+  const scale = CONSTRUCTION_RULES.workPerSerfTick;
+  const types = new Map(buildings.map((b) => [b.id, b.type]));
+  return Object.fromEntries(
+    Object.entries(construction).map(([id, progress]) => {
+      const type = types.get(Number(id));
+      const old =
+        type !== undefined &&
+        isBuildingId(type) &&
+        progress.workRequired * scale === workRequiredFor(type);
+      const scaled = {
+        ...progress,
+        workDone: progress.workDone * scale,
+        workRequired: progress.workRequired * scale,
+      };
+      return [id, old ? scaled : progress];
+    }),
+  );
 }
 
 export type DecodedSave =

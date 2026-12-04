@@ -1,12 +1,18 @@
 import { BUILDINGS, PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT, UNITS } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
+import { distanceToFootprint, SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { now, report } from '../test/bench.js';
 import type { Command, IssuedCommand } from '../commands/types.js';
 import { parseCommand } from '../commands/types.js';
 import { createSimContext } from '../context/simContext.js';
 import { isWalkable } from '../nav/navGrid.js';
-import { createInitialState, type GameState } from '../state/gameState.js';
+import {
+  createInitialState,
+  toPlacedFootprint,
+  type BuildingInstance,
+  type GameState,
+} from '../state/gameState.js';
+import { workPerTick } from '../construction/construction.js';
 import type { UnitInstance } from '../state/units.js';
 import { FLAT_MAP, place, TOWN } from '../test/fixtures.js';
 import { SERF_RULES } from '../units/serfBehavior.js';
@@ -218,14 +224,27 @@ describe('construction', () => {
     );
   };
 
-  it('idle serfs build a nearby site on their own; more builders work linearly faster', () => {
+  it('idle serfs build a nearby site on their own; each extra builder adds less', () => {
     const one = ticksToBuild(1);
     const three = ticksToBuild(3);
     const work = 30 * SIMULATION_TICK_RATE; // house: 30 s for one serf
     expect(one).toBeGreaterThanOrEqual(work);
     expect(one).toBeLessThan(work + walkTicks(20));
-    expect(three).toBeGreaterThanOrEqual(work / 3);
-    expect(three).toBeLessThan(work / 3 + walkTicks(20));
+    // Three serfs build at 2.5× the speed of one (linear would be 3×).
+    expect(three).toBeGreaterThanOrEqual(work / 2.5);
+    expect(three).toBeLessThan(work / 2.5 + walkTicks(20));
+  });
+
+  it('adds less work per tick with each extra builder, never nothing', () => {
+    const gains = [1, 2, 3, 4, 5, 6, 7].map(workPerTick);
+    expect(gains).toEqual([10, 18, 25, 31, 36, 40, 43]);
+    const extra = gains.map((g, i) => g - (gains[i - 1] ?? 0));
+    extra.slice(1).forEach((e, i) => {
+      expect(e).toBeGreaterThan(0);
+      expect(e).toBeLessThan(extra[i] as number);
+    });
+    expect(workPerTick(0)).toBe(0);
+    expect(workPerTick(20)).toBe(43);
   });
 
   it('caps builders at maxBuilders; the others stay idle', () => {
@@ -233,7 +252,8 @@ describe('construction', () => {
     g.step(place('house', 14, 6));
     g.run(5 * SIMULATION_TICK_RATE);
     const builders = g.state.units.filter((u) => isBuilder(u));
-    expect(builders).toHaveLength(3);
+    expect(builders).toHaveLength(BUILDINGS.house.maxBuilders); // 4 of the 5 serfs
+    expect(serfs(g.state).filter((u) => u.task.kind === 'idle')).toHaveLength(1);
   });
 
   it('completes the site, clears its progress and frees the builders', () => {
@@ -249,25 +269,54 @@ describe('construction', () => {
     expect(g.state.units.every((u) => u.task.kind !== 'build')).toBe(true);
   });
 
-  it('ignores sites beyond the auto-assign radius until serfs are assigned by hand', () => {
+  it('a site beyond the auto-assign radius draws only the nearest idle serf', () => {
     const g = game();
     const [placed] = g.step(place('house', -28, -30));
     expect(placed?.ok).toBe(true);
-    const siteId = g.state.buildings.at(-1)?.id as number;
+    const site = g.state.buildings.at(-1) as BuildingInstance;
+    const footprint = toPlacedFootprint(site);
+    const away = (u: UnitInstance) => distanceToFootprint(footprint, u.x, u.z);
+    const nearest = serfs(g.state).reduce((a, b) => (away(b) < away(a) ? b : a));
+    expect(away(nearest)).toBeGreaterThan(SERF_RULES.autoAssignRadius);
     g.run(3 * SIMULATION_TICK_RATE);
-    expect(g.state.units.some((u) => isBuilder(u))).toBe(false);
+    // One serf, the nearest; the others don't top it up from beyond the radius.
+    expect(g.state.units.filter((u) => isBuilder(u)).map((u) => u.id)).toEqual([nearest.id]);
 
-    const [result] = g.step({ type: 'assignBuilders', unitIds: ids(serfs(g.state)), siteId });
+    const [result] = g.step({
+      type: 'assignBuilders',
+      unitIds: ids(serfs(g.state)),
+      siteId: site.id,
+    });
     expect(result?.ok).toBe(true);
-    expect(g.state.units.filter((u) => isBuilder(u))).toHaveLength(3);
-    // With the materials there, all three start working when they arrive.
-    const h = game(supplied(g.state, siteId));
-    h.run(walkTicks(60), (st) => st.units.filter((u) => u.activity === 'working').length === 3);
+    expect(g.state.units.filter((u) => isBuilder(u))).toHaveLength(BUILDINGS.house.maxBuilders);
+    // With the materials there, all four start working when they arrive.
+    const h = game(supplied(g.state, site.id));
+    h.run(walkTicks(60), (st) => st.units.filter((u) => u.activity === 'working').length === 4);
     h.step();
     const working = h.state.units.filter((u) => u.activity === 'working');
-    expect(working).toHaveLength(3);
-    expect(h.state.construction[siteId]?.workDone).toBeGreaterThan(0);
+    expect(working).toHaveLength(4);
+    expect(h.state.construction[site.id]?.workDone).toBeGreaterThan(0);
     expect(SERF_RULES.autoAssignRadius).toBe(30);
+  });
+
+  it('staffs every unmanned site from anywhere, the nearest idle serf each', () => {
+    const g = game();
+    g.step(place('house', -28, -30), place('house', 30, -32));
+    const sites = g.state.buildings.slice(-2).map((b) => b.id);
+    g.run(3 * SIMULATION_TICK_RATE);
+    for (const siteId of sites) {
+      const builders = g.state.units.filter(
+        (u) => isBuilder(u) && 'siteId' in u.task && u.task.siteId === siteId,
+      );
+      expect(builders).toHaveLength(1);
+    }
+  });
+
+  it('never staffs another player’s site', () => {
+    const g = game();
+    g.step({ issuer: 'bob', command: place('house', -35, 30) });
+    g.run(3 * SIMULATION_TICK_RATE);
+    expect(g.state.units.some((u) => isBuilder(u))).toBe(false);
   });
 
   it('rejects assigning to finished buildings and foreign sites', () => {

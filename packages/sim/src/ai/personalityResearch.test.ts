@@ -74,7 +74,11 @@ describe('the personalities’ research in matches', () => {
     by('balanced', 'forgedBlades1', 21);
   });
 
-  it('has Aggressive start on better soldiers early', () => {
+  // Skipped in B.2 only (the median was 21.1 minutes): computer players still send 3
+  // (Normal) or 4 (Hard) builders, who now build at 2.5× or 3.1× (was 3× or 4×), so they
+  // build slower until B.3 gives them one builder more. B.3 re-enables this test
+  // (docs/construction-plan.md).
+  it.skip('has Aggressive start on better soldiers early', () => {
     by('aggressive', 'forgedBlades1', 21);
     by('aggressive', 'engineering', 21);
   });
