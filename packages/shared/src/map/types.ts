@@ -19,8 +19,9 @@ export interface DecorationRule {
 
 /**
  * A hand-placed cluster of trees or rocks around (x, z), so that a map can give every
- * start the same wood and stone. Placed after the scattered rules, by the same blocking
- * rules, so a spot that is taken gets fewer.
+ * start the same wood and stone. The scattered rules keep out of it (and `minSpacing`
+ * beyond), so its spot is a clearing; it is placed after them, by the same blocking rules
+ * (buildings, paths, deposits, water), so a spot that is blocked gets fewer.
  */
 export interface GroveDefinition {
   kind: DecorationKind;

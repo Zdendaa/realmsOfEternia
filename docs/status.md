@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-03._
+_Last updated: 2026-12-04._
+
+**More stone on Four Corners (approved 2026-12-04, see [stone-plan.md](stone-plan.md)), built, waiting for review:** every start gets two outer quarries (~56 from its Town Hall, inside the computer players' reach), four contested quarries lie between the starts toward the middle (for human players; the AI learns to use them in a later step), and every rock holds ~25% more stone (7–15). Groves are now clearings: forest and scattered trees and rocks keep out of them. At minute 30 every player still has ~270 stone within reach (was 37–63). The personality tournament moved within the usual variation, except Normal Balanced vs Aggressive (11–1 → 8–4). Older Four Corners saves no longer load (the map changed).
 
 **Menu, saves and offline play (approved 2026-12-03, see [pause-menu-plan.md](pause-menu-plan.md)), all four steps built, waiting for review:** P.1 is done: Esc opens the in-game menu and really pauses a single-player match; the settings moved into it and are remembered. P.2 is done: saving and loading (8 saves, files), automatic saves, and a refreshed page goes on with its match. Fixed 2026-12-03: the gravel yards and doorsteps of placed buildings (and ruins) were missing after loading. P.3 is done: the main menu (Continue, New game, Load game, Settings, Controls, Credits). P.4 is done: everything is loaded before a match starts, a failed download offers a retry instead of a blank page, and the production build opens and plays without a connection. Left out on purpose: the multiplayer connection message and reconnecting (Phase 10). Not kept in a save: the camera position.
 

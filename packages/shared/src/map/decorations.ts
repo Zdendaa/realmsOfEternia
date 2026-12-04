@@ -121,6 +121,10 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
   const heights = options.heights ?? createHeightField(map);
   const isBlocked = options.isBlocked ?? (() => false);
   const water = createWaterMap(map, createBaseHeightField(map));
+  const groves = map.groves ?? [];
+  // Groves are clearings: the scattered rules leave them to their own trees or rocks.
+  const inGrove = (x: number, z: number) =>
+    groves.some((g) => Math.hypot(x - g.x, z - g.z) < g.radius + g.minSpacing);
   const result: Decoration[] = [];
 
   for (const rule of map.decorations) {
@@ -132,6 +136,7 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
     for (let attempt = 0; attempt < maxAttempts && placed < rule.count; attempt++) {
       const candidate = tryPlace(map, rule, rng, heights, half);
       if (!candidate || isBlocked(candidate.x, candidate.z)) continue;
+      if (inGrove(candidate.x, candidate.z)) continue;
       if (water.isWater(candidate.x, candidate.z, WATER_MARGIN)) continue;
       if (!grid.isFree(candidate.x, candidate.z)) continue;
 
@@ -144,7 +149,7 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
     }
   }
 
-  for (const grove of map.groves ?? []) {
+  for (const grove of groves) {
     const grid = createSpacingGrid(grove.minSpacing);
     const reach = grove.radius + grove.minSpacing;
     for (const d of result) {

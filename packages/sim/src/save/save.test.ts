@@ -242,7 +242,7 @@ describe('saving a match', () => {
         ],
         "decorations": [
           "1dd467650d70f1",
-          "12c474247c63df",
+          "1ae68a573b6a10",
         ],
         "heroes": [
           "cooldowns",

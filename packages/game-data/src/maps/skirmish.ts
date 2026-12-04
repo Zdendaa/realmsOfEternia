@@ -67,7 +67,10 @@ const HOME_GROVES = [
   { kind: 'rock', x: 31, z: -22, radius: 7, count: 10 },
 ] as const;
 
-const groves: GroveDefinition[] = SLOTS.flatMap((slot) =>
+/** A quarry's rocks: the same sizes and spacing as the home quarry's. */
+const ROCKS = { kind: 'rock', minScale: 0.8, maxScale: 1.4, minSpacing: 2.6 } as const;
+
+const homeGroves: GroveDefinition[] = SLOTS.flatMap((slot) =>
   HOME_GROVES.map((grove) => ({
     ...grove,
     ...toSlotPoint(slot, grove),
@@ -76,6 +79,35 @@ const groves: GroveDefinition[] = SLOTS.flatMap((slot) =>
     minSpacing: grove.kind === 'tree' ? 1.7 : 2.6,
   })),
 );
+
+/**
+ * Each start's outer quarries (in the village's coordinates), for when the home quarry is
+ * used up: either side of the road to the middle, about 56 from the Town Hall (inside the
+ * computer players' gathering reach), at least 18 from the guarded iron and gold and
+ * beyond the Defensive wall.
+ */
+const OUTER_QUARRIES = [
+  { x: 44, z: 28, radius: 6, count: 10 },
+  { x: 28, z: 44, radius: 6, count: 10 },
+] as const;
+
+const outerQuarries: GroveDefinition[] = SLOTS.flatMap((slot) =>
+  OUTER_QUARRIES.map((quarry) => ({ ...ROCKS, ...quarry, ...toSlotPoint(slot, quarry) })),
+);
+
+/**
+ * Quarries to fight over, one between each two neighbouring starts toward the middle: the
+ * same distance from every start (about 122 from the nearest two Town Halls), clear of the
+ * middle's deposits and camp and of the lakes.
+ */
+const contestedQuarries: GroveDefinition[] = ([0, 1, 2, 3] as const).map((turn) => ({
+  ...ROCKS,
+  ...turnPoint({ x: 0, z: -38 }, turn),
+  radius: 7,
+  count: 12,
+}));
+
+const groves = [...homeGroves, ...outerQuarries, ...contestedQuarries];
 
 /** The lakes, one between each two neighbouring corners. */
 const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
@@ -87,7 +119,8 @@ const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
 
 /**
  * The map for 2–4 players: a start in each corner with its own iron and gold along the
- * edges (each guarded by a small camp), and a rich, heavily guarded middle to fight over.
+ * edges (each guarded by a small camp) and its own quarries, a rich, heavily guarded middle
+ * and four quarries between the starts to fight over.
  * No mission: the last side with a Town Hall wins.
  */
 export const SKIRMISH_MAP = {

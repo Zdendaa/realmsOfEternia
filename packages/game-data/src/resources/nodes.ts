@@ -15,7 +15,7 @@ export interface ResourceNodeDefinition {
 /** Trees give wood, rocks give stone. Only nodes inside the playable area can be harvested. */
 export const RESOURCE_NODES = {
   tree: { resource: 'wood', amountPerScale: 4, minAmount: 3, maxAmount: 5, workSeconds: 3 },
-  rock: { resource: 'stone', amountPerScale: 7, minAmount: 6, maxAmount: 12, workSeconds: 4 },
+  rock: { resource: 'stone', amountPerScale: 9, minAmount: 7, maxAmount: 15, workSeconds: 4 },
 } as const satisfies Record<DecorationKind, ResourceNodeDefinition>;
 
 export const GATHER_RULES = {

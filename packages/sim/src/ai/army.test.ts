@@ -199,7 +199,7 @@ describe('an army on the march', () => {
 describe('against walls', () => {
   it('breaks its way into a fortified base with siege engines', () => {
     const match = play(setupOf([['normal', 'balanced']]), { dev: true });
-    const at = { x: 30, z: -30 };
+    const at = { x: -30, z: 30 };
     // The dev fort for the human: stone walls, a gate, four towers and a house.
     const fort = stepGame(match.ctx, match.state, [
       { issuer: 'human', command: { type: 'debugFort', ...at } },
