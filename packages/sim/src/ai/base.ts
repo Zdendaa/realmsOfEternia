@@ -15,7 +15,7 @@ import type { BuildingInstance } from '../state/gameState.js';
 import { buildingStats } from '../research/stats.js';
 import type { UnitInstance } from '../state/units.js';
 import { affords, spend } from './budget.js';
-import { depositAt, lacksSource } from './deposits.js';
+import { lacksSource, openDeposits } from './deposits.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { isDangerous } from './memory.js';
@@ -124,27 +124,33 @@ const hasGoldMine = (knowledge: AiKnowledge) =>
   knowledge.buildings.some((b) => b.status === 'complete' && depositOf(b.type) === 'gold');
 
 /** Whether a deposit of the mine's ore, seen unguarded and still free, is in its surroundings. */
-export function hasOpenDeposit({ knowledge, memory }: ManagerInput, mine: BuildingId): boolean {
-  const ore = depositOf(mine);
+export const hasOpenDeposit = (input: ManagerInput, mine: BuildingId) =>
+  openDeposits(input, mine).length > 0;
+
+/** The mines it can build: every building that stands on a deposit. */
+const MINES = (Object.keys(BUILDINGS) as BuildingId[]).filter((b) => depositOf(b) !== undefined);
+
+/**
+ * A mine for a deposit by a shrine its side holds (open and free), beyond what its build
+ * order asks for: the richest deposits of the map. Null when there is none to build.
+ */
+function shrineMine(input: ManagerInput): BuildingId | null {
+  const { knowledge, memory } = input;
   const hall = knowledge.townHall;
-  if (!ore || !hall) return false;
-  const taken = new Set(
-    knowledge.buildings
-      .filter((b) => depositOf(b.type) !== undefined)
-      .map((b) => depositAt(knowledge.deposits, b)),
-  );
-  return knowledge.deposits.some(
-    (d, i) =>
-      d.kind === ore &&
-      memory.deposits[i] === 'clear' &&
-      !taken.has(i) &&
-      distanceSq(d, hall) <= AI_RULES.farGatherRadius ** 2,
+  if (!hall) return null;
+  return (
+    MINES.find(
+      (mine) =>
+        canBuild(knowledge, mine) &&
+        (memory.noRoom[mine] ?? 0) <= knowledge.tick &&
+        openDeposits(input, mine).some((d) => distanceSq(d, hall) > AI_RULES.farGatherRadius ** 2),
+    ) ?? null
   );
 }
 
 /**
  * Goes down its build order: `next` is the first building it has fewer of than the list
- * asks for by then, skipping what it can't place now; `locked` are those it passed
+ * asks for by then (after a mine by a shrine it holds), skipping what it can't place now; `locked` are those it passed
  * because they still have to be researched; `starved` the first it passed for ore it has
  * no mine for.
  */
@@ -162,6 +168,9 @@ function scanBuildOrder(input: ManagerInput): {
   const listed = new Map<BuildingId, number>();
   const locked: BuildingId[] = [];
   let starved: BuildingId | null = null;
+  // A mine by a shrine it holds comes first: it may not hold the shrine for long.
+  const prize = shrineMine(input);
+  if (prize) return { next: prize, locked, starved };
   for (const building of personality.buildOrder) {
     const wanted = (listed.get(building) ?? 0) + 1;
     listed.set(building, wanted);

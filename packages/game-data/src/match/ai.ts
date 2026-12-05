@@ -132,6 +132,7 @@ export type AiDifficultyId = keyof typeof AI_DIFFICULTIES;
  * - `research`: technologies at its Library (what it starts with stays)
  * - `heroes`: abilities, falling back and revival (its heroes still march with the army)
  * - `camps`: expeditions against the guards of a deposit
+ * - `shrines`: expeditions to take (or take back) a shrine (also off with `attacks`)
  * - `attacks`: expeditions against another player
  * - `scouting`: sending a soldier to look for the enemy
  * - `trading`: a Market and trading at it when stuck on ore it can't mine
@@ -144,6 +145,7 @@ export const AI_BEHAVIORS = [
   'research',
   'heroes',
   'camps',
+  'shrines',
   'attacks',
   'scouting',
   'trading',
@@ -563,6 +565,17 @@ export const AI_RULES = {
   unknownCamp: 70,
   /** Each time a camp beats it off, it wants this much more of a margin. */
   campCaution: 0.3,
+  /**
+   * What it takes the guards of a shrine it has never had in sight to be worth (about the
+   * middle camp of Four Corners), and the least it sends to one it saw unguarded. Its
+   * `campMargin` and `campCaution` apply as for a camp.
+   */
+  unknownShrine: 200,
+  shrineMinStrength: 40,
+  /** Its army stands this far from a shrine's middle, on its own side (inside the ring). */
+  shrineStand: 5,
+  /** Deposits this close to a shrine its side holds count as its surroundings for mines. */
+  shrineMineRadius: 25,
   /** Its army waits this far from its Town Hall, toward the middle of the map. */
   rallyDistance: 13,
   /** Enemies this close to one of its buildings are an attack on its base... */

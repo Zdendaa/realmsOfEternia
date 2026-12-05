@@ -4,7 +4,7 @@ import { depositAt, lacksSource } from './deposits.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { ManagerInput } from './manager.js';
 import type { AiSighting } from './state.js';
-import { isEndgame } from './timing.js';
+import { firstAttackTick, isEndgame } from './timing.js';
 import { distanceSq, within } from './strength.js';
 
 /** Towers this close to a building defend it. */
@@ -106,6 +106,41 @@ export function chooseCamp(input: ManagerInput): CampTarget | null {
     const better = !best || need < best.need || (need === best.need && deposit.kind === 'iron');
     if (better) best = { deposit: i, at: { x: deposit.x, z: deposit.z }, need };
   });
+  return best;
+}
+
+export interface ShrineTarget {
+  shrine: number;
+  /** Where its army stands: inside the capture ring, on its own side. */
+  at: Vec2;
+  need: number;
+}
+
+/**
+ * The shrine it would go for next, from its first-attack time on: one its side doesn't
+ * hold, the one it reckons cheapest. What stood there when it last looked (never looked:
+ * `unknownShrine`, at least `shrineMinStrength`) times its `campMargin`, plus
+ * `campCaution` each time it was beaten off there.
+ */
+export function chooseShrine(input: ManagerInput): ShrineTarget | null {
+  const { knowledge, memory, difficulty } = input;
+  const hall = knowledge.townHall;
+  if (!hall || knowledge.tick < firstAttackTick(input)) return null;
+  let best: ShrineTarget | null = null;
+  for (const shrine of knowledge.shrines) {
+    if (shrine.ours) continue;
+    const seen = memory.shrineGuards[shrine.id] ?? AI_RULES.unknownShrine;
+    const caution = (memory.army.shrineFailed[shrine.id] ?? 0) * AI_RULES.campCaution;
+    const need = Math.max(seen, AI_RULES.shrineMinStrength) * (difficulty.campMargin + caution);
+    if (best && need >= best.need) continue;
+    // A step from the middle toward its Town Hall: inside the ring, clear of the walls.
+    const away = Math.sqrt(distanceSq(hall, shrine)) || 1;
+    const at = {
+      x: shrine.x + ((hall.x - shrine.x) / away) * AI_RULES.shrineStand,
+      z: shrine.z + ((hall.z - shrine.z) / away) * AI_RULES.shrineStand,
+    };
+    best = { shrine: shrine.id, at, need };
+  }
   return best;
 }
 

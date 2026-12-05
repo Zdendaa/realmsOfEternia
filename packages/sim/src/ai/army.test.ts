@@ -42,6 +42,7 @@ const marching = (match: Play, ids: number[], target: Vec2): AiMission => ({
   target,
   legs: [target],
   deposit: null,
+  shrine: null,
   units: ids,
   strength: totalStrength(match.state.units.filter((u) => ids.includes(u.id))),
   hop: target,

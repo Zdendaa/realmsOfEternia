@@ -4,6 +4,7 @@ import {
   type Decoration,
   type DecorationKind,
   type DepositDefinition,
+  type EntityId,
   type PlayerId,
   type Vec2,
 } from '@roe/shared';
@@ -59,6 +60,8 @@ export interface AiKnowledge {
   readonly mapSize: number;
   /** The map's start positions (map knowledge: who holds them is not). */
   readonly startSlots: readonly Vec2[];
+  /** The map's shrines and who holds them (public: the map places them, a taking is announced). */
+  readonly shrines: readonly AiShrine[];
   /** What it has researched and has queued. */
   readonly research: PlayerResearch;
   /** The same as a research record (its own only), for its units' and buildings' stats. */
@@ -95,6 +98,14 @@ export interface AiKnowledge {
     limit: number,
     accept?: (node: Decoration) => boolean,
   ) => Decoration[];
+}
+
+/** A shrine as a computer player knows it. */
+export interface AiShrine extends Vec2 {
+  readonly id: EntityId;
+  readonly owner: PlayerId | null;
+  /** Whether its own side holds it. */
+  readonly ours: boolean;
 }
 
 /** The entries of `records` that belong to one of `buildings`. */
@@ -158,6 +169,13 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     deposits: ctx.world.deposits,
     mapSize: ctx.world.map.size,
     startSlots: startSlotsOf(ctx.world.map),
+    shrines: Object.entries(view.shrines).flatMap(([id, shrine]): AiShrine[] => {
+      const building = state.buildings.find((b) => b.id === Number(id));
+      if (!building) return [];
+      const { owner } = shrine;
+      const ours = owner !== null && areAllies(state.teams, player, owner);
+      return [{ id: building.id, x: building.x, z: building.z, owner, ours }];
+    }),
     research: researchOf(view.research, player),
     researchState: view.research,
     training: view.training,

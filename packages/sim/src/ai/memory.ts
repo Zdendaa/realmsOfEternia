@@ -1,4 +1,4 @@
-import { AI_RULES } from '@roe/game-data';
+import { AI_RULES, SHRINE_RULES } from '@roe/game-data';
 import {
   SIMULATION_TICK_RATE,
   type DepositDefinition,
@@ -9,6 +9,8 @@ import type { AiKnowledge } from './knowledge.js';
 import type { AiDanger, AiDeposit, AiSighting, AiState } from './state.js';
 import { totalStrength, within } from './strength.js';
 
+/** Enemies this far beyond a shrine's capture ring still count as standing by it. */
+const SHRINE_WATCH_MARGIN = 4;
 /** Sightings closer together than this are one danger. */
 const SAME_DANGER = 8;
 /** Serfs and buildings stay this far from a deposit it hasn't seen unguarded. */
@@ -145,6 +147,24 @@ function rememberBuildings(ai: AiState, knowledge: AiKnowledge): readonly AiSigh
   return [...next, ...seen.values()].sort((a, b) => a.id - b.id);
 }
 
+/**
+ * What stands at each shrine it has in sight: the strength of the enemies and monsters there
+ * (0 when no one), so it knows what taking it back would cost.
+ */
+function rememberShrineGuards(ai: AiState, knowledge: AiKnowledge): AiState['shrineGuards'] {
+  let next: Record<number, number> | null = null;
+  const reach = SHRINE_RULES.captureRadius + SHRINE_WATCH_MARGIN;
+  for (const shrine of knowledge.shrines) {
+    if (!knowledge.sees(shrine)) continue;
+    const there = knowledge.enemyUnits.filter((u) => within(u, shrine, reach));
+    const strength = Math.ceil(totalStrength(there));
+    if (strength === (next ?? ai.shrineGuards)[shrine.id]) continue;
+    next ??= { ...ai.shrineGuards };
+    next[shrine.id] = strength;
+  }
+  return next ?? ai.shrineGuards;
+}
+
 /** The start positions it has had in sight. */
 function rememberVisits(ai: AiState, knowledge: AiKnowledge): AiState['visited'] {
   const fresh = knowledge.startSlots.flatMap((slot, i) =>
@@ -159,6 +179,7 @@ export function observe(ai: AiState, knowledge: AiKnowledge): AiState {
     dangers: rememberDangers(ai, knowledge),
     deposits: rememberDeposits(ai, knowledge),
     guards: rememberGuards(ai, knowledge),
+    shrineGuards: rememberShrineGuards(ai, knowledge),
     sightings: rememberBuildings(ai, knowledge),
     visited: rememberVisits(ai, knowledge),
   };

@@ -158,6 +158,46 @@ Today the AI never looks beyond 70 from its Town Hall, so it ignores the centre.
 - Tests: in headless matches every personality reaches the centre within a time limit on
   several seeds; the personality tournament is re-run and reported against today's results.
 
+**How (2026-12-05, after reading the AI):** the army already runs one expedition at a time
+(gather, march in hops, fight, retreat when outmatched). A third kind joins camps and raids:
+
+- **`shrine` mission** (`army.ts`, chosen in `targets.ts`): for a shrine its side doesn't
+  hold, from its first-attack time on (difficulty × personality, so Aggressive goes earliest),
+  once its army is worth what it remembers seeing there (monsters and enemies, `shrineGuards`;
+  never seen: `AI_RULES.unknownShrine`, about the centre camp) × its `campMargin`, plus
+  `campCaution` for every time it was beaten off there. It marches straight to a spot inside the
+  capture ring on its side, fights what is there, stays until the shrine is its side's, then
+  comes home. It retakes a shrine an enemy holds the same way. Order of choice: a camp at home
+  first (as now), then the shrine, then a raid on a player.
+- **Mines in the middle:** a deposit within `shrineMineRadius` of a shrine its side holds counts as
+  its surroundings for mines (seen unguarded as before); the mine is sited by the deposit.
+- New memory (`shrineGuards`, `army.shrineFailed`) and a behavior switch `shrines` → save
+  version 4. Tests: the choice and its order; in headless matches computer players take the
+  shrine; tournament before/after.
+
+**Done** as planned, plus: a mine by a shrine its side holds goes ahead of the rest of its build
+order (the build orders ask for one mine of each ore, which home already has); a player kept at
+home (`attacks` off) doesn't go for a shrine either. Measured in 27-minute matches of three Hard
+computer players: Aggressive sets out at minute 14–21 and takes the Shrine at 17–22 on five of
+seeds 1–6, building the middle's gold mine on four; Balanced and Defensive set out later (20–27).
+One test limit moved: Hard Aggressive researches Engineering at a median 23.3 minutes (limit 22 → 24) while its Forged Blades came earlier (19.1, was 21.3–21.65).
+
+Personality tournament (same set as P.6; before = P.6's after):
+
+| pairing                        | before | after |
+| ------------------------------ | ------ | ----- |
+| Normal Balanced vs Aggressive  | 9–3    | 9–3   |
+| Normal Balanced vs Defensive   | 0–6    | 0–5   |
+| Normal Aggressive vs Defensive | 3–4    | 5–3   |
+| Hard Balanced vs Aggressive    | 7–5    | 9–3   |
+| Hard Balanced vs Defensive     | 0–9    | 1–5   |
+| Hard Aggressive vs Defensive   | 1–9    | 3–5   |
+| decided                        | 56/72  | 51/72 |
+
+No refused commands. Defensive, the strongest so far, wins less, and fewer matches end within
+the 45 minutes: armies spend time at the shrine. Tuning, if wanted, later (for example: shrine
+expeditions only between raids, or a higher `unknownShrine`).
+
 ## Out of scope
 
 Wall/choke map changes (none), new models or sounds (asked for separately if needed), camp

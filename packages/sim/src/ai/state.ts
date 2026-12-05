@@ -36,9 +36,12 @@ export interface AiSighting extends Vec2 {
   type: BuildingId;
 }
 
-/** One expedition of its army: against the guards of a deposit, or against a player. */
+/**
+ * One expedition of its army: against the guards of a deposit, to take a shrine, or
+ * against a player.
+ */
 export interface AiMission {
-  kind: 'camp' | 'raid';
+  kind: 'camp' | 'shrine' | 'raid';
   /** Waiting at the rally point, on the way (and fighting), or coming home. */
   stage: 'gather' | 'march' | 'retreat';
   target: Vec2;
@@ -46,6 +49,8 @@ export interface AiMission {
   legs: readonly Vec2[];
   /** The deposit it is clearing (`camp`). */
   deposit: number | null;
+  /** The shrine it is taking (`shrine`). */
+  shrine: EntityId | null;
   units: readonly EntityId[];
   /** Its strength as it set out. */
   strength: number;
@@ -84,6 +89,8 @@ export interface AiArmy {
   raids: number;
   /** How often each deposit's guards have beaten it off. */
   failed: Readonly<Record<number, number>>;
+  /** How often it was beaten off each shrine, by building id. */
+  shrineFailed: Readonly<Record<EntityId, number>>;
   /** The soldier looking for the enemy, and the points it has still to pass. */
   scout: { unit: EntityId; legs: readonly Vec2[] } | null;
   scoutedAt: number | null;
@@ -142,6 +149,8 @@ export interface AiState {
   deposits: Readonly<Record<number, AiDeposit>>;
   /** What guarded each deposit when it last saw guards there (strength). */
   guards: Readonly<Record<number, number>>;
+  /** Enemies and monsters at each shrine the last time it had it in sight (strength), by id. */
+  shrineGuards: Readonly<Record<EntityId, number>>;
   /** Enemy buildings it has seen and not seen gone, by id order. */
   sightings: readonly AiSighting[];
   /** Start positions (indices into the map's) it has had in sight. */
@@ -167,6 +176,7 @@ export const freshAiState = (
   dangers: [],
   deposits: {},
   guards: {},
+  shrineGuards: {},
   sightings: [],
   visited: [],
   army: {
@@ -174,6 +184,7 @@ export const freshAiState = (
     defending: false,
     raids: 0,
     failed: {},
+    shrineFailed: {},
     scout: null,
     scoutedAt: null,
     resting: [],

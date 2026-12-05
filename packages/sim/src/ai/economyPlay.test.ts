@@ -339,6 +339,7 @@ describe('what it remembers', () => {
       deposits: DEPOSITS,
       otherBuildings: [],
       startSlots: [],
+      shrines: [],
       isEnemy: () => true,
       sees: () => seen,
     }) as unknown as AiKnowledge;

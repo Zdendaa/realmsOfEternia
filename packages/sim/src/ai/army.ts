@@ -9,7 +9,14 @@ import { marchLegs } from './route.js';
 import { isOff } from './style.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
 import { distanceSq, isSoldier, totalStrength, within } from './strength.js';
-import { chooseCamp, chooseTarget, coverOf, rallyPoint, unscouted } from './targets.js';
+import {
+  chooseCamp,
+  chooseShrine,
+  chooseTarget,
+  coverOf,
+  rallyPoint,
+  unscouted,
+} from './targets.js';
 import { armyCap } from './military.js';
 import { firstAttackTick, isEndgame } from './timing.js';
 
@@ -132,6 +139,7 @@ interface Drive {
   proposals: AiProposal[];
   mission: AiMission | null;
   failed: AiArmy['failed'];
+  shrineFailed: AiArmy['shrineFailed'];
   raids: number;
 }
 
@@ -196,11 +204,24 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   const { knowledge, memory, difficulty } = input;
   const { tick } = knowledge;
   const { army } = memory;
-  const result: Drive = { proposals: [], mission: null, failed: army.failed, raids: army.raids };
+  const result: Drive = {
+    proposals: [],
+    mission: null,
+    failed: army.failed,
+    shrineFailed: army.shrineFailed,
+    raids: army.raids,
+  };
+  /** Whether its side holds the shrine it went for. */
+  const taken = () =>
+    current.shrine !== null && knowledge.shrines.some((s) => s.id === current.shrine && s.ours);
   const away = new Set([...army.resting, ...(army.reviving?.units ?? [])]);
   const alive = new Map(knowledge.units.map((u) => [u.id, u]));
   const units = current.units.flatMap((id) => (away.has(id) ? [] : (alive.get(id) ?? [])));
   const beaten = () => {
+    if (current.shrine !== null) {
+      const before = army.shrineFailed[current.shrine] ?? 0;
+      result.shrineFailed = { ...army.shrineFailed, [current.shrine]: before + 1 };
+    }
     if (current.deposit === null) return;
     const before = army.failed[current.deposit] ?? 0;
     result.failed = { ...army.failed, [current.deposit]: before + 1 };
@@ -258,6 +279,8 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
         } else if (mission.kind === 'camp') {
           const cleared = mission.deposit !== null && memory.deposits[mission.deposit] === 'clear';
           if (cleared) return result;
+        } else if (mission.kind === 'shrine') {
+          // At the shrine it stays (and fights) until its side holds it.
         } else {
           // At the target: once it is gone, on to the next one it knows of, or, knowing
           // of none, to the next start position it hasn't looked at.
@@ -275,8 +298,9 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
           }
         }
       }
-      // A cleared camp ends the expedition wherever the army stands.
+      // A cleared camp ends the expedition wherever the army stands; so does a shrine taken.
       if (mission.deposit !== null && memory.deposits[mission.deposit] === 'clear') return result;
+      if (taken()) return result;
     }
   } else {
     const waited = tick - mission.stageAt > seconds(AI_RULES.waitSeconds * 2);
@@ -318,12 +342,18 @@ function newMission(
   const { knowledge, memory, personality, difficulty } = input;
   const strength = totalStrength(units);
   if (units.length === 0) return null;
-  const mission = (kind: AiMission['kind'], target: Vec2, deposit: number | null): AiMission => ({
+  const mission = (
+    kind: AiMission['kind'],
+    target: Vec2,
+    deposit: number | null,
+    shrine: number | null = null,
+  ): AiMission => ({
     kind,
     stage: 'gather',
     target: { x: target.x, z: target.z },
     legs: [],
     deposit,
+    shrine,
     units: units.map((u) => u.id),
     strength,
     hop: rally,
@@ -338,6 +368,13 @@ function newMission(
   const mining = knowledge.buildings.some((out) => depositOf(out.type) !== undefined);
   const first = personality.campsFirst || !mining;
   if (campDue && first) return campDue;
+  // Then the shrine: taken, or taken back, as soon as it is strong enough (not by one kept
+  // at home: a shrine is as far out as an attack).
+  const away = isOff(memory, 'shrines') || isOff(memory, 'attacks');
+  const shrine = away ? null : chooseShrine(input);
+  if (shrine && strength >= shrine.need) {
+    return mission('shrine', shrine.at, null, shrine.shrine);
+  }
   const raid = (): AiMission | null => {
     if (isOff(memory, 'attacks') || knowledge.tick < firstAttackTick(input)) return null;
     const { raidEndedAt } = memory.army;
@@ -435,7 +472,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
   const spoken = new Set([...army.resting, ...(army.reviving?.units ?? [])]);
   const soldiers = knowledge.units.filter((u) => isSoldier(u) && !spoken.has(u.id));
   const proposals: AiProposal[] = [];
-  let { mission, failed, raids } = army;
+  let { mission, failed, shrineFailed, raids } = army;
 
   const threats = baseThreats(input);
   const away = new Set(mission?.units ?? []);
@@ -454,7 +491,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
   if (mission) {
     const result = drive(input, mission, rally);
     proposals.push(...result.proposals);
-    ({ mission, failed, raids } = result);
+    ({ mission, failed, shrineFailed, raids } = result);
   }
 
   const scouted = scouting(input, home, rally);
@@ -481,6 +518,7 @@ export function manageArmy(input: ManagerInput): ArmyPlan {
       army.mission?.kind === 'raid' && mission?.kind !== 'raid' ? knowledge.tick : army.raidEndedAt,
     mission,
     failed,
+    shrineFailed,
     raids,
     defending: threats.length > 0,
     ...scouted.army,

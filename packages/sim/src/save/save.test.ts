@@ -217,6 +217,7 @@ describe('saving a match', () => {
           "personality",
           "search",
           "seed",
+          "shrineGuards",
           "sightings",
           "study",
           "visited",
@@ -296,7 +297,7 @@ describe('saving a match', () => {
           "x",
           "z",
         ],
-        "version": 3,
+        "version": 4,
       }
     `);
   });

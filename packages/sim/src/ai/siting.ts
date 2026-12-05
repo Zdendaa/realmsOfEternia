@@ -1,7 +1,7 @@
 import { AI_RULES, depositOf, productionOf, towerOf, type BuildingId } from '@roe/game-data';
 import type { Decoration, DecorationKind, Vec2 } from '@roe/shared';
 import type { SpotOptions, SpotSearch } from './buildingSpot.js';
-import { depositAt } from './deposits.js';
+import { depositAt, openDeposits } from './deposits.js';
 import type { ManagerInput } from './manager.js';
 import { isUnsafe } from './memory.js';
 import { rallyPoint } from './targets.js';
@@ -17,6 +17,8 @@ const WORK_SHARE = 0.8;
 const PATCH_RADIUS = 10;
 /** The most nodes looked at when choosing a patch. */
 const PATCH_NODES = 120;
+/** How far around a deposit away from home the search for a mine's spot goes. */
+const DEPOSIT_SEARCH = 6;
 /** How far from the middle of a patch the search goes. */
 const PATCH_SEARCH = 18;
 
@@ -63,9 +65,12 @@ export function siteFor(input: ManagerInput, building: BuildingId, from: number)
   const isSafe = safe(input);
 
   if (depositOf(building)) {
+    // Home deposits are searched around the Town Hall; one by a shrine, around itself.
+    const deposit = openDeposits(input, building)[0];
+    const home = !deposit || within(deposit, hall, AI_RULES.farGatherRadius);
     const options: SpotOptions = {
-      near: hall,
-      radius: AI_RULES.farGatherRadius,
+      near: home ? hall : deposit,
+      radius: home ? AI_RULES.farGatherRadius : deposit.radius + DEPOSIT_SEARCH,
       accept: (spot) => {
         const index = depositAt(knowledge.deposits, spot);
         return input.memory.deposits[index] === 'clear' && isSafe(spot);
