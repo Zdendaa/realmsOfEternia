@@ -52,12 +52,23 @@ export function createGrassPatchGeometry(blades = 10, radius = 0.55): BufferGeom
   return geometry;
 }
 
+/** How far stems and leaves reach below the ground, so no gap shows on slopes. */
+const ROOT_DEPTH = 0.04;
+const STEM_HALF_WIDTH = 0.012;
+
 /**
- * A flower cluster: tiny upward-pointing pyramids (blossoms) just above the grass.
- * Blossoms only; the surrounding grass reads as their stems.
+ * A flower cluster: tiny upward-pointing pyramids (blossoms), each on a thin stem that
+ * grows out of the ground, plus two leaves at its foot, so the cluster stands on the
+ * ground even where no grass hides it. Attribute `aStem` is 1 on stems and leaves (drawn
+ * green and lit like grass) and 0 on blossoms (drawn in the instance color).
  */
 export function createFlowerGeometry(): BufferGeometry {
   const positions: number[] = [];
+  const stem: number[] = [];
+  const add = (part: 0 | 1, a: number[], b: number[], c: number[]) => {
+    triangle(positions, a, b, c);
+    stem.push(part, part, part);
+  };
   const blossoms = [
     [0, 0.42, 0],
     [0.18, 0.36, 0.07],
@@ -77,12 +88,27 @@ export function createFlowerGeometry(): BufferGeometry {
     for (let k = 0; k < 4; k++) {
       const a = ring[k] as number[];
       const b = ring[(k + 1) % 4] as number[];
-      triangle(positions, a, top, b);
-      triangle(positions, b, bottom, a);
+      add(0, a, top, b);
+      add(0, b, bottom, a);
     }
+    // The stem rises from nearer the cluster's middle, so the blossoms splay outward.
+    // Two crossed blades, so it never vanishes when seen edge-on.
+    const fx = x * 0.55;
+    const fz = z * 0.55;
+    const w = STEM_HALF_WIDTH;
+    add(1, [fx - w, -ROOT_DEPTH, fz], [fx + w, -ROOT_DEPTH, fz], bottom);
+    add(1, [fx, -ROOT_DEPTH, fz - w], [fx, -ROOT_DEPTH, fz + w], bottom);
+  }
+  // Two low leaves at the foot of the cluster.
+  for (const [dx, dz] of [
+    [0.16, 0.05],
+    [-0.12, -0.13],
+  ] as const) {
+    add(1, [-0.03, -ROOT_DEPTH, -0.03], [0.03, -ROOT_DEPTH, 0.03], [dx, 0.12, dz]);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('aStem', new BufferAttribute(new Float32Array(stem), 1));
   geometry.computeVertexNormals();
   return geometry;
 }

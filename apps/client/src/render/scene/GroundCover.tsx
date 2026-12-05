@@ -30,6 +30,8 @@ const FADE_END = 140;
 /** Close to the ground's own greens: lit like the ground, tufts read as texture. */
 const TUFT_COLORS = ['#639a3a', '#568d33', '#70a340', '#839d45'];
 const FLOWER_COLORS = ['#f3f0e4', '#f2cd42', '#a77bd8'];
+/** Flower stems and leaves: a grass green, so clusters grow out of the meadow. */
+const STEM_COLOR = new Color('#5a9134');
 
 /** One wind clock for all ground cover (module-level, so no hook state is mutated). */
 const windTime = { value: 0 };
@@ -42,10 +44,28 @@ normal = normalize(vNormal);
 nonPerturbedNormal = normal;`;
 
 /**
- * Standard material plus two cheap vertex-shader effects: wind sway proportional to
- * height, and a shrink toward the ground with camera distance.
+ * Flower stems (`aStem` = 1): one green, and lit from straight above like grass blades
+ * (flat shading would turn the thin blades black seen edge-on).
  */
-function createGroundCoverMaterial(cacheKey: string, sway: number, upright: boolean) {
+const STEM_FRAGMENT_COLOR_GLSL = /* glsl */ `
+diffuseColor.rgb = mix(diffuseColor.rgb, uStemColor, vStem);`;
+const STEM_FRAGMENT_NORMAL_GLSL = /* glsl */ `
+if (vStem > 0.5) {
+  normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  nonPerturbedNormal = normal;
+}`;
+
+/**
+ * Standard material plus two cheap vertex-shader effects: wind sway proportional to
+ * height, and a shrink toward the ground with camera distance. With `stemColor` the
+ * geometry's `aStem` parts are drawn in that color instead of the instance color.
+ */
+function createGroundCoverMaterial(
+  cacheKey: string,
+  sway: number,
+  upright: boolean,
+  stemColor?: Color,
+) {
   const material = new MeshStandardMaterial({
     roughness: upright ? 1 : 0.9,
     flatShading: !upright,
@@ -58,6 +78,28 @@ function createGroundCoverMaterial(cacheKey: string, sway: number, upright: bool
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>\n${UPRIGHT_NORMAL_GLSL}`,
       );
+    }
+    if (stemColor) {
+      shader.uniforms.uStemColor = { value: stemColor };
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float aStem;\nvarying float vStem;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStem = aStem;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform vec3 uStemColor;\nvarying float vStem;',
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${STEM_FRAGMENT_COLOR_GLSL}`,
+        )
+        .replace(
+          '#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>\n${STEM_FRAGMENT_NORMAL_GLSL}`,
+        );
     }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uWindTime;')
@@ -187,7 +229,7 @@ export function GroundCover({ cover, groundLevel, placed, ruins }: GroundCoverPr
       grassGeometry: createGrassPatchGeometry(10, 0.55),
       flowerGeometry: createFlowerGeometry(),
       grassMaterial: createGroundCoverMaterial('roe-grass-v3', 0.12, true),
-      flowerMaterial: createGroundCoverMaterial('roe-flower-v2', 0.08, false),
+      flowerMaterial: createGroundCoverMaterial('roe-flower-v3', 0.08, false, STEM_COLOR),
     }),
     [],
   );

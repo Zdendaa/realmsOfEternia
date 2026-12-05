@@ -21,6 +21,8 @@ terrain mesh's triangles. First I measure (flower base vs. a raycast onto the te
 in the browser), then fix the cause: sample the height the same way the mesh is triangulated
 and sink by slope × cluster radius (the same trick for grass). Cosmetic, client only.
 
+**Done:** measured, the height was right (lookup and terrain mesh use the same function; on these hills they differ by ~0.003). The mesh had no stems: blossoms hung 0.31–0.45 above the ground and only nearby grass hid that. Each blossom now has a stem (two crossed blades) and the cluster two leaves, rooted 0.04 below the ground, coloured grass green and lit like grass blades (`aStem` attribute in the flower material).
+
 ## P.3 Rocks never inside trees
 
 Cause found: in `shared/map/decorations.ts` each scatter rule has its own spacing grid, so the
