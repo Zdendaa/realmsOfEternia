@@ -1,0 +1,320 @@
+# Water skirmish map: plan
+
+Status: **proposed 2026-12-05, waiting for approval.** Nothing is built yet.
+
+A second skirmish map next to Four Corners (which stays exactly as it is). There are four
+starts, one in each corner, each on its own land. Water separates every start from the others:
+land units can't cross it and nothing can be built on it. The only land route between two
+starts runs through the middle: a dry hub with the Shrine of Eternia, the same distance from
+all four corners. No boats.
+
+Working name: **Shrine Isles** (id `shrine-isles`). You can rename it later; only the name
+string changes.
+
+## 1. What the code has today (inspected)
+
+- **Water** (`shared/map/water.ts`): lakes only. Each lake is a noisy circle whose level comes
+  from its own shoreline, and the lake is carved into the height field (`carveLakes`).
+  `WaterMap.isWater(x, z, margin)` takes its margin in *lake-radius fractions*. You can't build
+  channels from lakes: two overlapping lakes get different levels, which shows as a visible
+  step in the water.
+- **Navigation** (`sim/nav/navGrid.ts`): a 1-unit grid with the bits `STATIC` (steep, outside
+  the playable area, or water) plus building, tree, gate and wall bits. A* (`nav/astar.ts`)
+  stops after **30 000 expanded cells**. `regions.ts` labels connected areas, and the AI and
+  breaching use the "main" region.
+- **Combat** (`combat/fighting.ts`): a unit in range attacks without moving, so ranged units
+  can already shoot over anything. A unit out of range chases: it goes straight when there is
+  line of sight, otherwise through the path planner. Idle units are leashed to 12 units from
+  where they started the fight.
+- **AI marches** (`ai/route.ts` `marchLegs`): long marches go through the corners of an inner
+  square at ±14 % of the map size (±45 on a 320 map), in 24-unit hops toward straight-line
+  points. On a water map those points can fall in water, and the hop would snap to the
+  nearest shore, possibly the wrong one. This needs work (§6).
+- **Map choice**: `matchConfig.ts` only knows `map=skirmish` and `map=prototype`.
+  `matchContents.ts` `CONTENTS` lists what saves can belong to. The menu
+  (`SkirmishSetup.tsx`) has no map picker. The server still runs only the prototype map
+  (`MatchRoom.ts`).
+- **Client code that reads water**: water mesh (`Water.tsx`, polar mesh per lake), terrain
+  colours (`terrainGeometry.ts`, sand banks and lake beds per lake), ground cover, decorations,
+  minimap (`isWater`), ambience (`shoreDistance(lakes)`), order snapping (`isWater`).
+
+## 2. Layout
+
+The map is 320 × 320, like Four Corners. The corners hold the starts at (±100, ±100), turned
+toward the middle, with the same village (`SKIRMISH_SETTLEMENT`) and heroes.
+
+```
+ +-----------------+~~~~~+-----------------+
+ |                 |~bay~|                 |
+ |   NW home       |~~~~~|       NE home   |
+ |     [TH]        |~~~~~|        [TH]     |
+ |                 |~~~~~|                 |
+ |            \\   ~~~~~~~   //            |
+ |          neck \\ ~moat~ //neck          |
+ +~~~~~~~~~~~~~~~ ( HUB  ⛩ ) ~~~~~~~~~~~~~~+   ~ = water
+ |          neck // ~~~~~~ \\neck          |
+ |            //   ~~~~~~~   \\            |
+ |                 |~~~~~|                 |
+ |     [TH]        |~~~~~|        [TH]     |
+ |   SW home       |~bay~|       SE home   |
+ +-----------------+~~~~~+-----------------+
+```
+
+- **Bays**: four strips of water along the axes, from the moat to the map edge and on under the
+  border mountains, about **36 wide**.
+- **Hub**: a dry disc of radius ~42 at the centre: the Shrine, its camp ring, the middle
+  deposits and contested quarries.
+- **Moat**: a ring of water around the hub, from r ≈ 42 to r ≈ 64.
+- **Necks**: one land causeway per start along its diagonal, ~28 wide, across the moat. A
+  neck is each home's only door, a choke point a player can defend (or wall: walls can be
+  breached, so this is a strategy, not an exploit).
+- **Resources**: the home resources are those of Four Corners (iron and gold along the edges,
+  each with a small camp, groves, home and outer quarries), in village coordinates, so every
+  start gets exactly the same. Four Corners' contested quarries sit on the axes, which are
+  water here, so they move onto the hub between the necks. The middle gets **4 deposits** on
+  the axes at the hub's rim: gold north and south, iron east and west. Each start then sits
+  next to one gold and one iron. Four Corners has 2 middle deposits, which would sit closer
+  to some starts than to others.
+- **Distances**: about 141 from each Town Hall to the Shrine, as on Four Corners.
+
+The numbers above are starting values. W.2 sets the final ones, and the validation tests
+in §3 check them.
+
+## 3. How the generator guarantees "connected only through the middle"
+
+### 3.1 By construction: a new kind of water, the sea
+
+`MapDefinition.water` gets an optional **`sea`** next to `lakes`:
+
+```ts
+sea: {
+  level: -1.2,            // one fixed water level for the whole sea (no steps)
+  depth: 2.4,             // depth of the bed in open water
+  hub: { radius: 42 },    // dry land at the centre
+  moat: { outer: 64 },    // water ring around it
+  bayHalfWidth: 18,       // water strips along the axes
+  neckHalfWidth: 14,      // dry causeways along the diagonals
+  shoreNoise: 3,          // shoreline wobble, world units (±)
+}
+```
+
+The water mask is a **signed distance field** made from these few shapes (land = hub ∪ necks ∪
+(quadrants − bays − moat)), plus value noise for a natural shoreline. It uses only `+ − × min
+max sqrt` and the existing `valueNoise2D`, with no trigonometry, so every JS engine gets the
+same bits (the lakes use `atan2`; the sea doesn't need it).
+
+- **Terrain** (`createHeightField`): on land, the height is lifted so the ground stays at least
+  0.4 above sea level, with sandy beaches. Under water it is carved to `level − depth`, with a
+  quick drop near the shore, like the lakes. Inside the playable area the sea is carved *after*
+  the border ramp. This keeps foothills from closing a bay at the map edge, so the bays really
+  run to the edge and on under the mountains.
+- **Necks and hub**: they get plateau-like height shaping: the neck is a ramp from home height
+  to hub height whose slope stays below `NAV_RULES.maxStep`, so steepness can never cut a
+  neck. Like roads, they are kept clear of the forest scatter and of groves, so trees can't
+  close them.
+- **Water rules stay one interface**: `WaterMap.isWater(x, z, margin)` keeps its meaning for
+  lakes. For the sea the margin becomes world units (a fixed conversion factor). There is a
+  new `water.shoreDistance(x, z)` that the client uses for colours and sound.
+
+### 3.2 Symmetry, so the map is fair by construction
+
+The map sets `symmetry: 4`:
+
+- **Terrain noise** (hills, forest mask, shoreline noise) is sampled in *folded* coordinates.
+  Every point is turned (exactly, with `turnPoint`) into the north-west quadrant before
+  sampling, so all four quadrants are identical. The fold seams lie on the axes, which are
+  under the bays, and in the hub, which is a flat plateau, so no seam shows.
+- **Trees and rocks** are scattered in one quadrant only, then copied three times with quarter
+  turns. Ids stay stable and deterministic.
+- The cost: the four quadrants look alike, which a sharp-eyed player will notice. On a
+  competitive 4-player map I think that's the right price for exact fairness. The other
+  option is Four Corners' approach: random terrain with hand-placed, equal resources. That
+  gives more variety, but the forests and hills differ between starts.
+
+### 3.3 Validation (tests, plus a check in dev builds)
+
+`checkLandRoutes(world)` in `@roe/sim` runs on the static nav grid (terrain, water, trees and
+rocks, no buildings):
+
+1. Every start's Town Hall door lies in one region.
+2. With the hub disc removed, the land splits into **exactly 4 large regions**, each holding
+   exactly one start. This proves that the only land route runs through the middle.
+3. Each neck is at least 22 walkable cells wide, measured by cross-sections along the
+   diagonal.
+4. **Minimum water width** between land of different home regions is at least `maxCrossReach
+   + margin`, where `maxCrossReach` is computed from game data: the largest unit or tower
+   attack range, unit sight and tower sight. If a later balance change gives some unit 40
+   range, this test fails and points at the map.
+
+Because the world is pure data plus a seed, if these tests pass in CI, every client and the
+server get the same valid map. They also run in `createWorld` in dev builds and throw a clear
+message ("neck 2 is only 14 cells wide") while I tune the numbers.
+
+## 4. Fairness, measured (tests in W.2)
+
+- The ore, stone and tree count within 70 of each Town Hall is **equal** across the four
+  starts. With symmetry this is exact, not "within 10 %".
+- The A* route length from each Town Hall door to the Shrine's capture ring is equal to within
+  1 cell, and so is the length to each middle deposit's nearest side (each start: one gold and
+  one iron at the same distance).
+- Buildable cells per home are equal.
+- **3-player and 2-player games**: all travel between starts goes through the hub, so it
+  doesn't matter which quadrant stays empty. Every start is the same distance from every
+  other start and from the empty quadrant. (On Four Corners, neighbours are closer than
+  opposite corners.) Two players take opposite corners (slots 0 and 1), as now.
+
+## 5. Pathfinding
+
+- **A separate `WATER` nav bit** (value 32; the flags byte has room) is set alongside `STATIC`,
+  so rules can ask "is there water between us?" without confusing it with cliffs. Walkability
+  doesn't change.
+- **Zones**: when the world is made, each land cell gets a zone: hub, or home 1–4 (the same flood
+  fill as validation step 2). This is static, derived data and never in `GameState`.
+- **Long routes**: a path from one home to another needs a big detour, and plain A* with a
+  straight-line heuristic first explores much of the home quadrant (about 20 000 cells) facing
+  the bay, so it could hit the 30 000 cap and stop at the shore. **I measure first** (worst
+  case: Town Hall to the neighbouring Town Hall). If any search on the map comes within ~50 %
+  of the cap, `findPath` routes across zones through **gates**: the map gives each neck's two
+  ends; a route from zone A to zone B becomes legs `from → neck A → hub → neck B → to`, and
+  each leg is a short, ordinary A*. This is deterministic and cheaper than raising the cap. On
+  maps without a sea nothing changes.
+- **Clicks into water**: the existing `orderPoint` / `nearestWalkablePoint` snapping applies,
+  so units go to the nearest shore. The minimum water width is 36 and the snap radius 12 cells,
+  so a click in mid-water near the far shore ends on that far shore, and the units walk round
+  through the hub. That is what the player asked for, but it can be a long trip; the move
+  marker shows where they will end up.
+
+## 6. Combat across water and the AI
+
+### Rules (sim)
+
+- Projectiles and sight cross water already, and nothing changes there. Because of §3.3.4,
+  water outside the hub is wider than any attack range or unit sight, so in practice ranged
+  fire across water happens only near the hub, between a neck and the hub's shore, and with
+  hero abilities (Volley range 13, Eagle Eye reveals at 60).
+- **Melee units** don't pick (or keep) an enemy when the straight line to it crosses `WATER`
+  cells. Otherwise a swordsman would set off on a 250-unit trip round through the hub after a
+  unit it saw across the water.
+- **Ranged units** may shoot across water at targets already in range, but don't chase across
+  water: out of range, with water in between, they drop the target. Units ordered to attack
+  something across water still walk round, since the player asked for that.
+- Towers shoot whatever is in range, as now.
+
+### AI (sim/ai)
+
+- **Marches**: maps with a sea give `marchLegs` a route through the gates (own neck, hub,
+  target's neck, target) instead of the inner-square corners. Hops follow these legs, so every
+  hop point lies on land; a test checks that every leg sample is walkable. Four Corners keeps
+  its current logic unchanged.
+- **Shrine expeditions**: the existing P.7 logic (go when strong enough, take back from an
+  enemy, mine by the held shrine) works unchanged; only the route goes through its own neck,
+  and the stand point (`shrineStand`, "on its own side") then faces its own neck. On this map
+  the hub is also the only road to anyone, so holding it matters more. I won't tune the AI's
+  priorities blindly: I run the tournament first (below), and change things only if it
+  shows a problem.
+- **Choosing an attack target** uses route length through the hub instead of straight-line
+  distance. With symmetry these are all equal, but this keeps the choice right on any future
+  water map.
+- **Base defence**: enemies in a *different zone* don't count as an attack on its base
+  (`defendRadius` 20). Otherwise an enemy army walking along the far shore of a bay could pull
+  its army out on a long march to nowhere.
+- **Scouting and retreat** use the same routes.
+- **Walls**: the AI's wall planner must never close its own neck completely. It leaves a gate,
+  as it does now; there is a test for this.
+- **Tournament**: `playMatch` and `aiMatch` get a map parameter. Acceptance on Shrine Isles,
+  for the full personality × difficulty grid:
+  - no A* search hits the cap,
+  - no army stays stuck at a shore for more than 60 s (it has a goal but hasn't moved),
+  - Hard computer players take the Shrine in most matches,
+  - the share of decided matches is in the same range as on Four Corners.
+
+  Four Corners results must be the same as before (same seeds, same outcomes), since
+  nothing there changes.
+
+## 7. Rendering (client)
+
+- **Sea mesh**: one regular grid at sea level covering the water mask plus a 3-unit shore band,
+  about 1.5-unit spacing. Triangles on dry land are dropped. That is about 13 000 vertices in
+  one draw call. Each vertex gets the same `aDepth` attribute as the lakes, so it uses **the
+  same shader**: depth gradient, foam line along the shore, soft edge where it meets the
+  terrain. The shader moves to a shared `waterMaterial.ts`, and lakes look exactly as now.
+- **Where the bays meet the border mountains**: the water runs a few units beyond the playable
+  edge and ends at the mountain foot, which the border fog already softens.
+- **Terrain colours**: sandy banks and muddy beds come from `shoreDistance` and the water
+  level, so lakes and sea share them.
+- **Grass, flowers, decorations, minimap**: they already ask `isWater`, so nothing new is
+  needed beyond the margin conversion.
+- **Ambience**: the existing shore sound uses `shoreDistance` (taken straight from the SDF),
+  so the bays and moat sound like the lakes. No new sound assets.
+- **Fog of war**: unchanged; water doesn't block sight.
+- **Browser check (W.3)**: muted headless Chrome screenshots of a neck, a bay meeting the
+  mountains, the hub, the minimap, and the frame time compared with Four Corners.
+
+## 8. Determinism and multiplayer safety
+
+- The map is declarative data in `@roe/game-data` (`as const satisfies MapDefinition`). The
+  world, water, zones and gates are all derived deterministically from it, never sent over
+  the network and never stored in `GameState`.
+- No new commands. Building on water is already rejected by `placement.ts` (`'water'`), and
+  moving into water already snaps to the shore, on client and server alike.
+- **A map registry**: `SKIRMISH_MAPS` in `@roe/game-data`, keyed by id. The client chooses by
+  id. When rooms get map choice, the server looks the id up there and rejects unknown ids, so
+  a client can never send map data. The server's single shared world becomes a cache keyed
+  by map id. This is a small change now; the lobby comes with the multiplayer phase.
+- **World fingerprint**: a test pins a hash of the nav grid flags, decorations and zones for
+  each map. It catches accidental changes to the world, and it proves that Four Corners and
+  the prototype map are **bit-for-bit unchanged** by the sea code, so existing saves keep
+  loading (`SAVE_VERSION` stays 3). Saves record the map id and content hash as now; the
+  new map is added to `CONTENTS`.
+- The AI runs in the sim, so the same routes and decisions happen on the server.
+
+## 9. Map choice in the menu
+
+- `SkirmishSetup` gets a **map picker** above the seats, with two cards: Four Corners and
+  Shrine Isles. Each card has its name, "2–4 players", one line of description and a **small
+  preview**: a 96 × 96 canvas drawn from the water mask and the start positions. This is
+  cheap: it samples `isWater` about 9 000 times, without making a whole world.
+- The URL becomes `?map=<id>&teams=…`. `matchConfig` checks the id against `SKIRMISH_MAPS`;
+  an unknown id falls back to Four Corners. The old `map=skirmish` keeps working, so links
+  and dev scripts don't break. The last chosen map is remembered with the rest of the
+  skirmish form.
+- The save list shows the map's name.
+
+## 10. Milestones
+
+Each one: `check` + `build`, tests, a browser check if visual (muted, and servers and
+browsers closed afterwards), commit, push, stop for review.
+
+- **W.1 Sea in the shared world model.** The `sea` definition, SDF mask, terrain carving,
+  symmetry fold, symmetric decoration scatter, `WATER` nav bit, zones. Fingerprint tests
+  prove Four Corners and the prototype map are unchanged; a small test map covers the sea.
+- **W.2 The Shrine Isles map.** Data, `checkLandRoutes`, fairness tests, registry, and a
+  dev-only URL to open it. Tuning numbers until validation passes.
+- **W.3 Water rendering.** Sea mesh, shared water material, shore colours, ambience, minimap.
+  Browser check and frame-time measurement.
+- **W.4 Pathfinding and combat across water.** Measure A* first; gate routing if needed;
+  melee/ranged rules for targets across water. Unit tests.
+- **W.5 AI on the water map.** Routes, defence by zone, target choice, wall gate; tournament
+  on both maps with the acceptance criteria in §6.
+- **W.6 Map choice in the menu.** Picker, preview, URL, saves, server lookup by id.
+- **W.7 Review.** Docs (`architecture.md`, `status.md`, `game-design.md` maps section), a
+  full playtest pass in the browser, and a list of what is left.
+
+## 11. Out of scope (explicitly)
+
+Boats, transport and naval units; bridges players can build; units that swim or fly;
+docks and fishing; random map generation from other seeds (the shapes are seeded, but only
+the authored seed is validated; other seeds come later and would pass the same
+`checkLandRoutes` gate); a map editor.
+
+## 12. Decisions I need from you
+
+1. **Exact 4-fold symmetry** (identical quadrants, §3.2): recommended. The alternative is
+   Four Corners-style equal resources with random terrain.
+2. **Water wider than any range or sight** (no fire across water outside the hub, §3.3.4):
+   recommended, because it keeps bases from being harassed across a bay without boats. The
+   alternative is a few narrow straits where archers can duel across; that's more tactical,
+   but more AI work.
+3. **Four middle deposits** (gold N/S, iron E/W) instead of Four Corners' two: recommended
+   for fairness.
+4. **Name**: "Shrine Isles", or a name you prefer.
