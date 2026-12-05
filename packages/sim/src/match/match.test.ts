@@ -82,7 +82,11 @@ describe('match setup', () => {
   it('builds only the occupied slots', () => {
     const { world, state } = skirmishMatch([1, 2]);
     expect(world.slots.map((s) => s.index)).toEqual([0, 1]);
-    expect(state.buildings).toHaveLength(26);
+    // Two settlements of 13 and the Shrine of Eternia in the middle.
+    expect(state.buildings).toHaveLength(27);
+    expect(state.buildings.filter((b) => b.ownerId === null).map((b) => b.type)).toEqual([
+      'shrine',
+    ]);
   });
 
   it('turns each village so that it faces the middle', () => {

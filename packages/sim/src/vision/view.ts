@@ -48,6 +48,8 @@ export interface PlayerView {
   readonly casts: GameState['casts'];
   /** Mission progress (public: the waves are announced). */
   readonly mission: GameState['mission'];
+  /** Who holds the shrines (public: taking one is announced to everyone). */
+  readonly shrines: GameState['shrines'];
 }
 
 /**
@@ -132,5 +134,6 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
       ),
     casts: state.casts.filter((c) => allied(c.ownerId) || isVisible(vision, c.x, c.z)),
     mission: state.mission,
+    shrines: state.shrines,
   };
 }

@@ -432,6 +432,26 @@ export const BUILDINGS = {
     maxPerPlayer: 1,
     researches: true,
   },
+  shrine: {
+    id: 'shrine',
+    material: 'stone',
+    name: 'Shrine of Eternia',
+    description:
+      'Holy ground in the middle of the land: whoever holds it gains gold, and its light heals their units and teaches their heroes.',
+    // A stand-in: the Library's chapel, tinted pale gold, until a model of its own.
+    modelPath: hexagonModel('building_church'),
+    temporary: true,
+    tint: '#f2dc9a',
+    scale: H,
+    footprint: { w: 4.5, d: 5 },
+    rotationOffset: 0,
+    buildable: false,
+    demolishable: false,
+    cost: {},
+    buildTime: 1,
+    maxBuilders: 1,
+    sight: 0,
+  },
   palisade: {
     id: 'palisade',
     material: 'wood',

@@ -115,6 +115,35 @@ fairness (equal distance). Older saves stop loading if the map definition change
 Decision for you: are these three bonuses right, or do you want another (e.g. research
 discount, extra vision)?
 
+**Done:** as proposed, with these differences found while building it:
+
+- The middle camp stays one camp of 24 at (0, 0), its guards standing on a square ring 5.5
+  around the shrine (inside the capture radius, so it must be cleared first). Four camps on the
+  diagonals were tried first and dropped: they stood on the corner-to-corner routes.
+- The landmark clears the ground around it (radius 12) **after** the trees are scattered.
+  Leaving it out of the scatter instead changed the random sequence and with it every forest on
+  the map; a test match series showed Hard Balanced overrun in 11 of 12 seeds instead of 5.
+- Bonuses go to the holder only (not its allies); heal and experience come in 5-second steps
+  (5 health, 5 experience). Owner shown by the shrine's roof, the ring, the minimap and a banner
+  for everyone; no sound yet (none fitting).
+- `SAVE_VERSION` 2 → 3.
+
+Personality tournament (Four Corners, duels, seeds 1–6 from both sides, 45-minute limit), wins of
+the first named – the second, undecided left out:
+
+| pairing                        | before | after |
+| ------------------------------ | ------ | ----- |
+| Normal Balanced vs Aggressive  | 10–2   | 9–3   |
+| Normal Balanced vs Defensive   | 1–6    | 0–6   |
+| Normal Aggressive vs Defensive | 3–4    | 3–4   |
+| Hard Balanced vs Aggressive    | 7–5    | 7–5   |
+| Hard Balanced vs Defensive     | 0–11   | 0–9   |
+| Hard Aggressive vs Defensive   | 2–8    | 1–9   |
+| decided                        | 59/72  | 56/72 |
+
+No refused commands either way; no AI code changed. The before run was repeated in a separate
+checkout of the previous commit with the same result.
+
 ## P.7 Computer players go for the centre (separate step)
 
 Today the AI never looks beyond 70 from its Town Hall, so it ignores the centre. Plan:

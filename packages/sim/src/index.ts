@@ -253,6 +253,7 @@ export {
 export { boostOf, isStunned } from './heroes/status.js';
 export type { CastTarget } from './state/units.js';
 export { REVIVE_TICKS, reviveStatus, type Grave, type ReviveStatus } from './heroes/graves.js';
+export { CAPTURE_TICKS, type ShrineState, type Shrines } from './landmarks/shrines.js';
 export { hashState } from './save/hash.js';
 export {
   decodeSave,

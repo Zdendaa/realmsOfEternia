@@ -4,6 +4,7 @@ import { recordDecisions, thinkAi, type AiCommand } from '../ai/think.js';
 import { applyCommand, type CommandResult } from '../commands/applyCommand.js';
 import type { IssuedCommand } from '../commands/types.js';
 import { applyBuildingHits } from '../combat/buildings.js';
+import { updateShrines } from '../landmarks/shrines.js';
 import { payBounties } from '../combat/bounty.js';
 import { runTriggers, triggersOf } from '../mission/mission.js';
 import { applyHits, Hits, removeCorpses } from '../combat/damage.js';
@@ -53,8 +54,9 @@ export interface StepResult {
  * arrows landing → behavior (serfs: tasks, gathering, deliveries;
  * workers: harvesting, farming; fighters: targets, chases, strikes) → the tick's damage
  * and deaths (units; then buildings, which fall into ruins with their workers) → route invalidation → path planning → walking → separation → construction
- * and repair work → workers for production buildings that have none (housing permitting) → trained
- * units leaving their building → research finishing → mission triggers that are due → removal
+ * and repair work → shrines (capture, gold, blessing) → workers for production buildings that
+ * have none (housing permitting) → trained units leaving their building → research
+ * finishing → mission triggers that are due → removal
  * of corpses that have lain long enough. `ctx` is synced along the
  * way and left matching the returned state. The given state is never mutated. The tick's
  * events are collected at the end; they are output only.
@@ -188,6 +190,17 @@ export function stepGame(
     units,
   );
   const { buildings, upgrades } = progressUpgrades(built.buildings, current.upgrades, current.tick);
+  // Shrines: their bars move for whoever stands there alone; holders gain gold, healing
+  // and hero experience.
+  const held = updateShrines(
+    current.teams,
+    current.tick,
+    buildings,
+    units,
+    current.shrines,
+    repaired.stocks,
+    current.research,
+  );
 
   // Production buildings without a worker get one while their owner has free housing.
   const hired = hireWorkers(
@@ -247,7 +260,8 @@ export function stepGame(
     buildings,
     construction,
     resourceNodes: economic.resourceNodes,
-    stocks: repaired.stocks,
+    stocks: held.stocks,
+    shrines: held.shrines,
     fields: standing.fields,
     buildingDamage: repaired.buildingDamage,
     ruins: standing.ruins,

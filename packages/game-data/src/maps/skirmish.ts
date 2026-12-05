@@ -109,6 +109,21 @@ const contestedQuarries: GroveDefinition[] = ([0, 1, 2, 3] as const).map((turn) 
 
 const groves = [...homeGroves, ...outerQuarries, ...contestedQuarries];
 
+/**
+ * The middle's guards: one big camp standing around the Shrine (a ring just outside its
+ * walls), as far from every start, within reach of the gold and the iron in the middle.
+ */
+const middleCamp: CampDefinition = {
+  x: 0,
+  z: 0,
+  ring: 5.5,
+  units: [
+    { unit: 'skeletonWarrior', count: 10 },
+    { unit: 'skeletonMinion', count: 8 },
+    { unit: 'skeletonArcher', count: 6 },
+  ],
+};
+
 /** The lakes, one between each two neighbouring corners. */
 const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
   ...turnPoint({ x: 0, z: -64 }, turn),
@@ -120,7 +135,7 @@ const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
 /**
  * The map for 2–4 players: a start in each corner with its own iron and gold along the
  * edges (each guarded by a small camp) and its own quarries, a rich, heavily guarded middle
- * and four quarries between the starts to fight over.
+ * with the Shrine of Eternia, and four quarries between the starts to fight over.
  * No mission: the last side with a Town Hall wins.
  */
 export const SKIRMISH_MAP = {
@@ -141,18 +156,10 @@ export const SKIRMISH_MAP = {
     { kind: 'gold', x: 0, z: -15, radius: 3, amount: 800 },
     { kind: 'iron', x: 0, z: 15, radius: 3, amount: 900 },
   ],
-  camps: [
-    ...homeCamps,
-    {
-      x: 0,
-      z: 0,
-      units: [
-        { unit: 'skeletonWarrior', count: 10 },
-        { unit: 'skeletonMinion', count: 8 },
-        { unit: 'skeletonArcher', count: 6 },
-      ],
-    },
-  ],
+  camps: [...homeCamps, middleCamp],
+  // The prize in the middle: whoever holds it gains gold, healing and hero experience.
+  // Open ground around it (the capture ring and a margin to fight on).
+  landmarks: [{ building: 'shrine', x: 0, z: 0, rotation: 0, clearing: 12 }],
   groves,
   decorations: [
     {

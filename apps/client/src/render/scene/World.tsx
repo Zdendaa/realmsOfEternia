@@ -25,6 +25,9 @@ import { Water } from './Water';
 import { Walls } from '../walls/Walls';
 import { useStableFootprints } from './useStableFootprints';
 import { TowerToppers } from '../towers/TowerToppers';
+import { useGameStore } from '../../state/gameStore';
+import { shrineHoldersKey, withShrineHolders } from '../../state/shrines';
+import { ShrineMarkers } from './ShrineMarkers';
 import { UpgradeScaffolds } from '../towers/UpgradeScaffolds';
 
 interface WorldProps {
@@ -53,10 +56,12 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
   // terrain and the cosmetic layers follow the real buildings.
   const known = useKnownBuildings();
   const exploredRuins = useExploredRuins();
+  // A held shrine is drawn in its holder's colors; this key changes only when one changes hands.
+  const shrineHolders = useGameStore((s) => shrineHoldersKey(s.state.shrines));
   // Finished buildings are instanced per model; sites get their own construction look.
   const placedBuildings = useMemo(
     () =>
-      known
+      withShrineHolders(known, shrineHolders ? useGameStore.getState().state.shrines : {})
         .filter((b) => b.status === 'complete' && !isWall(b.type))
         .map((b): OwnedBuilding => ({
           ...toPlacedFootprint(b),
@@ -65,7 +70,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
           id: b.id,
           ownerId: b.ownerId,
         })),
-    [known, heights],
+    [known, heights, shrineHolders],
   );
   // Complete buildings with a crop (fields) draw it per plot, by the state of the field.
   const cropFields = useMemo(
@@ -166,6 +171,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
       <Walls walls={walls} heights={heights} />
       <TowerToppers towers={towers} heights={heights} />
       <UpgradeScaffolds buildings={known} heights={heights} />
+      <ShrineMarkers buildings={buildings} heights={heights} />
     </>
   );
 }

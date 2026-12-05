@@ -58,8 +58,9 @@ export function eventsFor(
       case 'researched':
       case 'decided':
         return event.ownerId === player;
-      // Waves are announced to everyone.
+      // Waves and shrines changing hands are announced to everyone.
       case 'wave':
+      case 'shrineTaken':
         return true;
     }
   });

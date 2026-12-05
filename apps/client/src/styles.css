@@ -1197,3 +1197,36 @@ body,
   width: 100%;
   accent-color: var(--hud-accent);
 }
+
+/* The Shrine of Eternia: who holds it (banner below the mission alert) and its panel. */
+.shrine-alert {
+  top: 144px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  font-weight: 600;
+  border-color: #f2dc9a;
+  color: #fff3cf;
+}
+
+.shrine-panel p {
+  margin: 4px 0;
+}
+
+.shrine-progress {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.shrine-gifts {
+  margin: 6px 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e9dcae;
+}
+
+.shrine-progress .hero-bar > span {
+  background: #f2dc9a;
+}

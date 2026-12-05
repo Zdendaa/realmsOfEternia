@@ -13,6 +13,7 @@ import { isAlive, type UnitInstance } from '../state/units.js';
 import { FLAT_MAP, TOWN } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
+import { ringOffsets } from './camps.js';
 import { MONSTER_PLAYER } from './hostility.js';
 
 /** The flat map with one camp 30 units west of the Town Hall. */
@@ -156,5 +157,21 @@ describe('monster camps', () => {
       return JSON.stringify(g.state);
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('ringOffsets', () => {
+  it('spreads guards evenly around a square, on its edge', () => {
+    const spots = ringOffsets(8, 2);
+    expect(spots).toEqual([
+      { x: -2, z: -2 },
+      { x: 0, z: -2 },
+      { x: 2, z: -2 },
+      { x: 2, z: 0 },
+      { x: 2, z: 2 },
+      { x: 0, z: 2 },
+      { x: -2, z: 2 },
+      { x: -2, z: 0 },
+    ]);
   });
 });

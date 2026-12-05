@@ -242,7 +242,7 @@ describe('saving a match', () => {
         ],
         "decorations": [
           "1ab4522f4dd1a7",
-          "3fa88b62b99d1",
+          "1f2d591fa0b107",
         ],
         "heroes": [
           "cooldowns",
@@ -267,6 +267,7 @@ describe('saving a match', () => {
           "resourceNodes",
           "reveals",
           "ruins",
+          "shrines",
           "stats",
           "stocks",
           "teams",
@@ -295,7 +296,7 @@ describe('saving a match', () => {
           "x",
           "z",
         ],
-        "version": 2,
+        "version": 3,
       }
     `);
   });

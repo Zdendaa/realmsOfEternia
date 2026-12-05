@@ -2,6 +2,7 @@ import {
   BUILDINGS,
   DECORATION_BODIES,
   type BuildingDefinition,
+  type BuildingId,
   type SettlementLayout,
 } from '@roe/game-data';
 import {
@@ -44,8 +45,8 @@ export interface PlacedBuilding extends PlacedFootprint {
   definition: BuildingDefinition;
   /** Ground height under the building (its flattened level). */
   y: number;
-  /** The start slot whose settlement it belongs to. */
-  slot: number;
+  /** The start slot whose settlement it belongs to; null: a map landmark, owned by no one. */
+  slot: number | null;
 }
 
 /** A start slot with a starting settlement. */
@@ -118,7 +119,7 @@ export function createWorld(
   const slots: WorldSlot[] = startSlotsOf(map)
     .map((slot, index) => ({ ...slot, index }))
     .filter((slot) => occupied?.includes(slot.index) ?? true);
-  const footprints = slots.flatMap((slot) =>
+  const settlements = slots.flatMap((slot) =>
     settlement.buildings.map((placement) => {
       const definition = BUILDINGS[placement.building];
       return {
@@ -126,10 +127,24 @@ export function createWorld(
         ...toSlotPoint(slot, placement),
         rotation: placement.rotation + (slot.quarterTurns * Math.PI) / 2,
         footprint: definition.footprint,
-        slot: slot.index,
+        slot: slot.index as number | null,
       };
     }),
   );
+  // Landmarks come after every settlement, so the starting buildings keep their ids.
+  const landmarks = (map.landmarks ?? []).map((landmark) => {
+    const definition = BUILDINGS[landmark.building as BuildingId] as BuildingDefinition | undefined;
+    if (!definition) throw new Error(`Unknown landmark "${landmark.building}" on map "${map.id}"`);
+    return {
+      definition,
+      x: landmark.x,
+      z: landmark.z,
+      rotation: landmark.rotation,
+      footprint: definition.footprint,
+      slot: null,
+    };
+  });
+  const footprints = [...settlements, ...landmarks];
 
   const terrain = createHeightField(map);
   const heights = flattenHeightField(terrain, footprints);
@@ -148,7 +163,7 @@ export function createWorld(
   const pathChecks = paths.map((path) => ({ path, bounds: boundsOf(path, pathReach) }));
   // One box per settlement, so the empty land between them is rejected cheaply.
   const settlementChecks = slots.map((slot) => {
-    const own = footprints.filter((f) => f.slot === slot.index);
+    const own = settlements.filter((f) => f.slot === slot.index);
     return { own, bounds: boundsOf(own, 12) };
   });
   const deposits = map.deposits ?? [];
@@ -165,7 +180,15 @@ export function createWorld(
       ({ path, bounds }) => inBounds(bounds, x, z) && distanceToPolyline(path, x, z) < pathReach,
     );
 
-  const decorations = scatterDecorations(map, { heights, isBlocked, bodies: DECORATION_BODIES });
+  // Landmarks only clear the trees and rocks standing on them afterwards: kept out of the
+  // scatter, they would change its random sequence and with it every forest on the map.
+  const clearings = (map.landmarks ?? []).map((l) => ({ ...l, radius: l.clearing ?? 0 }));
+  const onLandmark = (x: number, z: number) =>
+    landmarks.some((f) => distanceToFootprint(f, x, z, BUILDING_CLEARANCE) === 0) ||
+    clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.radius);
+  const decorations = scatterDecorations(map, { heights, isBlocked, bodies: DECORATION_BODIES })
+    .filter((d) => !onLandmark(d.x, d.z))
+    .map((d, id) => (d.id === id ? d : { ...d, id }));
 
   return {
     map,

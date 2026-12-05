@@ -32,6 +32,7 @@ import type { SimWorld } from '../world/createWorld.js';
 import { RIPE_FIELD, type FieldState } from './fields.js';
 import type { Cast, Reveal } from '../heroes/abilities.js';
 import type { Grave } from '../heroes/graves.js';
+import { initialShrines, type Shrines } from '../landmarks/shrines.js';
 import { spawnHero } from '../heroes/heroes.js';
 import { createUnit, type UnitInstance } from './units.js';
 import { atFullHealth } from '../research/stats.js';
@@ -146,6 +147,8 @@ export interface GameState {
   readonly stats: Readonly<Record<PlayerId, PlayerStats>>;
   /** Fallen heroes waiting to be revived. */
   readonly graves: readonly Grave[];
+  /** Who holds each Shrine and how far its bar is, by building id (public). */
+  readonly shrines: Shrines;
   /** Abilities that took effect in the last moments, for every screen to show. */
   readonly casts: readonly Cast[];
   /** Stretches of the map abilities show through the fog. */
@@ -193,7 +196,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
       x: b.x,
       z: b.z,
       rotation: b.rotation,
-      ownerId: holders[b.slot] ?? null,
+      ownerId: b.slot === null ? null : (holders[b.slot] ?? null),
       status: 'complete',
     };
   });
@@ -255,6 +258,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     outcome: {},
     stats: {},
     graves: [],
+    shrines: initialShrines(buildings),
     casts: [],
     reveals: [],
     nextEntityId,

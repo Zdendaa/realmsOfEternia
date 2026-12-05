@@ -18,6 +18,7 @@ import { SelectionBox } from './ui/SelectionBox';
 import { SelectionPanel } from './ui/SelectionPanel';
 import { OutcomeOverlay } from './ui/OutcomeOverlay';
 import { MissionAlert } from './ui/MissionAlert';
+import { ShrineAlert } from './ui/shrine/ShrineAlert';
 import { GameMenu } from './ui/menu/GameMenu';
 import { ResearchToast } from './ui/research/ResearchToast';
 
@@ -38,6 +39,7 @@ export default function Game() {
       <SelectionBox />
       <AimHint />
       <MissionAlert />
+      <ShrineAlert />
       <ResearchToast />
       <OutcomeOverlay />
       <GameMenu />

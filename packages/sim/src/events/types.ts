@@ -66,6 +66,8 @@ export type SimEvent =
   | (HeroAt & { kind: 'heroRevived' })
   /** A tree felled or a rock used up. */
   | (At & { kind: 'nodeDepleted'; nodeId: number; node: DecorationKind })
+  /** A shrine changing hands (announced to everyone): its new holder, or null when lost. */
+  | (BuildingAt & { kind: 'shrineTaken'; previous: PlayerId | null })
   /** A mission's monsters setting out (announced to everyone). */
   | { kind: 'wave'; triggerId: string }
   /** The game being decided for one player. */

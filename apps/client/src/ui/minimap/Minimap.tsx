@@ -24,6 +24,7 @@ import {
 } from './layers';
 import { minimapTransform } from './transform';
 import { viewRectangle } from './viewRect';
+import { withShrineHolders } from '../../state/shrines';
 
 /** Draws the minimap on `canvas`, reusing the layers that haven't changed. */
 function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
@@ -50,7 +51,7 @@ function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
     context.drawImage(terrain.canvas, 0, 0);
     drawBuildings(
       context,
-      knownBuildings(state),
+      withShrineHolders(knownBuildings(state), state.shrines),
       (building) => toPlacedFootprint(building).footprint,
       transform,
       pixelRatio,

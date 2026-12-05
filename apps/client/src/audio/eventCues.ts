@@ -59,6 +59,9 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
       return event.ownerId === player ? notice('heroRevived') : null;
     case 'nodeDepleted':
       return at(DEPLETED_SOUNDS[event.node], event);
+    // Shown as a banner (`ShrineAlert`); no fitting sound yet.
+    case 'shrineTaken':
+      return null;
     // Alerts of their own (`alerts.ts`).
     case 'heroFell':
     case 'wave':

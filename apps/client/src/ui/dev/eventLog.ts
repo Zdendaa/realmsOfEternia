@@ -51,6 +51,8 @@ export function describeEvent(event: SimEvent): string {
       return `${event.hero} of ${event.ownerId}`;
     case 'nodeDepleted':
       return event.node;
+    case 'shrineTaken':
+      return `${event.ownerId ?? 'no one'} (was ${event.previous ?? 'no one'})`;
     case 'wave':
       return event.triggerId;
     case 'decided':

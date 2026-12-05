@@ -41,6 +41,7 @@ import { Upgraded } from './research/Upgraded';
 import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
 import { UpgradePanel } from './UpgradePanel';
+import { ShrinePanel } from './shrine/ShrinePanel';
 
 const GATE_MESSAGES: Partial<Record<CommandIssue, string>> = {
   damaged: 'Repair the segment before making it a gate.',
@@ -413,6 +414,7 @@ function BuildingSelection() {
         </>
       )}
       {own && building.status === 'complete' && <RepairPanel building={building} />}
+      {building.type === 'shrine' && <ShrinePanel buildingId={building.id} />}
       {towerOf(building.type) && <TowerStats building={building} />}
       {own && towerOf(building.type) && building.status === 'complete' && (
         <UpgradePanel buildingId={building.id} type={building.type} />

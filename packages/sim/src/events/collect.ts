@@ -129,6 +129,26 @@ function buildingEvents({ before, after }: TickRecord, events: SimEvent[]): void
   }
 }
 
+/** Shrines that changed hands: taken by someone, or lost by their holder. */
+function shrineEvents({ before, after }: TickRecord, events: SimEvent[]): void {
+  if (after.shrines === before.shrines) return;
+  for (const [id, shrine] of Object.entries(after.shrines)) {
+    const previous = before.shrines[Number(id)]?.owner ?? null;
+    if (shrine.owner === previous) continue;
+    const building = after.buildings.find((b) => b.id === Number(id));
+    if (!building) continue;
+    events.push({
+      kind: 'shrineTaken',
+      buildingId: building.id,
+      buildingType: building.type,
+      ownerId: shrine.owner,
+      x: building.x,
+      z: building.z,
+      previous,
+    });
+  }
+}
+
 function heroEvents({ before, after }: TickRecord, events: SimEvent[]): void {
   const levels = new Map<number, number>();
   for (const u of before.units) if (u.hero) levels.set(u.id, u.hero.level);
@@ -227,6 +247,7 @@ export function collectEvents(world: SimWorld, record: TickRecord): SimEvent[] {
     events.push({ kind: 'researched', tech, ownerId: player });
   }
   heroEvents(record, events);
+  shrineEvents(record, events);
   worldEvents(world, record, events);
   return events;
 }

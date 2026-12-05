@@ -109,6 +109,24 @@ export interface CampDefinition {
   x: number;
   z: number;
   units: readonly { unit: string; count: number }[];
+  /**
+   * The guards stand evenly around a square of this half-size around (x, z) instead of in
+   * a block on it: a camp around a landmark (the Shrine of Eternia).
+   */
+  ring?: number;
+}
+
+/**
+ * A building the map itself places, owned by no one (the Shrine of Eternia): a game-data
+ * building id (checked when the world is made), its center and its rotation.
+ */
+export interface LandmarkDefinition {
+  building: string;
+  x: number;
+  z: number;
+  rotation: number;
+  /** Trees and rocks within this distance of its center are cleared (open ground around it). */
+  clearing?: number;
 }
 
 export interface WaterSettings {
@@ -164,6 +182,8 @@ export interface MapDefinition {
   levelDeposits?: boolean;
   /** Monster camps (skeletons). */
   camps?: readonly CampDefinition[];
+  /** Buildings the map places, owned by no one (see `LandmarkDefinition`). */
+  landmarks?: readonly LandmarkDefinition[];
   /** Scripted events and the map's objectives. */
   mission?: MissionDefinition;
   decorations: readonly DecorationRule[];
