@@ -1,4 +1,5 @@
 import { smoothstep, valueNoise2D } from '../noise.js';
+import { isSeaWater, resolveSea, type Sea } from './sea.js';
 import type { HeightField } from './terrain.js';
 import type { LakeDefinition, MapDefinition } from './types.js';
 
@@ -82,16 +83,23 @@ export function carveLakes(base: HeightField, lakes: readonly Lake[]): HeightFie
 /** Water lookups shared by placement rules (client now, server later). */
 export interface WaterMap {
   lakes: readonly Lake[];
+  /** The map's sea, or null. */
+  sea: Sea | null;
   /** True on open water. `margin` grows the area (in lake-radius fractions). */
   isWater(x: number, z: number, margin?: number): boolean;
 }
 
 export function createWaterMap(map: MapDefinition, base: HeightField): WaterMap {
   const lakes = resolveLakes(map, base);
+  const sea = resolveSea(map);
   return {
     lakes,
+    sea,
     isWater(x, z, margin = 0) {
-      return lakes.some((lake) => lakeDistance(lake, x, z) < 1 + margin);
+      return (
+        lakes.some((lake) => lakeDistance(lake, x, z) < 1 + margin) ||
+        (sea !== null && isSeaWater(sea, x, z, margin))
+      );
     },
   };
 }

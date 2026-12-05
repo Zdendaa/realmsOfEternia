@@ -1,6 +1,8 @@
 # Water skirmish map: plan
 
-Status: **proposed 2026-12-05, waiting for approval.** Nothing is built yet.
+Status: **approved 2026-12-05.** Decisions: equal resources on random terrain per quadrant
+(no exact copies, §3.2); water wider than any range everywhere, no straits; four middle
+deposits (gold N/S, iron E/W); name "Shrine Isles". Each milestone stops for review.
 
 A second skirmish map next to Four Corners (which stays exactly as it is). There are four
 starts, one in each corner, each on its own land. Water separates every start from the others:
@@ -43,7 +45,7 @@ string changes.
 The map is 320 × 320, like Four Corners. The corners hold the starts at (±100, ±100), turned
 toward the middle, with the same village (`SKIRMISH_SETTLEMENT`) and heroes.
 
-```
+```text
  +-----------------+~~~~~+-----------------+
  |                 |~bay~|                 |
  |   NW home       |~~~~~|       NE home   |
@@ -90,8 +92,8 @@ in §3 check them.
 sea: {
   level: -1.2,            // one fixed water level for the whole sea (no steps)
   depth: 2.4,             // depth of the bed in open water
-  hub: { radius: 42 },    // dry land at the centre
-  moat: { outer: 64 },    // water ring around it
+  hubRadius: 42,          // dry land at the centre
+  moatOuter: 64,          // water ring around it
   bayHalfWidth: 18,       // water strips along the axes
   neckHalfWidth: 14,      // dry causeways along the diagonals
   shoreNoise: 3,          // shoreline wobble, world units (±)
@@ -116,20 +118,13 @@ same bits (the lakes use `atan2`; the sea doesn't need it).
   lakes. For the sea the margin becomes world units (a fixed conversion factor). There is a
   new `water.shoreDistance(x, z)` that the client uses for colours and sound.
 
-### 3.2 Symmetry, so the map is fair by construction
+### 3.2 Fairness: equal resources on random terrain (decided)
 
-The map sets `symmetry: 4`:
-
-- **Terrain noise** (hills, forest mask, shoreline noise) is sampled in _folded_ coordinates.
-  Every point is turned (exactly, with `turnPoint`) into the north-west quadrant before
-  sampling, so all four quadrants are identical. The fold seams lie on the axes, which are
-  under the bays, and in the hub, which is a flat plateau, so no seam shows.
-- **Trees and rocks** are scattered in one quadrant only, then copied three times with quarter
-  turns. Ids stay stable and deterministic.
-- The cost: the four quadrants look alike, which a sharp-eyed player will notice. On a
-  competitive 4-player map I think that's the right price for exact fairness. The other
-  option is Four Corners' approach: random terrain with hand-placed, equal resources. That
-  gives more variety, but the forests and hills differ between starts.
+As on Four Corners: hills, forests and the shoreline come from the seed and differ between
+quadrants; everything that decides a game is placed per start in village coordinates
+(`toSlotPoint`), so it is the same for everyone: the plateau, home ore and camps, groves and
+quarries. The water shapes (hub, moat, bays, necks) are exactly symmetric; only the
+shoreline noise differs, and the width tests in §3.3 bound it.
 
 ### 3.3 Validation (tests, plus a check in dev builds)
 
@@ -141,10 +136,10 @@ rocks, no buildings):
    exactly one start. This proves that the only land route runs through the middle.
 3. Each neck is at least 22 walkable cells wide, measured by cross-sections along the
    diagonal.
-4. **Minimum water width** between land of different home regions is at least `maxCrossReach
-   - margin`, where `maxCrossReach` is computed from game data: the largest unit or tower
-     attack range, unit sight and tower sight. If a later balance change gives some unit 40
-     range, this test fails and points at the map.
+4. **Minimum water width** between land of different home regions is at least
+   `maxCrossReach` plus a margin, where `maxCrossReach` is computed from game data: the
+   largest unit or tower attack range, unit sight and tower sight. If a later balance change
+   gives some unit 40 range, this test fails and points at the map.
 
 Because the world is pure data plus a seed, if these tests pass in CI, every client and the
 server get the same valid map. They also run in `createWorld` in dev builds and throw a clear
@@ -152,12 +147,13 @@ message ("neck 2 is only 14 cells wide") while I tune the numbers.
 
 ## 4. Fairness, measured (tests in W.2)
 
-- The ore, stone and tree count within 70 of each Town Hall is **equal** across the four
-  starts. With symmetry this is exact, not "within 10 %".
+- Home ore, quarries, groves and camps are equal by placement (village coordinates). The
+  scattered forest differs; the tree count within 70 of each Town Hall must stay within
+  15 % of the others' (the home groves alone are enough to play on).
 - The A* route length from each Town Hall door to the Shrine's capture ring is equal to within
-  1 cell, and so is the length to each middle deposit's nearest side (each start: one gold and
-  one iron at the same distance).
-- Buildable cells per home are equal.
+  3 %, and so is the length to each middle deposit (each start: one gold and one iron next to
+  it).
+- Buildable area per home is within 10 % of the others'.
 - **3-player and 2-player games**: all travel between starts goes through the hub, so it
   doesn't matter which quadrant stays empty. Every start is the same distance from every
   other start and from the empty quadrant. (On Four Corners, neighbours are closer than
@@ -213,7 +209,7 @@ message ("neck 2 is only 14 cells wide") while I tune the numbers.
   priorities blindly: I run the tournament first (below), and change things only if it
   shows a problem.
 - **Choosing an attack target** uses route length through the hub instead of straight-line
-  distance. With symmetry these are all equal, but this keeps the choice right on any future
+  distance. With equal necks these are nearly equal, but this keeps the choice right on any future
   water map.
 - **Base defence**: enemies in a _different zone_ don't count as an attack on its base
   (`defendRadius` 20). Otherwise an enemy army walking along the far shore of a bay could pull
@@ -285,8 +281,8 @@ message ("neck 2 is only 14 cells wide") while I tune the numbers.
 Each one: `check` + `build`, tests, a browser check if visual (muted, and servers and
 browsers closed afterwards), commit, push, stop for review.
 
-- **W.1 Sea in the shared world model.** The `sea` definition, SDF mask, terrain carving,
-  symmetry fold, symmetric decoration scatter, `WATER` nav bit, zones. Fingerprint tests
+- **W.1 Sea in the shared world model.** _Done 2026-12-05._ The `sea` definition, SDF mask, terrain carving,
+  `WATER` nav bit, zones. Fingerprint tests
   prove Four Corners and the prototype map are unchanged; a small test map covers the sea.
 - **W.2 The Shrine Isles map.** Data, `checkLandRoutes`, fairness tests, registry, and a
   dev-only URL to open it. Tuning numbers until validation passes.
@@ -307,14 +303,9 @@ docks and fishing; random map generation from other seeds (the shapes are seeded
 the authored seed is validated; other seeds come later and would pass the same
 `checkLandRoutes` gate); a map editor.
 
-## 12. Decisions I need from you
+## 12. Decisions (2026-12-05)
 
-1. **Exact 4-fold symmetry** (identical quadrants, §3.2): recommended. The alternative is
-   Four Corners-style equal resources with random terrain.
-2. **Water wider than any range or sight** (no fire across water outside the hub, §3.3.4):
-   recommended, because it keeps bases from being harassed across a bay without boats. The
-   alternative is a few narrow straits where archers can duel across; that's more tactical,
-   but more AI work.
-3. **Four middle deposits** (gold N/S, iron E/W) instead of Four Corners' two: recommended
-   for fairness.
-4. **Name**: "Shrine Isles", or a name you prefer.
+1. Equal resources on random terrain per quadrant, as on Four Corners (not exact copies).
+2. Water wider than any range or sight everywhere; no straits.
+3. Four middle deposits: gold north and south, iron east and west.
+4. Name: "Shrine Isles".

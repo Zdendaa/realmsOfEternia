@@ -8,6 +8,7 @@ export * from './map/mission.js';
 export * from './map/types.js';
 export * from './map/terrain.js';
 export * from './map/water.js';
+export * from './map/sea.js';
 export * from './map/buildable.js';
 export * from './map/flatten.js';
 export * from './map/footprintGeometry.js';

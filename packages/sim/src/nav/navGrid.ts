@@ -21,6 +21,8 @@ const DECORATION = 4;
 const GATE = 8;
 /** Covered by a wall segment (or an unfinished gate): enemies may break through it. */
 const WALL = 16;
+/** Open water (always together with `STATIC`), so rules can tell it from cliffs. */
+const WATER = 32;
 
 export const NAV_RULES = {
   /** Side length of one navigation cell, in world units. */
@@ -117,9 +119,8 @@ export function createNavGrid(
       }
       if (col > 0) steep ||= Math.abs((heights[i - 1] as number) - h) > NAV_RULES.maxStep;
       if (row > 0) steep ||= Math.abs((heights[i - cols] as number) - h) > NAV_RULES.maxStep;
-      if (steep || !isInPlayableArea(world.map, c.x, c.z) || world.water.isWater(c.x, c.z)) {
-        flags[i] = STATIC;
-      }
+      if (world.water.isWater(c.x, c.z)) flags[i] = STATIC | WATER;
+      else if (steep || !isInPlayableArea(world.map, c.x, c.z)) flags[i] = STATIC;
     }
   }
 
@@ -246,6 +247,17 @@ export function breachableCell(grid: NavGrid, i: number, attacker: Passer): Wall
  * (null), gates are closed.
  */
 export type Passer = PlayerId | null;
+
+/** Whether cell `i` is open water. */
+export const isWaterCell = (grid: NavGrid, i: number): boolean =>
+  i >= 0 && ((grid.flags[i] as number) & WATER) !== 0;
+
+/**
+ * Whether the ground of cell `i` can be walked at all: not water, too steep or outside the
+ * playable area. Trees, rocks and buildings don't count (they come and go).
+ */
+export const isOpenGroundCell = (grid: NavGrid, i: number): boolean =>
+  i >= 0 && ((grid.flags[i] as number) & STATIC) === 0;
 
 export function isWalkableCell(grid: NavGrid, index: number, passer: Passer = null): boolean {
   if (index < 0) return false;

@@ -33,6 +33,43 @@ export const waveTrigger = (
   actions: [{ type: 'wave', x: from.x, z: from.z, units }],
 });
 
+/**
+ * A small sea map: a start in each corner at (±60, ±60), a hub of radius 24 ringed by a
+ * moat to 40, bays 24 wide along the axes and necks 18 wide along the diagonals, with hills
+ * and a forest. No settlement plateaus get in the way of the water: they end at ±45.
+ */
+export const SEA_MAP: MapDefinition = {
+  id: 'test-sea',
+  name: 'Test sea',
+  size: 200,
+  seed: 11,
+  terrain: { hillHeight: 6, hillScale: 50 },
+  settlement: { halfSize: 10, blend: 5 },
+  forest: { scale: 30, threshold: 0.5, strayChance: 0.02 },
+  border: { width: 20, mountainHeight: 20 },
+  water: {
+    lakes: [],
+    sea: {
+      level: -1.2,
+      depth: 2.4,
+      hubRadius: 24,
+      moatOuter: 40,
+      bayHalfWidth: 12,
+      neckHalfWidth: 9,
+      shoreNoise: 2,
+    },
+  },
+  startSlots: [
+    { x: -60, z: -60, quarterTurns: 0 },
+    { x: 60, z: 60, quarterTurns: 2 },
+    { x: 60, z: -60, quarterTurns: 3 },
+    { x: -60, z: 60, quarterTurns: 1 },
+  ],
+  decorations: [
+    { kind: 'tree', placement: 'forest', count: 600, minSpacing: 2, minScale: 0.5, maxScale: 0.9 },
+  ],
+};
+
 /** The same map with forests. */
 export const FOREST_MAP: MapDefinition = {
   ...FLAT_MAP,

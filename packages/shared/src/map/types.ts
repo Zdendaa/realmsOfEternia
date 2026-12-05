@@ -129,8 +129,32 @@ export interface LandmarkDefinition {
   clearing?: number;
 }
 
+/**
+ * Water around the map's middle, with one level everywhere: a dry hub at the center ringed
+ * by a moat, four bays along the axes out to the map edge, and a dry neck along each
+ * diagonal across the moat. Each quadrant is cut off from its neighbours by the bays, so
+ * the only land route between two of them runs over their necks and the hub.
+ */
+export interface SeaDefinition {
+  /** Water surface height; below the lowest natural ground, so all land stays dry. */
+  level: number;
+  /** Depth of the bed below the surface in open water. */
+  depth: number;
+  /** Radius of the dry hub at the center. */
+  hubRadius: number;
+  /** Outer radius of the moat around the hub. */
+  moatOuter: number;
+  /** Half the width of each bay (water strip along an axis). */
+  bayHalfWidth: number;
+  /** Half the width of each neck (dry causeway along a diagonal). */
+  neckHalfWidth: number;
+  /** How far (±, world units) the noise moves the shoreline. */
+  shoreNoise: number;
+}
+
 export interface WaterSettings {
   lakes: readonly LakeDefinition[];
+  sea?: SeaDefinition;
 }
 
 /** A hero a player starts the match with. */

@@ -1,4 +1,5 @@
 import { fractalNoise2D, smoothstep, valueNoise2D } from '../noise.js';
+import { carveSea, resolveSea } from './sea.js';
 import { carveLakes, resolveLakes } from './water.js';
 import { startSlotsOf } from './startSlots.js';
 import type { Vec2 } from '../types.js';
@@ -35,12 +36,12 @@ function distanceFromCenter(x: number, z: number): number {
  * mountains rising across the border ring and continuing beyond.
  */
 /**
- * The final terrain: natural height field with lakes carved in. Everything that samples
- * terrain should use this.
+ * The final terrain: natural height field with lakes and the sea carved in. Everything that
+ * samples terrain should use this.
  */
 export function createHeightField(map: MapDefinition): HeightField {
   const base = createBaseHeightField(map);
-  return carveLakes(base, resolveLakes(map, base));
+  return carveSea(carveLakes(base, resolveLakes(map, base)), resolveSea(map));
 }
 
 /** Natural terrain before water is carved in (hills, settlement plateau, border). */
