@@ -1,20 +1,11 @@
 import { useFrame } from '@react-three/fiber';
-import { lakeDistance, type HeightField, type Lake } from '@roe/shared';
+import type { HeightField, WaterMap } from '@roe/shared';
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  ShaderMaterial,
-  type Mesh,
-  UniformsLib,
-  UniformsUtils,
-} from 'three';
+import { Color, ShaderMaterial, type Mesh, UniformsLib, UniformsUtils } from 'three';
 import { VALUE_NOISE_GLSL } from '../shaders/noise.glsl';
 import { simClock } from '../simulation/simClock';
+import { buildWaterGeometry } from './waterGeometry';
 
-const RINGS = 40;
-const SEGMENTS = 96;
 /** Depth (world units) at which the water reaches its deepest color. */
 const FULL_DEPTH = 2.2;
 
@@ -71,61 +62,15 @@ void main() {
 }
 `;
 
-/** Polar grid over each lake at its water level; `aDepth` = water depth per vertex. */
-function buildWaterGeometry(lakes: readonly Lake[], heights: HeightField): BufferGeometry {
-  const positions: number[] = [];
-  const depths: number[] = [];
-  const indices: number[] = [];
-
-  for (const lake of lakes) {
-    const base = positions.length / 3;
-    // Reach a bit past the widest possible shoreline; terrain hides the rest.
-    const outer = lake.radius * (1 + lake.irregularity) * 1.1;
-    positions.push(lake.x, lake.level, lake.z);
-    depths.push(lake.level - heights.getHeightAt(lake.x, lake.z));
-
-    for (let ring = 1; ring <= RINGS; ring++) {
-      const r = (ring / RINGS) * outer;
-      for (let s = 0; s < SEGMENTS; s++) {
-        const angle = (s / SEGMENTS) * Math.PI * 2;
-        const x = lake.x + Math.cos(angle) * r;
-        const z = lake.z + Math.sin(angle) * r;
-        positions.push(x, lake.level, z);
-        depths.push(lakeDistance(lake, x, z) < 1.4 ? lake.level - heights.getHeightAt(x, z) : -1);
-      }
-    }
-
-    const vertex = (ring: number, s: number) =>
-      ring === 0 ? base : base + 1 + (ring - 1) * SEGMENTS + (s % SEGMENTS);
-    for (let ring = 0; ring < RINGS; ring++) {
-      for (let s = 0; s < SEGMENTS; s++) {
-        // Counter-clockwise seen from above, so the surface faces up.
-        if (ring === 0) {
-          indices.push(vertex(0, 0), vertex(1, s + 1), vertex(1, s));
-          continue;
-        }
-        indices.push(vertex(ring, s), vertex(ring, s + 1), vertex(ring + 1, s));
-        indices.push(vertex(ring, s + 1), vertex(ring + 1, s + 1), vertex(ring + 1, s));
-      }
-    }
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('aDepth', new BufferAttribute(new Float32Array(depths), 1));
-  geometry.setIndex(indices);
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
 interface WaterProps {
-  lakes: readonly Lake[];
+  water: Pick<WaterMap, 'lakes' | 'sea'>;
   heights: HeightField;
 }
 
 /** Stylized low-poly water: calm depth gradient and a thin, gently moving shoreline foam line. */
-export function Water({ lakes, heights }: WaterProps) {
-  const geometry = useMemo(() => buildWaterGeometry(lakes, heights), [lakes, heights]);
+export function Water({ water, heights }: WaterProps) {
+  const { lakes, sea } = water;
+  const geometry = useMemo(() => buildWaterGeometry(lakes, sea, heights), [lakes, sea, heights]);
   const material = useMemo(
     () =>
       new ShaderMaterial({
@@ -159,6 +104,6 @@ export function Water({ lakes, heights }: WaterProps) {
     }
   });
 
-  if (lakes.length === 0) return null;
+  if (lakes.length === 0 && !sea) return null;
   return <mesh ref={meshRef} geometry={geometry} material={material} />;
 }

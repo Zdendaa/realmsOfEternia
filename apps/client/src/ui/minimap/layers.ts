@@ -42,7 +42,7 @@ export function createGroundImage(world: SimWorld): HTMLCanvasElement {
   const size = map.size;
   const { canvas, context } = offscreen(size, size);
   const image = context.createImageData(size, size);
-  const colorize = createTerrainColorizer(map, water.lakes);
+  const colorize = createTerrainColorizer(map, water);
   const color = new Color();
   const waterColor = new Color(WATER);
   for (let row = 0; row < size; row++) {

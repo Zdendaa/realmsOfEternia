@@ -43,7 +43,7 @@ export function startAmbience(player: PlayerId): () => void {
         cameraEar,
         radius,
       ),
-      shore: shoreDistance(world.water.lakes, cameraEar),
+      shore: shoreDistance(world.water, cameraEar),
       // Only one's own, so the sound can't give away what the fog hides.
       buildings: weightAround(
         state.buildings.filter((b) => b.ownerId === player && !isWall(b.type)),

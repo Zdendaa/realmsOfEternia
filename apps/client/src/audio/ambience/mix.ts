@@ -1,5 +1,5 @@
 import type { AmbienceDefinition, AmbienceLayer } from '@roe/game-data';
-import { lakeDistance, type Lake, type Vec2 } from '@roe/shared';
+import { lakeDistance, seaDistance, type Vec2, type WaterMap } from '@roe/shared';
 
 /**
  * How much of each ambience layer is heard from a spot. Pure: what stands on the ground
@@ -23,9 +23,9 @@ export function weightAround(things: Iterable<Vec2>, focus: Vec2, radius: number
   return sum;
 }
 
-/** About how far `at` is from the nearest shore; 0 or less on the water. */
-export function shoreDistance(lakes: readonly Lake[], at: Vec2): number {
-  let nearest = Infinity;
+/** About how far `at` is from the nearest shore of a lake or the sea; 0 or less on the water. */
+export function shoreDistance({ lakes, sea }: Pick<WaterMap, 'lakes' | 'sea'>, at: Vec2): number {
+  let nearest = sea ? -seaDistance(sea, at.x, at.z) : Infinity;
   for (const lake of lakes) {
     nearest = Math.min(nearest, (lakeDistance(lake, at.x, at.z) - 1) * lake.radius);
   }

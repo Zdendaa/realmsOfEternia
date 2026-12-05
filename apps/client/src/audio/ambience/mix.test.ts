@@ -1,4 +1,4 @@
-import { AMBIENCE, PROTOTYPE_MAP } from '@roe/game-data';
+import { AMBIENCE, PROTOTYPE_MAP, SHRINE_ISLES_MAP } from '@roe/game-data';
 import { createHeightField, createWaterMap } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { ambienceMix, shoreDistance, weightAround, type AmbienceScene } from './mix';
@@ -52,11 +52,20 @@ describe('ambience mix', () => {
   });
 
   it('knows how far the shore of a map’s lake is', () => {
-    const { lakes } = createWaterMap(PROTOTYPE_MAP, createHeightField(PROTOTYPE_MAP));
-    const [lake] = lakes;
+    const water = createWaterMap(PROTOTYPE_MAP, createHeightField(PROTOTYPE_MAP));
+    const [lake] = water.lakes;
     if (!lake) throw new Error('the prototype map has a lake');
-    expect(shoreDistance(lakes, lake)).toBeLessThan(0);
-    expect(shoreDistance(lakes, { x: 0, z: 0 })).toBeGreaterThan(AMBIENCE.shore.silent);
-    expect(shoreDistance([], lake)).toBe(Infinity);
+    expect(shoreDistance(water, lake)).toBeLessThan(0);
+    expect(shoreDistance(water, { x: 0, z: 0 })).toBeGreaterThan(AMBIENCE.shore.silent);
+    expect(shoreDistance({ lakes: [], sea: null }, lake)).toBe(Infinity);
+  });
+
+  it('knows how far the shore of a map’s sea is', () => {
+    const water = createWaterMap(SHRINE_ISLES_MAP, createHeightField(SHRINE_ISLES_MAP));
+    // In the middle of a bay, on the hub's shore, and far inland at a start.
+    expect(shoreDistance(water, { x: 0, z: -110 })).toBeLessThan(-10);
+    expect(shoreDistance(water, { x: 0, z: -50 })).toBeGreaterThan(-4);
+    expect(shoreDistance(water, { x: 0, z: -50 })).toBeLessThan(4);
+    expect(shoreDistance(water, { x: -100, z: -100 })).toBeGreaterThan(AMBIENCE.shore.silent);
   });
 });

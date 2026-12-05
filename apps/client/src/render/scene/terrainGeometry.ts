@@ -3,11 +3,12 @@ import {
   fractalNoise2D,
   isInPlayableArea,
   lakeDistance,
+  seaDistance,
   smoothstep,
   type HeightField,
   type Bounds2D,
-  type Lake,
   type MapDefinition,
+  type WaterMap,
 } from '@roe/shared';
 import { BufferAttribute, Color, PlaneGeometry, Vector3, type BufferGeometry } from 'three';
 
@@ -33,9 +34,18 @@ const GRASS_DRY = new Color('#a3ae55');
 const FOREST_FLOOR = new Color('#4c7a2f');
 const DIRT = new Color('#8f7148');
 const ROCK = new Color('#8d857c');
-/** Sandy banks just above the water line, and muddy lake beds below it. */
+/** Sandy banks just above the water line, and muddy beds below it. */
 const SAND = new Color('#d6bd8a');
 const LAKE_BED = new Color('#5d6a45');
+/**
+ * The sea's beach: sand up to this far inland of the shoreline, fading out over the next
+ * `SEA_SAND_FADE`, and only on ground this low above the water (cliffs stay green).
+ */
+const SEA_SAND = 2.5;
+const SEA_SAND_FADE = 2;
+const SEA_SAND_HEIGHT = 1.4;
+/** No water: for colorizers of maps without any. */
+const NO_WATER: Pick<WaterMap, 'lakes' | 'sea'> = { lakes: [], sea: null };
 /** How much of the forest floor color the densest forest gets. */
 const FOREST_FLOOR_STRENGTH = 0.8;
 /** Bare dirt and steep rock fade in over this distance beyond the playable area. */
@@ -130,8 +140,9 @@ export type TerrainColorizer = (
  */
 export function createTerrainColorizer(
   map: MapDefinition,
-  lakes: readonly Lake[] = [],
+  water: Pick<WaterMap, 'lakes' | 'sea'> = NO_WATER,
 ): TerrainColorizer {
+  const { lakes, sea } = water;
   const { hillHeight } = map.terrain;
   const { mountainHeight } = map.border;
 
@@ -166,6 +177,15 @@ export function createTerrainColorizer(
       const nearShore = 1 - smoothstep(1.03, 1.08, d);
       color.lerp(SAND, smoothstep(lake.level + 0.6, lake.level + 0.4, y) * nearShore * 0.85);
       color.lerp(LAKE_BED, smoothstep(lake.level - 0.1, lake.level - 0.8, y));
+    }
+    if (sea) {
+      const inland = -seaDistance(sea, x, z);
+      if (inland < SEA_SAND + SEA_SAND_FADE) {
+        const nearShore = 1 - smoothstep(SEA_SAND, SEA_SAND + SEA_SAND_FADE, inland);
+        const low = smoothstep(sea.level + SEA_SAND_HEIGHT, sea.level + SEA_SAND_HEIGHT - 0.4, y);
+        color.lerp(SAND, nearShore * low * 0.85);
+        color.lerp(LAKE_BED, smoothstep(sea.level - 0.1, sea.level - 0.8, y));
+      }
     }
     return color;
   };

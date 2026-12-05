@@ -138,7 +138,7 @@ export function World({ world, heights, buildings, resourceNodes, ruins }: World
       <Sky />
       <Lighting />
       <Terrain world={world} heights={heights} buildings={buildings} ruins={ruins} />
-      <Water lakes={world.water.lakes} heights={heights} />
+      <Water water={world.water} heights={heights} />
       <GroundCover
         cover={world.groundCover}
         groundLevel={groundLevel}

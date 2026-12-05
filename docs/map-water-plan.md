@@ -304,6 +304,20 @@ browsers closed afterwards), commit, push, stop for review.
 
 - **W.3 Water rendering.** Sea mesh, shared water material, shore colours, ambience, minimap.
   Browser check and frame-time measurement.
+
+  _Done 2026-12-05._ Lakes and the sea share one geometry and the existing water shader (one
+  draw call), so no separate material file was needed. The sea's surface is a 1.5-unit grid
+  over the water and a 3-unit shore band: 13,127 vertices, built once in 15 ms. Beaches:
+  sand up to 2.5 inland (fading by 4.5) on ground less than 1.4 above the water; the bed
+  colour of the lakes below. Ambience hears the sea's shore like a lake's. The minimap
+  already drew the sea (`isWater`). Browser (muted headless Chrome, map revealed): hub,
+  neck, a bay by a home and a bay's end look right; a Four Corners lake looks the same as
+  before W.3. Frame time: both maps hold the headless browser's 60 fps cap, which only shows
+  that nothing got slow, not a real measurement. Seen but left as is: the last ~10 units of
+  each bay and the beach behind them lie beyond the map edge, where the fog of war draws
+  everything darker (the same edge darkening as on Four Corners' border mountains), so a
+  straight darker band ends each bay.
+
 - **W.4 Pathfinding and combat across water.** Measure A* first; gate routing if needed;
   melee/ranged rules for targets across water. Unit tests.
 - **W.5 AI on the water map.** Routes, defence by zone, target choice, wall gate; tournament

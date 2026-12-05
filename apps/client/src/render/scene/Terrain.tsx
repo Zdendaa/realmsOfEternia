@@ -31,8 +31,7 @@ interface TerrainProps {
  */
 export function Terrain({ world, heights, buildings, ruins }: TerrainProps) {
   const { map } = world;
-  const { lakes } = world.water;
-  const colorize = useMemo(() => createTerrainColorizer(map, lakes), [map, lakes]);
+  const colorize = useMemo(() => createTerrainColorizer(map, world.water), [map, world.water]);
   // Built once from the heights at mount; later changes are applied region by region.
   const [geometry] = useState(() => buildTerrainGeometry(map, heights, colorize));
   const [appliedIds] = useState(() => new Set(buildings.map((b) => b.id)));

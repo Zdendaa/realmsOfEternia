@@ -22,7 +22,7 @@ export const AMBIENCE = {
    * (scattered trees) and is full at the second (deep in a wood).
    */
   trees: { from: 6, full: 45 },
-  /** Distance from the focus to a lake's shore: full up to the first, gone at the second. */
+  /** Distance from the focus to a lake's or the sea's shore: full up to the first, gone at the second. */
   shore: { full: 3, silent: 28 },
   /** Weighted own buildings for the village layer at its fullest. */
   buildings: { from: 1, full: 6 },
