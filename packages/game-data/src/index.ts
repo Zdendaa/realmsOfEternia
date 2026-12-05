@@ -119,6 +119,8 @@ export {
 export { GATHER_RULES, RESOURCE_NODES, type ResourceNodeDefinition } from './resources/nodes.js';
 export { PROTOTYPE_MAP } from './maps/prototype.js';
 export { SKIRMISH_MAP } from './maps/skirmish.js';
+export { SHRINE_ISLES_MAP } from './maps/shrineIsles.js';
+export { SKIRMISH_MAPS, skirmishMapById, type SkirmishMapEntry } from './maps/skirmishMaps.js';
 export { PLAYER_COLOR_IDS, PLAYER_COLORS, type PlayerColorId } from './match/colors.js';
 export {
   AI_BEHAVIORS,

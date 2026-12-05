@@ -10,8 +10,12 @@ const SHORE_NOISE_SCALE = 16;
 const SEA_REACH = 10;
 /** Distance from the shoreline at which the bed reaches its full depth. */
 const SHELF = 5;
-/** Width of the band on land where the ground slopes down to the water. */
-const BANK_WIDTH = 8;
+/**
+ * Width of the band on land where the ground slopes down to the water: wide enough that
+ * even the highest hills (11) reach it at a walkable slope, so a neck crossing a hill
+ * stays open all the way across.
+ */
+const BANK_WIDTH = 24;
 /** Bank height above the water at the shoreline, and its rise per unit inland. */
 const BANK_RISE = 0.3;
 const BANK_SLOPE = 0.2;
@@ -79,4 +83,17 @@ export function carveSea(base: HeightField, sea: Sea | null): HeightField {
       return Math.min(height, bank + (height - bank) * smoothstep(0, BANK_WIDTH, -d));
     },
   };
+}
+
+/** How far past the moat a neck is kept clear (into the home's land). */
+const NECK_CLEAR_BEYOND = 8;
+
+/**
+ * True on one of the sea's necks, from the hub's edge to a little beyond the moat: trees
+ * and rocks are kept off them, so the forest never narrows a home's only way out.
+ */
+export function isOnSeaNeck(sea: Sea, x: number, z: number): boolean {
+  const r = Math.sqrt(x * x + z * z);
+  if (r < sea.hubRadius || r > sea.moatOuter + NECK_CLEAR_BEYOND) return false;
+  return Math.abs(Math.abs(x) - Math.abs(z)) * Math.SQRT1_2 < sea.neckHalfWidth;
 }

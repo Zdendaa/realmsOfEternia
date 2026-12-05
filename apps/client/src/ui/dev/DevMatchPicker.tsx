@@ -7,6 +7,8 @@ const MATCHES: readonly { name: string; query: string }[] = [
   { name: '1 v 1', query: '?map=skirmish&teams=1,2' },
   { name: '2 v 2', query: '?map=skirmish&teams=1,2,1,2' },
   { name: '4 players, all against all', query: '?map=skirmish&teams=1,2,3,4' },
+  { name: 'Shrine Isles, 1 v 1', query: '?map=shrine-isles&teams=1,2' },
+  { name: 'Shrine Isles, 4 players', query: '?map=shrine-isles&teams=1,2,3,4' },
 ];
 
 /** Development only: starts another match by reloading the page with its URL. */

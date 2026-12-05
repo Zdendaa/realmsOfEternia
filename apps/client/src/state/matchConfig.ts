@@ -1,5 +1,6 @@
 import {
   isAiDifficultyId,
+  skirmishMapById,
   isAiPersonalityId,
   PLAYER_COLOR_IDS,
   type AiDifficultyId,
@@ -14,7 +15,7 @@ import {
   type SavedGame,
   type SeatSetup,
 } from '@roe/sim';
-import { CONTENTS, PROTOTYPE, SKIRMISH } from './matchContents';
+import { CONTENTS, PROTOTYPE } from './matchContents';
 import { takeResume } from './resume';
 import { SaveError } from './saveError';
 import { saveSlots } from './saveSlots';
@@ -67,14 +68,16 @@ const pick = (list: string | null, index: number) => {
 /**
  * The match an address asks for:
  * `?map=skirmish&teams=1,2,2,1&colors=blue,red,green,yellow&difficulty=hard,normal&personality=defensive&seed=7`,
- * or the single-player map (`?map=prototype`). `teams` has one entry per seat (2–4;
+ * or the single-player map (`?map=prototype`). `map` is a skirmish map's id
+ * (`SKIRMISH_MAPS`: `skirmish` is Four Corners, `shrine-isles` Shrine Isles). `teams` has one entry per seat (2–4;
  * default `1,2`): the first is you, the rest are computer players. `difficulty` and
  * `personality` list them in order; a shorter list repeats its last value. Anything
  * unreadable falls back to the default.
  */
 export function matchFromQuery(query: string): MatchConfig {
   const params = new URLSearchParams(query);
-  if (params.get('map') !== 'skirmish') return SOLO;
+  const skirmish = skirmishMapById(params.get('map') ?? '');
+  if (!skirmish) return SOLO;
   const asked = (params.get('teams') ?? '').split(',').map((t) => Number.parseInt(t, 10));
   const valid =
     asked.length >= 2 && asked.length <= MAX_PLAYERS && asked.every((t) => t >= 1 && t <= 4);
@@ -99,7 +102,8 @@ export function matchFromQuery(query: string): MatchConfig {
     };
   });
   return {
-    ...SKIRMISH,
+    map: skirmish.map,
+    settlement: skirmish.settlement,
     setup: { seed: Number.isNaN(seed) ? DEFAULT_SEED : seed, seats },
   };
 }

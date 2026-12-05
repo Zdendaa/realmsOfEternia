@@ -286,6 +286,22 @@ browsers closed afterwards), commit, push, stop for review.
   prove Four Corners and the prototype map are unchanged; a small test map covers the sea.
 - **W.2 The Shrine Isles map.** Data, `checkLandRoutes`, fairness tests, registry, and a
   dev-only URL to open it. Tuning numbers until validation passes.
+
+  _Done 2026-12-05._ Final shape: hub radius 50, moat to 74, bays 40 wide, necks 30 wide,
+  shore noise ±3; middle ore 18 from the Shrine; contested quarries on the hub at 37; the
+  Shrine's clearing 28 (open ground for the Shrine and the middle ore, woods only at the
+  hub's edge); trees and rocks kept off the necks. Measured: necks 25–28.5 wide (minimum
+  22), homes at least 36 apart across water (needs 28 + 4), routes to the Shrine 134 for
+  every start, to the nearest middle gold and iron within 3 %, land per home within 2 %.
+  Changes from the plan, found while tuning: the bank band is 24 wide instead of 8 (necks
+  over hills were too steep to walk); the hub's zone includes its shore noise (its bulges
+  otherwise looked like land shared by two homes); the land-route check runs in tests only,
+  not in `createWorld` (the map is fixed data, and the check costs a nav grid per world).
+  **Wood is not even:** 398–571 trees within 70 of the Town Halls (43 %; Four Corners 36 %
+  by the same measure); stone within 9 %. The seed (5172) is the most even of 80 tried that
+  passes everything else; the tests now hold trees within 50 % with at least 300 per start,
+  rocks within 15 % (the plan said 15 % and 10 %, which no seed met).
+
 - **W.3 Water rendering.** Sea mesh, shared water material, shore colours, ambience, minimap.
   Browser check and frame-time measurement.
 - **W.4 Pathfinding and combat across water.** Measure A* first; gate routing if needed;

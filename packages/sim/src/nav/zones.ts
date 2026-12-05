@@ -13,10 +13,13 @@ export interface ZoneHub {
   radius: number;
 }
 
-/** The hub of the world's sea (its middle), or null on a map without one. */
+/**
+ * The hub of the world's sea (its middle), or null on a map without one: its whole island,
+ * however far the shoreline noise pushes it out, so no scrap of it counts as a home's.
+ */
 export function zoneHubOf(world: SimWorld): ZoneHub | null {
   const { sea } = world.water;
-  return sea ? { x: 0, z: 0, radius: sea.hubRadius } : null;
+  return sea ? { x: 0, z: 0, radius: sea.hubRadius + sea.shoreNoise + 1 } : null;
 }
 
 /**

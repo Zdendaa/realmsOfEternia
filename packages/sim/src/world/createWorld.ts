@@ -12,6 +12,7 @@ import {
   distanceToFootprint,
   distanceToPolyline,
   flattenHeightField,
+  isOnSeaNeck,
   sampleCatmullRom,
   scatterDecorations,
   startSlotsOf,
@@ -186,15 +187,20 @@ export function createWorld(
   const onLandmark = (x: number, z: number) =>
     landmarks.some((f) => distanceToFootprint(f, x, z, BUILDING_CLEARANCE) === 0) ||
     clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.radius);
+  // The same for a sea's necks: they stay open ground.
+  const water = createWaterMap(map, createBaseHeightField(map));
+  const { sea } = water;
+  const cleared = (x: number, z: number) =>
+    onLandmark(x, z) || (sea !== null && isOnSeaNeck(sea, x, z));
   const decorations = scatterDecorations(map, { heights, isBlocked, bodies: DECORATION_BODIES })
-    .filter((d) => !onLandmark(d.x, d.z))
+    .filter((d) => !cleared(d.x, d.z))
     .map((d, id) => (d.id === id ? d : { ...d, id }));
 
   return {
     map,
     terrain,
     heights,
-    water: createWaterMap(map, createBaseHeightField(map)),
+    water,
     slots,
     buildings,
     paths,
