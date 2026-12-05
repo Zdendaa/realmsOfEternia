@@ -215,25 +215,44 @@ interface CharacterInstances {
   geometry: BufferGeometry;
   material: Material;
   depthMaterial: Material;
+  xrayMaterial: Material;
   props: readonly InstancedMesh[];
   update(mesh: InstancedMesh, units: typeof renderedUnitList, time: number): void;
   dispose(): void;
 }
 
-/** One instanced body mesh plus one per prop shape, rewritten every frame. */
+/**
+ * Drawn after everything opaque and see-through (water, fog overlays come later still), so
+ * the silhouettes test against the finished scene depth.
+ */
+const XRAY_RENDER_ORDER = 10;
+
+/**
+ * One instanced body mesh plus one per prop shape, rewritten every frame, and the x-ray
+ * mesh: the same geometry, instances and transforms, drawn as own and allied units'
+ * silhouettes where something hides them (one draw call more per unit kind).
+ */
 function InstancedCharacter({ instances }: { instances: CharacterInstances }) {
   const ref = useRef<InstancedMesh>(null);
+  const xrayRef = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {
     const mesh = ref.current;
-    if (!mesh) return;
+    const xray = xrayRef.current;
+    if (!mesh || !xray) return;
     mesh.count = 0;
     mesh.customDepthMaterial = instances.depthMaterial;
+    // Shares the body's transforms: written once per frame by `update`.
+    xray.instanceMatrix = mesh.instanceMatrix;
+    xray.count = 0;
   }, [instances]);
   useEffect(() => () => instances.dispose(), [instances]);
 
   useFrame(() => {
-    if (ref.current) instances.update(ref.current, renderedUnitList, simClock.time);
+    const mesh = ref.current;
+    if (!mesh) return;
+    instances.update(mesh, renderedUnitList, simClock.time);
+    if (xrayRef.current) xrayRef.current.count = mesh.count;
   });
 
   return (
@@ -244,6 +263,12 @@ function InstancedCharacter({ instances }: { instances: CharacterInstances }) {
         castShadow
         receiveShadow
         frustumCulled={false}
+      />
+      <instancedMesh
+        ref={xrayRef}
+        args={[instances.geometry, instances.xrayMaterial, UNIT_CAPACITY]}
+        frustumCulled={false}
+        renderOrder={XRAY_RENDER_ORDER}
       />
       {instances.props.map((prop) => (
         <primitive key={prop.id} object={prop} />

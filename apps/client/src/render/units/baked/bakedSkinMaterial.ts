@@ -1,5 +1,11 @@
 import {
+  AlwaysStencilFunc,
+  GreaterDepth,
+  KeepStencilOp,
+  MeshBasicMaterial,
   MeshDepthMaterial,
+  NotEqualStencilFunc,
+  ReplaceStencilOp,
   RGBADepthPacking,
   type DataTexture,
   type Material,
@@ -192,7 +198,7 @@ export function makeBakedSkinMaterial(
       .replace('#include <map_fragment>', `#include <map_fragment>\n${TINT_FRAGMENT}`);
   };
   material.customProgramCacheKey = () => (tint ? 'baked-skin-tint-v2' : 'baked-skin-v2');
-  return material;
+  return markUnitStencil(material);
 }
 
 /** Depth material for shadows, animated exactly like the color material. */
@@ -201,4 +207,76 @@ export function makeBakedSkinDepthMaterial(uniforms: BakedSkinUniforms): Materia
   depth.onBeforeCompile = (shader) => patchVertex(shader, uniforms);
   depth.customProgramCacheKey = () => 'baked-skin-depth-v1';
   return depth;
+}
+
+/** Stencil bit every unit body and its gear write where they are drawn (x-ray pass below). */
+const UNIT_STENCIL = 1;
+
+/** Marks `material` as a unit's: wherever it is drawn, no x-ray silhouette is drawn on top. */
+export function markUnitStencil<M extends Material>(material: M): M {
+  material.stencilWrite = true;
+  material.stencilRef = UNIT_STENCIL;
+  material.stencilFunc = AlwaysStencilFunc;
+  material.stencilZPass = ReplaceStencilOp;
+  return material;
+}
+
+/**
+ * How far (world units, along the view ray) the silhouette is pulled toward the camera: what
+ * stands this close in front of a unit (its own arms, grass, the ground at its feet) doesn't
+ * hide it. Moving along the view ray keeps it exactly over the unit on screen.
+ */
+const XRAY_LIFT = 0.6;
+/** How strongly the silhouette covers what hides the unit. */
+const XRAY_OPACITY = 0.75;
+
+/**
+ * Own and allied units behind trees, buildings or hills: their hidden parts drawn flat in
+ * the owner's color, animated like the body. Drawn only where something is in front of the
+ * unit (`depthFunc: Greater`) and no unit is visible (stencil), and only for instances
+ * whose `aXray` is 1. Writes no depth, casts no shadow.
+ */
+export function makeBakedSkinXrayMaterial(uniforms: BakedSkinUniforms): Material {
+  const material = new MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthFunc: GreaterDepth,
+    fog: false,
+    toneMapped: false,
+  });
+  material.stencilWrite = true;
+  material.stencilRef = UNIT_STENCIL;
+  material.stencilFunc = NotEqualStencilFunc;
+  material.stencilFail = KeepStencilOp;
+  material.stencilZFail = KeepStencilOp;
+  material.stencilZPass = KeepStencilOp;
+  material.onBeforeCompile = (shader) => {
+    patchVertex(shader, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 aTeam;\nattribute float aXray;\nvarying vec3 vTeam;\nvarying float vXray;',
+      )
+      // A basic material includes the skinning setup only with lighting; declare it here.
+      .replace(
+        '#include <begin_vertex>',
+        `${SKIN_MATRIX}\n#include <begin_vertex>\nvTeam = aTeam;\nvXray = aXray;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+mvPosition.xyz -= normalize(mvPosition.xyz) * ${XRAY_LIFT.toFixed(2)};
+gl_Position = projectionMatrix * mvPosition;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTeam;\nvarying float vXray;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+if (vXray < 0.5) discard;
+diffuseColor = vec4(vTeam, ${XRAY_OPACITY.toFixed(2)});`,
+      );
+  };
+  material.customProgramCacheKey = () => 'baked-skin-xray-v1';
+  return material;
 }

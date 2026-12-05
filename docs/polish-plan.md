@@ -82,6 +82,14 @@ Decision for you: show the silhouette **always** for own/allied units (like many
 simplest; it also shows behind hills and buildings), or **only while the unit is fighting**
 (the flag from combat state, a few lines more). I recommend always.
 
+**Done (always on, as decided):** as planned, plus two details found while building it: the
+silhouette is pulled 0.6 toward the camera along the view ray (a unit's own arms, grass and the
+ground at its feet don't trigger it), and the fog pass's scene target got a depth-stencil
+texture for the stencil. Player colour at 75% opacity. Checked in the browser: own soldiers and
+archers inside a forest show through the crowns, the skeletons fighting them don't, partly hidden
+units are outlined only where hidden, units in the open look as before. In that scene: 9 extra
+draw calls (561 instanced meshes in the scene). Siege engines have no silhouette yet.
+
 ## P.6 The centre worth fighting for (sim)
 
 Today the centre (0, 0) already holds gold 800 at (0, −15), iron 900 at (0, 15) and a camp of

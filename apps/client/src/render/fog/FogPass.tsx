@@ -3,6 +3,7 @@ import { VISION_CELL, type Vision } from '@roe/sim';
 import { useEffect, useMemo } from 'react';
 import {
   DataTexture,
+  DepthStencilFormat,
   DepthTexture,
   HalfFloatType,
   LinearFilter,
@@ -19,6 +20,7 @@ import {
   type IUniform,
   type Object3D,
   type WebGLRenderer,
+  UnsignedInt248Type,
 } from 'three';
 import { useSettingsStore } from '../../state/settingsStore';
 import { FOG_LOOK } from './fogLook';
@@ -189,11 +191,15 @@ function createFogPass(vision: Vision) {
   const screen = new Scene();
   screen.add(quad);
   const screenCamera = new OrthographicCamera();
-  const depthTexture = new DepthTexture(1, 1);
+  // Depth with stencil: units mark where they are drawn, so own units' x-ray silhouettes
+  // never cover a unit in view (`makeBakedSkinXrayMaterial`).
+  const depthTexture = new DepthTexture(1, 1, UnsignedInt248Type);
+  depthTexture.format = DepthStencilFormat;
   const target = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples: SCENE_SAMPLES.standard,
     depthTexture,
+    stencilBuffer: true,
   });
 
   return {

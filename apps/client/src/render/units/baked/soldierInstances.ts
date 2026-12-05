@@ -24,10 +24,12 @@ import type { BakedCharacter } from './bakeCharacter';
 import {
   makeBakedSkinDepthMaterial,
   makeBakedSkinMaterial,
+  makeBakedSkinXrayMaterial,
   type BakedSkinUniforms,
 } from './bakedSkinMaterial';
 import type { PropSource } from './professionProps';
 import { atlasTint, bodyAttributes, onceAt, strideRate } from './villagerInstances';
+import { isFriendly } from '../friendly';
 
 const matrix = new Matrix4();
 const position = new Vector3();
@@ -42,6 +44,8 @@ export interface SoldierInstances {
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
   depthMaterial: Material;
+  /** Own and allied units' silhouettes where something hides them. */
+  xrayMaterial: Material;
   /** Weapons and gear: one instanced mesh each, written by `update`. */
   props: readonly InstancedMesh[];
   update(mesh: InstancedMesh, units: readonly RenderedUnit[], time: number): void;
@@ -71,7 +75,8 @@ export function createSoldierInstances(
     uTime: { value: 0 },
     uFps: { value: fps },
   };
-  const { anim, team, tint } = bodyAttributes(baked.geometry, capacity);
+  const { anim, team, tint, xray } = bodyAttributes(baked.geometry, capacity);
+  const xrayArray = xray.array as Float32Array;
   const animArray = anim.array as Float32Array;
   const teamArray = team.array as Float32Array;
   const tintArray = tint.array as Float32Array;
@@ -88,6 +93,7 @@ export function createSoldierInstances(
     atlasTint(soldier, baked.material.map),
   );
   const depthMaterial = makeBakedSkinDepthMaterial(uniforms);
+  const xrayMaterial = makeBakedSkinXrayMaterial(uniforms);
   const props: AttachedProp[] = gear.map((source) =>
     createAttachedProp(source.geometry, source.material, uniforms, depthMaterial, capacity),
   );
@@ -119,6 +125,7 @@ export function createSoldierInstances(
     geometry: baked.geometry,
     material,
     depthMaterial,
+    xrayMaterial,
     props: props.map((p) => p.mesh),
     update(mesh, units, time) {
       uniforms.uTime.value = time;
@@ -135,6 +142,7 @@ export function createSoldierInstances(
         animate(unit);
         animArray.set(animValues, i * 4);
         ownerColor(unit.ownerId).toArray(teamArray, i * 3);
+        xrayArray[i] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
         NO_TINT.toArray(tintArray, i * 3);
         for (const prop of props) prop.write(matrix, animValues);
       }
@@ -142,6 +150,7 @@ export function createSoldierInstances(
       mesh.instanceMatrix.needsUpdate = true;
       anim.needsUpdate = true;
       team.needsUpdate = true;
+      xray.needsUpdate = true;
       tint.needsUpdate = true;
       for (const prop of props) prop.finish();
     },
@@ -150,6 +159,7 @@ export function createSoldierInstances(
       baked.boneTexture.dispose();
       material.dispose();
       depthMaterial.dispose();
+      xrayMaterial.dispose();
       for (const prop of props) prop.dispose();
     },
   };

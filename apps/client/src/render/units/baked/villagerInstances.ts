@@ -30,12 +30,14 @@ import type { BakedCharacter, BakedClip } from './bakeCharacter';
 import {
   makeBakedSkinDepthMaterial,
   makeBakedSkinMaterial,
+  makeBakedSkinXrayMaterial,
   measureCellLuma,
   type AtlasTint,
   type BakedSkinUniforms,
 } from './bakedSkinMaterial';
 import { BUNDLE_FOR, BUNDLE_KINDS, createBundleGeometry, type BundleKind } from './carryBundles';
 import { TOOL_FOR_WORK, type PropSource, type ToolKind } from './professionProps';
+import { isFriendly } from '../friendly';
 
 /** Which clip shows which activity (working units pick theirs from `RenderedUnit.work`). */
 const CLIP_FOR: Record<UnitActivity, CharacterAnimation> = {
@@ -69,6 +71,8 @@ export interface VillagerInstances {
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
   depthMaterial: Material;
+  /** Own and allied units' silhouettes where something hides them. */
+  xrayMaterial: Material;
   /** Loads, hats and tools: one instanced mesh each, written by `update`. */
   props: readonly InstancedMesh[];
   /**
@@ -139,10 +143,13 @@ export function bodyAttributes(geometry: BufferGeometry, capacity: number) {
   const anim = make(4);
   const team = make(3);
   const tint = make(3);
+  /** 1: an own or allied unit, outlined where something hides it (`makeBakedSkinXrayMaterial`). */
+  const xray = make(1);
   geometry.setAttribute('aAnim', anim);
   geometry.setAttribute('aTeam', team);
   geometry.setAttribute('aTint', tint);
-  return { anim, team, tint };
+  geometry.setAttribute('aXray', xray);
+  return { anim, team, tint, xray };
 }
 
 /**
@@ -166,7 +173,8 @@ export function createVillagerInstances(
     uTime: { value: 0 },
     uFps: { value: CHARACTER_PACK.bakeFps },
   };
-  const { anim, team, tint } = bodyAttributes(baked.geometry, capacity);
+  const { anim, team, tint, xray } = bodyAttributes(baked.geometry, capacity);
+  const xrayArray = xray.array as Float32Array;
   const animArray = anim.array as Float32Array;
   const teamArray = team.array as Float32Array;
   const tintArray = tint.array as Float32Array;
@@ -182,6 +190,7 @@ export function createVillagerInstances(
     atlasTint(character, baked.material.map),
   );
   const depthMaterial = makeBakedSkinDepthMaterial(uniforms);
+  const xrayMaterial = makeBakedSkinXrayMaterial(uniforms);
   const attach = (source: PropSource) =>
     createAttachedProp(source.geometry, source.material, uniforms, depthMaterial, capacity);
 
@@ -209,6 +218,7 @@ export function createVillagerInstances(
     geometry: baked.geometry,
     material,
     depthMaterial,
+    xrayMaterial,
     props: allProps.map((p) => p.mesh),
     update(mesh, units, time) {
       uniforms.uTime.value = time;
@@ -245,6 +255,7 @@ export function createVillagerInstances(
         }
         animArray.set(animValues, i * 4);
         ownerColor(unit.ownerId).toArray(teamArray, i * 3);
+        xrayArray[i] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
         const profession = unit.profession ? PROFESSIONS[unit.profession] : null;
         ((profession && TUNIC.get(profession.id)) ?? DEFAULT_TUNIC).toArray(tintArray, i * 3);
 
@@ -257,6 +268,7 @@ export function createVillagerInstances(
       mesh.instanceMatrix.needsUpdate = true;
       anim.needsUpdate = true;
       team.needsUpdate = true;
+      xray.needsUpdate = true;
       tint.needsUpdate = true;
       for (const prop of allProps) prop.finish();
     },
@@ -265,6 +277,7 @@ export function createVillagerInstances(
       baked.boneTexture.dispose();
       material.dispose();
       depthMaterial.dispose();
+      xrayMaterial.dispose();
       for (const prop of allProps) prop.dispose();
     },
   };
