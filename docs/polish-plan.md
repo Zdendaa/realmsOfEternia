@@ -1,6 +1,6 @@
 # Playtest polish: plan
 
-Status: **approved 2026-12-05.** Decisions: silhouette always on for own/allied units; shrine bonuses as proposed; tinted church model for now; old saves may stop loading after P.3 and P.6.
+Status: **approved 2026-12-05; P.1–P.7 done and reviewed 2026-12-05 (no further AI tuning for now).** Decisions: silhouette always on for own/allied units; shrine bonuses as proposed; tinted church model for now; old saves may stop loading after P.3 and P.6.
 
 Six items from playtesting, built as separate milestones in this order (cheap and safe first, the
 centre last). Each milestone: `check` + `build`, a muted headless-Chrome check for visual
