@@ -1,0 +1,101 @@
+# Playtest polish: plan
+
+Status: **approved 2026-12-05.** Decisions: silhouette always on for own/allied units; shrine bonuses as proposed; tinted church model for now; old saves may stop loading after P.3 and P.6.
+
+Six items from playtesting, built as separate milestones in this order (cheap and safe first, the
+centre last). Each milestone: `check` + `build`, a muted headless-Chrome check for visual
+changes (servers and browsers closed afterwards), commit, push, then stop for review.
+
+## P.1 Hero card jumps the camera
+
+`ui/heroes/HeroStrip.tsx`: a click now only selects; the camera moves on double click.
+Change: a click selects **and** calls `cameraRig.lookAt` on the hero (a fallen hero: its
+grave, as now). Double click stays as an alias. Tooltip updated. UI only, no sim change.
+
+## P.2 Flowers on the ground
+
+Flowers are placed at `groundLevel.at(x, z) − 0.02` at their centre only
+(`GroundCover.tsx` `packChunk`). Likely causes: the cluster is wider than the sink, so on
+slopes its downhill side floats; or the height lookup interpolates differently from the
+terrain mesh's triangles. First I measure (flower base vs. a raycast onto the terrain mesh
+in the browser), then fix the cause: sample the height the same way the mesh is triangulated
+and sink by slope × cluster radius (the same trick for grass). Cosmetic, client only.
+
+## P.3 Rocks never inside trees
+
+Cause found: in `shared/map/decorations.ts` each scatter rule has its own spacing grid, so the
+120 scattered rocks only avoid each other, not the 8000 forest/border trees placed before
+them (groves already avoid everything). Fix: one shared occupancy grid across all rules, with
+a clearance based on both objects' size (rock radius × scale + trunk radius). Deterministic
+as before, but the world changes: **older Four Corners and prototype saves stop loading**
+(same as the last stone change). Test: no rock within clearance of any tree on every map.
+
+## P.4 Shadows that touch their objects
+
+Likely "peter-panning": `shadow-normalBias 0.03` plus `bias −0.0004` push the shadow away from
+the contact line, worst at the largest shadow extent (110 → texel ~0.054); plus props whose base
+doesn't reach a sloped ground. Plan: close-up screenshots of rocks and buildings (before),
+then scale `normalBias` with the current texel size instead of a fixed value, lower `bias`,
+check the acne doesn't come back, and sink rocks/props slightly by slope where their base
+floats. Screenshots after at near, mid and far zoom. Client only.
+
+## P.5 Own and allied units visible through trees
+
+Options: fading trees near units (needs per-instance transparency on 8000 instanced trees,
+sorting problems, a uniform list of positions) or an **x-ray silhouette** (recommended: far
+cheaper). Each unit mesh is already one instanced mesh per kind with a per-instance team
+colour (`aTeam`). I add a second draw of the same instanced geometry with a flat material:
+same baked-animation vertex shader, team colour, `depthFunc: Greater`, no depth write, so it
+shows only where something is in front of the unit. A per-instance flag (1 for own/allied,
+0 for enemies and neutrals) discards the rest; enemies in fog aren't in the buffer anyway.
+A stencil bit written by the normal pass stops a unit's own arms/torso from silhouetting
+each other. Cost: one extra draw call per unit kind, no per-frame React work (the flag is
+written where `aTeam` already is). Gear/props stay without silhouette.
+
+Decision for you: show the silhouette **always** for own/allied units (like many RTS games,
+simplest; it also shows behind hills and buildings), or **only while the unit is fighting**
+(the flag from combat state, a few lines more). I recommend always.
+
+## P.6 The centre worth fighting for (sim)
+
+Today the centre (0, 0) already holds gold 800 at (0, −15), iron 900 at (0, 15) and a camp of
+24 skeletons, and four contested quarries lie around it. What it lacks is a lasting reason to
+hold it. Proposal (all symmetric, equal distance from all four corners, seeded, in `@roe/sim`):
+
+- **Shrine of Eternia**, a neutral landmark at (0, 0) after its camp is cleared (data in
+  `game-data`, the map gets a `landmarks` entry; model: the church from the hexagon pack, tinted;
+  a better model later if you want one).
+- **Capture:** a side's units within radius 8 and no enemy units there fill a capture bar
+  (~20 s); an enemy present freezes it, an enemy alone drains it and then captures. Same
+  "contested" rule as hero revival. Owner and progress live in `GameState`, so server, clients,
+  saves and replays agree. Not destructible.
+- **Bonus to the owner (proposal, adjustable numbers):** +1 gold every 5 s; owned heroes
+  within 20 gain experience over time; own units within 20 heal 1 HP/s. Shown in the HUD and
+  minimap (owner colour); alerts "the Shrine was taken".
+- **Neutral guard:** the existing centre camp stays (it is the gate to the shrine). No respawn
+  for now.
+
+Tests: capture/contest/drain rules, bonus ticks, determinism, save/load, 2- and 4-player
+fairness (equal distance). Older saves stop loading if the map definition changes.
+
+Decision for you: are these three bonuses right, or do you want another (e.g. research
+discount, extra vision)?
+
+## P.7 Computer players go for the centre (separate step)
+
+Today the AI never looks beyond 70 from its Town Hall, so it ignores the centre. Plan:
+
+- A **centre objective** in `ai/targets.ts`/`military.ts`: once its army beats the centre camp
+  by the usual `campMargin` (per difficulty), it clears the camp, then marches to capture the
+  shrine, and returns to retake it when an enemy holds it and its army is strong enough
+  (the existing strength estimate). Aggressive personalities go earlier, Defensive later.
+- **Economy:** after the centre camp is cleared and while it holds the shrine, it may build
+  mines on the centre deposits and gather the contested quarries (reach beyond 70 only for
+  these spots).
+- Tests: in headless matches every personality reaches the centre within a time limit on
+  several seeds; the personality tournament is re-run and reported against today's results.
+
+## Out of scope
+
+Wall/choke map changes (none), new models or sounds (asked for separately if needed), camp
+respawns.

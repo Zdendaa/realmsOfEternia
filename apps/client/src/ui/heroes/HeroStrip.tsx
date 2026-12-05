@@ -60,8 +60,8 @@ const lookAtHero = (id: EntityId) => {
 
 /**
  * The player's heroes, always at hand: level, health, experience, and for a fallen one
- * how its revival stands. Click selects the hero (a fallen one: shows its grave),
- * double click moves the camera there.
+ * how its revival stands. Click selects the hero and moves the camera to it (a fallen one:
+ * to its grave).
  */
 export function HeroStrip() {
   const heroes = useHeroes();
@@ -86,12 +86,12 @@ export function HeroStrip() {
                 selected.includes(heroId) ? 'is-selected' : ''
               }`}
               title={
-                fallen
-                  ? 'Click to see the grave'
-                  : 'Click to select, double click to move the camera there'
+                fallen ? 'Click to see the grave' : 'Click to select and move the camera there'
               }
-              onClick={() => (fallen ? lookAtHero(heroId) : select([heroId]))}
-              onDoubleClick={() => lookAtHero(heroId)}
+              onClick={() => {
+                if (!fallen) select([heroId]);
+                lookAtHero(heroId);
+              }}
             >
               <span className="hero-title">
                 <strong>{UNITS[type as HeroId].name}</strong>

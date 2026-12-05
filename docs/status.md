@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-04._
+_Last updated: 2026-12-05._
+
+**Playtest polish (approved 2026-12-05, see [polish-plan.md](polish-plan.md)), in progress:** P.1 done, waiting for review: a click on a hero card selects the hero and moves the camera to it (a fallen hero: to its grave). Next: P.2 flowers on the ground.
 
 **More stone on Four Corners (approved 2026-12-04, see [stone-plan.md](stone-plan.md)), built, waiting for review:** every start gets two outer quarries (~56 from its Town Hall, inside the computer players' reach), four contested quarries lie between the starts toward the middle (for human players; the AI learns to use them in a later step), and every rock holds ~25% more stone (7–15). Groves are now clearings: forest and scattered trees and rocks keep out of them. At minute 30 every player still has ~270 stone within reach (was 37–63). The personality tournament moved within the usual variation, except Normal Balanced vs Aggressive (11–1 → 8–4). Older Four Corners saves no longer load (the map changed).
 
