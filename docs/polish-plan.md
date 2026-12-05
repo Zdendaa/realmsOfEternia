@@ -58,6 +58,13 @@ then scale `normalBias` with the current texel size instead of a fixed value, lo
 check the acne doesn't come back, and sink rocks/props slightly by slope where their base
 floats. Screenshots after at near, mid and far zoom. Client only.
 
+**Done:** the cause was the depth bias. `shadow-bias −0.0004` is in depth units, and over the
+light's 480-unit depth range that is ~0.19 world units along the sun ray: nothing that close
+to a surface cast a shadow on it, which left a sunlit rim around every rock and at wall bases.
+Now −0.00005 (~0.024) and a normal bias of one texel (it follows the zoom, was a fixed 0.03).
+Compared in screenshots at near, mid and far zoom: the rims are gone, no shadow acne on walls,
+roofs or slopes. Sinking props was not needed.
+
 ## P.5 Own and allied units visible through trees
 
 Options: fading trees near units (needs per-instance transparency on 8000 instanced trees,

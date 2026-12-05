@@ -20,6 +20,17 @@ const SHADOW_EXTENT_STEP = 10;
 const LIGHT_DISTANCE = 260;
 const SHADOW_NEAR = 40;
 const SHADOW_FAR = 520;
+/**
+ * Depth bias in shadow-map depth units: × (far − near) = 480 gives world units along the sun
+ * ray, here ~0.024. Anything nearer a surface than that along the ray casts no shadow on
+ * it, so a larger bias leaves a lit gap where a rock or a wall meets the ground.
+ */
+const SHADOW_BIAS = -0.00005;
+/**
+ * Normal bias in shadow-map texels (the world size of a texel follows the zoom): enough to
+ * keep sloped ground free of shadow acne, small enough not to lift shadows off their objects.
+ */
+const NORMAL_BIAS_TEXELS = 1;
 
 // Fixed light-space basis. It matches the shadow camera's own orientation
 // (Matrix4.lookAt with world up), which is what makes texel snapping work.
@@ -68,6 +79,7 @@ export function Lighting() {
       shadowCamera.updateProjectionMatrix();
       currentExtent.current = extent;
     }
+    light.shadow.normalBias = ((2 * extent) / SHADOW_MAP_SIZE) * NORMAL_BIAS_TEXELS;
 
     // Snap the focus point to the shadow-map texel grid in light space. Movement
     // along the sun direction doesn't affect the texel grid and stays continuous.
@@ -99,8 +111,7 @@ export function Lighting() {
         intensity={ATMOSPHERE.sunIntensity}
         castShadow={shadows}
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.03}
+        shadow-bias={SHADOW_BIAS}
         shadow-intensity={ATMOSPHERE.shadowIntensity}
       >
         <orthographicCamera
