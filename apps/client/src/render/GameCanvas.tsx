@@ -5,6 +5,7 @@ import { Suspense, useMemo } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { useGameStore } from '../state/gameStore';
 import { LOCAL_PLAYER, MATCH, seatOf } from '../state/matchConfig';
+import { useProfilerStore } from '../state/profilerStore';
 import { useSettingsStore } from '../state/settingsStore';
 import { decorateWorld } from '../world/decorateWorld';
 import { RtsCameraControls } from './camera/RtsCameraControls';
@@ -37,6 +38,8 @@ const CAMERA_START: [number, number, number] = [HOME.x + 25, 42, HOME.z + 25];
 export function GameCanvas() {
   const showStats = useSettingsStore((s) => s.showStats);
   const watchSeat = useSettingsStore((s) => s.watchSeat);
+  // Dev profiling can draw at 1 pixel per CSS pixel on high-DPI screens.
+  const highDpi = useProfilerStore((s) => s.highDpi);
   const simWorld = useGameStore((s) => s.world);
   const heights = useGameStore((s) => s.heights);
   const buildings = useGameStore((s) => s.state.buildings);
@@ -53,7 +56,7 @@ export function GameCanvas() {
       // full-screen image here, so a multisampled canvas would be paid for nothing.
       // Stencil: own units' x-ray silhouettes (when the scene is drawn without the fog pass).
       gl={{ antialias: false, stencil: true }}
-      dpr={[1, 2]}
+      dpr={highDpi ? [1, 2] : 1}
       camera={{ position: CAMERA_START, fov: 45, near: 0.5, far: 1500 }}
       onCreated={({ gl }) => {
         gl.toneMapping = ACESFilmicToneMapping;

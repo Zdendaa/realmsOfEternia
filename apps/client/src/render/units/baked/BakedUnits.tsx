@@ -23,6 +23,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { publicUrl } from '../../scene/settlement/modelAssets';
+import { useProfilerStore } from '../../../state/profilerStore';
 import { simClock } from '../../simulation/simClock';
 import { renderedUnitList } from '../renderedUnits';
 import { UNIT_CAPACITY } from '../unitCapacity';
@@ -252,7 +253,11 @@ function InstancedCharacter({ instances }: { instances: CharacterInstances }) {
     const mesh = ref.current;
     if (!mesh) return;
     instances.update(mesh, renderedUnitList, simClock.time);
-    if (xrayRef.current) xrayRef.current.count = mesh.count;
+    const xray = xrayRef.current;
+    if (xray) {
+      xray.count = mesh.count;
+      xray.visible = useProfilerStore.getState().silhouettes;
+    }
   });
 
   return (

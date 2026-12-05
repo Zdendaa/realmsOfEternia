@@ -3,6 +3,7 @@ import type { HeightField, WaterMap } from '@roe/shared';
 import { useEffect, useMemo, useRef } from 'react';
 import { Color, ShaderMaterial, type Mesh, UniformsLib, UniformsUtils } from 'three';
 import { VALUE_NOISE_GLSL } from '../shaders/noise.glsl';
+import { useProfilerStore } from '../../state/profilerStore';
 import { simClock } from '../simulation/simClock';
 import { buildWaterGeometry } from './waterGeometry';
 
@@ -98,6 +99,8 @@ export function Water({ water, heights }: WaterProps) {
   const meshRef = useRef<Mesh>(null);
   useFrame(() => {
     const { delta } = simClock;
+    // The dev panel can switch the water off (profiling).
+    if (meshRef.current) meshRef.current.visible = useProfilerStore.getState().water;
     const surface = meshRef.current?.material;
     if (surface instanceof ShaderMaterial && surface.uniforms.uTime) {
       surface.uniforms.uTime.value += delta;

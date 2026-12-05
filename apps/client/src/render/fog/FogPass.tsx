@@ -22,6 +22,7 @@ import {
   type WebGLRenderer,
   UnsignedInt248Type,
 } from 'three';
+import { useProfilerStore } from '../../state/profilerStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { FOG_LOOK } from './fogLook';
 import { localVision } from './knowledge';
@@ -182,7 +183,7 @@ const samplesFor = (pixelRatio: number) =>
   pixelRatio >= 2 ? SCENE_SAMPLES.highDensity : SCENE_SAMPLES.standard;
 
 /** The pass's GPU objects and its per-frame render (a plain object, outside React). */
-function createFogPass(vision: Vision) {
+function createFogPass(vision: Vision, stencil: boolean) {
   const fog = createFogTexture(vision);
   const material = createFogMaterial(fog.texture, vision);
   const uniforms = material.uniforms as Record<string, IUniform>;
@@ -192,14 +193,17 @@ function createFogPass(vision: Vision) {
   screen.add(quad);
   const screenCamera = new OrthographicCamera();
   // Depth with stencil: units mark where they are drawn, so own units' x-ray silhouettes
-  // never cover a unit in view (`makeBakedSkinXrayMaterial`).
-  const depthTexture = new DepthTexture(1, 1, UnsignedInt248Type);
-  depthTexture.format = DepthStencilFormat;
+  // never cover a unit in view (`makeBakedSkinXrayMaterial`). Without silhouettes (dev
+  // profiling), plain depth.
+  const depthTexture = stencil
+    ? new DepthTexture(1, 1, UnsignedInt248Type)
+    : new DepthTexture(1, 1);
+  if (stencil) depthTexture.format = DepthStencilFormat;
   const target = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples: SCENE_SAMPLES.standard,
     depthTexture,
-    stencilBuffer: true,
+    stencilBuffer: stencil,
   });
 
   return {
@@ -245,10 +249,12 @@ export function FogPass() {
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
   const pixelRatio = useThree((s) => s.viewport.dpr);
+  // The dev panel's silhouettes switch takes the stencil buffer away too (profiling).
+  const stencil = useProfilerStore((s) => s.silhouettes);
   const pass = useMemo(() => {
     const vision = localVision();
-    return vision ? createFogPass(vision) : null;
-  }, []);
+    return vision ? createFogPass(vision, stencil) : null;
+  }, [stencil]);
 
   useEffect(() => {
     const drawing = gl.getDrawingBufferSize(new Vector2());

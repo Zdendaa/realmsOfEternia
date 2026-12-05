@@ -1230,3 +1230,15 @@ body,
 .shrine-progress .hero-bar > span {
   background: #f2dc9a;
 }
+
+.dev-profiler {
+  margin: 6px 0 0;
+  padding: 2px 8px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+}
+
+.dev-profiler legend {
+  padding: 0 4px;
+  opacity: 0.8;
+}

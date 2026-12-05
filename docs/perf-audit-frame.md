@@ -70,3 +70,54 @@ units, 121 buildings); now 1.49 mean, 3.5 p95, 8.5 max (193 units, 128 buildings
   (a 120 Hz screen shows any frame over 8.3 ms as a dropped frame), the browser profile's
   saved settings (shadows, all health bars, stats panel), open dev panels (the AI
   inspector), extensions and DevTools, and the stage of the game being played.
+
+## Bisecting in your own browser (2026-12-06)
+
+The headless measurements can miss what only a particular GPU, browser or screen shows,
+so the game can now be measured in any browser:
+
+- **`?perf=1`** on any match address shows a frame counter at the top: fps, mean frame
+  time, 95th-percentile frame time, GPU time (WebGL timer queries; "n/a" where the browser
+  doesn't offer them), the drawing buffer's size with the pixel ratio, and seconds since
+  the page loaded. GPU time runs from one frame's start to the next, so it includes the GPU
+  waiting: compare it between runs, not with the frame time. The counter is one
+  self-contained file (`apps/client/src/dev/perfOverlay.ts`), loaded first by `index.html`.
+- **Dev panel, "Profile"** (dev builds): switches for shadows, silhouettes (with the fog
+  pass's stencil buffer), grass, flowers, water and high-DPI (pixel ratio 2 → 1), to see
+  what each costs on this machine. Not saved; all on after a reload.
+- **`scripts/perf-bisect.sh <commit>`** serves an older commit with the same counter: it
+  checks the commit out in its own worktree (`$TMPDIR/roe-perf-bisect`), copies the counter
+  in and adds it to that copy's `index.html`, installs packages offline and starts Vite on
+  port 5190. Nothing in the repo's working tree changes. `scripts/perf-bisect.sh --remove`
+  deletes the worktree.
+
+Steps, for each of `94fa51b` (P.1), `6ff3e1c` (P.4), `53492d2` (P.5), `14ebdb2` (P.6),
+`8dcec5f` (polish done), and the current code (`npx pnpm@10 dev`, port 5173):
+
+1. `scripts/perf-bisect.sh 94fa51b`
+2. Open `http://localhost:5190/?map=skirmish&teams=1,2,3,4&perf=1` in the same browser
+   window, at the same size, every time.
+3. Don't touch the camera (the start view is the same at every commit); note the counter
+   between t 30 s and t 40 s. For a heavier view, scroll all the way out (the zoom stops at
+   the same maximum) and note it again.
+4. Ctrl+C, next commit.
+
+Reference from headless Chrome on this Mac (start view, pixel ratio 2, 2880 × 1626, one
+reading at t 18 s; differences under ~0.3 ms are noise):
+
+| Commit                         | Frame  | GPU    |
+| ------------------------------ | ------ | ------ |
+| 94fa51b P.1                    | 4.7 ms | 5.6 ms |
+| 6ff3e1c P.4                    | 4.7    | 5.6    |
+| 53492d2 P.5                    | 5.0    | 5.8    |
+| 14ebdb2 P.6                    | 4.9    | 5.7    |
+| 8dcec5f polish done            | 4.8    | 5.8    |
+| 4649625 W.1                    | 4.9    | 5.9    |
+| 4283e5d W.2                    | 4.8    | 5.8    |
+| 3b8416e W.3                    | 4.8    | 5.7    |
+| working tree with the profiler | 4.9    | 5.8    |
+
+Switches at the current code, same view: silhouettes off 5.5 → 5.5 ms (GPU 6.6 → 6.6),
+grass off → 5.3 (6.2), flowers 0, water 0, high-DPI off → 4.6 (5.2, at 1440 × 813), shadows
+off → 3.9 (4.4). (That run read 5.5 ms with everything on, the series above 4.9: the same
+code, measured a few minutes apart.)
