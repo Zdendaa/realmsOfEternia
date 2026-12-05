@@ -116,3 +116,18 @@ export const FOREST_PACK = {
 };
 
 export type TreeKind = keyof typeof FOREST_PACK.trees;
+
+/** The widest drawn half-width, in world units, of a scale-1 decoration made of `models`. */
+const widest = (models: readonly ForestModel[]) =>
+  Math.max(...models.map((m) => m.bounds.halfWidth * m.scale));
+
+/**
+ * How wide trees and rocks are drawn near the ground (radius at scale 1): the world
+ * generator keeps a rock at least both radii from every tree, so no rock stands inside a
+ * trunk or a pine. Trees count with the pines' width: their lowest branches are their widest
+ * and reach the ground, while leafy crowns are wider but start above any rock.
+ */
+export const DECORATION_BODIES = {
+  tree: widest(FOREST_PACK.trees.conifer),
+  rock: widest(FOREST_PACK.rocks),
+} as const;

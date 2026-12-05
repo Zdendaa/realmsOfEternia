@@ -241,8 +241,8 @@ describe('saving a match', () => {
           "targetId",
         ],
         "decorations": [
-          "1dd467650d70f1",
-          "1ae68a573b6a10",
+          "1ab4522f4dd1a7",
+          "3fa88b62b99d1",
         ],
         "heroes": [
           "cooldowns",
@@ -295,7 +295,7 @@ describe('saving a match', () => {
           "x",
           "z",
         ],
-        "version": 1,
+        "version": 2,
       }
     `);
   });

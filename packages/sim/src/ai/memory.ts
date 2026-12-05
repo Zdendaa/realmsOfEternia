@@ -61,12 +61,38 @@ function rememberDangers(ai: AiState, knowledge: AiKnowledge): readonly AiDanger
   return same ? ai.dangers : next;
 }
 
-/** The deposits after this look: every one in sight is marked clear or held. */
+/** How far from a deposit its camp's guards stand (the largest camp's formation). */
+const CAMP_EXTENT = 5;
+const D = Math.SQRT1_2 * CAMP_EXTENT;
+/** Points around a deposit that must all be in sight before it counts as unguarded. */
+const CAMP_RING: readonly Vec2[] = [
+  { x: CAMP_EXTENT, z: 0 },
+  { x: D, z: D },
+  { x: 0, z: CAMP_EXTENT },
+  { x: -D, z: D },
+  { x: -CAMP_EXTENT, z: 0 },
+  { x: -D, z: -D },
+  { x: 0, z: -CAMP_EXTENT },
+  { x: D, z: -D },
+];
+
+/**
+ * Whether the whole camp ground around `deposit` is in sight: seeing only its middle, at
+ * the edge of sight, would miss guards standing a few steps away and call it clear.
+ */
+const seesCampGround = (knowledge: AiKnowledge, deposit: Vec2) =>
+  CAMP_RING.every((p) => knowledge.sees({ x: deposit.x + p.x, z: deposit.z + p.z }));
+
+/**
+ * The deposits after this look: one with enemies near it in sight is marked held, one whose
+ * whole camp ground is in sight without any is marked clear.
+ */
 function rememberDeposits(ai: AiState, knowledge: AiKnowledge): AiState['deposits'] {
   let next: Record<number, AiDeposit> | null = null;
   knowledge.deposits.forEach((deposit, i) => {
     if (!knowledge.sees(deposit)) return;
     const held = knowledge.enemyUnits.some((u) => within(u, deposit, GUARDED_DEPOSIT_RADIUS));
+    if (!held && !seesCampGround(knowledge, deposit)) return;
     const seen: AiDeposit = held ? 'held' : 'clear';
     if ((next ?? ai.deposits)[i] === seen) return;
     next ??= { ...ai.deposits };

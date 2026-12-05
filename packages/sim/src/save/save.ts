@@ -13,7 +13,7 @@ import { workRequiredFor } from '../construction/construction.js';
  * that code makes of a map (trees are saved by their ids). Raise it whenever an older
  * save would no longer fit; older saves are then refused. `save.test.ts` notices.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** What a match is played on. */
 export interface MatchContent {

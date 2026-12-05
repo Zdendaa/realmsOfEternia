@@ -94,14 +94,18 @@ describe('storehouse', () => {
     const depositedAt: number[] = [];
     let carriedSince = -1;
     let closestToHall = Infinity;
+    // Where the serf stood before each tick: it delivers there, then may already set off
+    // back to the tree within the same tick.
+    let before: { x: number; z: number } = serf;
     run(state, 1500, [{ type: 'gather', unitIds: [serf.id], nodeId: tree.id }], (s) => {
       const unit = s.units.find((u) => u.id === serf.id);
       if (!unit) return;
       if (unit.carrying && carriedSince < 0) carriedSince = s.tick;
       if (carriedSince >= 0) closestToHall = Math.min(closestToHall, distanceTo(townHall, unit));
       const now = s.stocks.alice?.wood ?? 0;
-      if (now > wood) depositedAt.push(distanceTo(storehouse, unit));
+      if (now > wood) depositedAt.push(distanceTo(storehouse, before));
       wood = now;
+      before = { x: unit.x, z: unit.z };
     });
     expect(depositedAt.length).toBeGreaterThan(0);
     for (const d of depositedAt) expect(d).toBeLessThanOrEqual(STORAGE_RULES.depositReach);

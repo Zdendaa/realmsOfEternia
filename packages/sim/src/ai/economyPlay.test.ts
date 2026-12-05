@@ -122,11 +122,15 @@ describe('Normal economy targets', () => {
       expect(complete(at5, player, 'quarry'), player).toBeGreaterThanOrEqual(1);
       expect(complete(at5, player, 'field'), player).toBeGreaterThanOrEqual(3);
       expect(complete(at5, player, 'archeryRange'), player).toBe(1);
-      // The opening five soldiers: trained, or paid for and on their way.
+      // The opening five soldiers: trained, or paid for and on their way. A player whose
+      // heroes cleared its iron camp early may open with the iron mine instead and catch up
+      // on soldiers later (the ten-minute check counts them).
       const queued = Object.entries(at5.training)
         .filter(([id]) => at5.buildings.some((b) => b.id === Number(id) && b.ownerId === player))
         .reduce((sum, [, training]) => sum + training.queue.length, 0);
-      expect((at5.stats[player]?.soldiersTrained ?? 0) + queued, player).toBeGreaterThanOrEqual(5);
+      const soldiers = (at5.stats[player]?.soldiersTrained ?? 0) + queued;
+      const openedWithIron = complete(at5, player, 'ironMine') > 0;
+      expect(soldiers, player).toBeGreaterThanOrEqual(openedWithIron ? 2 : 5);
       const serfs = at5.units.filter((u) => u.ownerId === player && u.type === 'serf');
       expect(serfs.length, player).toBeGreaterThanOrEqual(13);
     }

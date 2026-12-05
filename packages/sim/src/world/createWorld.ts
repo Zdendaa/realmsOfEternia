@@ -1,4 +1,9 @@
-import { BUILDINGS, type BuildingDefinition, type SettlementLayout } from '@roe/game-data';
+import {
+  BUILDINGS,
+  DECORATION_BODIES,
+  type BuildingDefinition,
+  type SettlementLayout,
+} from '@roe/game-data';
 import {
   createBaseHeightField,
   createHeightField,
@@ -160,7 +165,7 @@ export function createWorld(
       ({ path, bounds }) => inBounds(bounds, x, z) && distanceToPolyline(path, x, z) < pathReach,
     );
 
-  const decorations = scatterDecorations(map, { heights, isBlocked });
+  const decorations = scatterDecorations(map, { heights, isBlocked, bodies: DECORATION_BODIES });
 
   return {
     map,

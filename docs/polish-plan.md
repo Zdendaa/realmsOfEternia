@@ -32,6 +32,23 @@ a clearance based on both objects' size (rock radius × scale + trunk radius). D
 as before, but the world changes: **older Four Corners and prototype saves stop loading**
 (same as the last stone change). Test: no rock within clearance of any tree on every map.
 
+**Done:** a body grid shared by all rules and groves keeps trees and rocks apart by their two
+radii (pine 1.68 × scale, rock 1.10 × scale; leafy crowns are wider but start above any rock).
+Forests are unchanged (same random sequence); rocks that touched a tree moved. Before: 29 of 60
+rocks on the prototype map and 55 of 288 on Four Corners touched a tree, now none; rock counts
+are the same. Stone: Four Corners 2931 → 2935 in total, per start within 70 of the Town Hall
+387–463 (was 395–433); the prototype map 640 → 590, and only 21 near its Town Hall (was 61:
+it has no quarry, its rocks are scattered at random). `SAVE_VERSION` 1 → 2.
+
+The new layout exposed an AI bug: a computer player marked a guarded deposit clear when it saw
+only the deposit's middle at the edge of its sight, built a mine there, and the camp destroyed
+it (three times in one test match). It now needs the whole camp ground (8 points 5 from the
+deposit) in sight before calling a deposit clear; seeing enemies there still marks it held.
+Two tests were adjusted: the storehouse test measures where a serf stood when it delivered
+(not after it set off again in the same tick), and at minute 5 a computer player that already
+opened with its iron mine needs 2 soldiers instead of 5 (it catches up by minute 7; the
+ten-minute check is unchanged).
+
 ## P.4 Shadows that touch their objects
 
 Likely "peter-panning": `shadow-normalBias 0.03` plus `bias −0.0004` push the shadow away from

@@ -7,7 +7,7 @@ import {
   type HeightField,
 } from './terrain.js';
 import { createWaterMap } from './water.js';
-import type { Decoration, DecorationRule, MapDefinition } from './types.js';
+import type { Decoration, DecorationKind, DecorationRule, MapDefinition } from './types.js';
 
 /** Distance kept free on both sides of the playable-area edge. */
 const EDGE_MARGIN = 3;
@@ -57,6 +57,46 @@ function createSpacingGrid(spacing: number) {
     },
   };
 }
+
+/** Cell size of the body grid: about the largest body radius. */
+const BODY_CELL = 4;
+
+/**
+ * Placed trees and rocks with the radius of their drawn body, so a decoration of one kind
+ * keeps clear of every one of the other kind (a rock never inside a tree).
+ */
+function createBodyGrid(bodies: Readonly<Record<DecorationKind, number>>) {
+  const cells = new Map<string, { x: number; z: number; radius: number; kind: DecorationKind }[]>();
+  const key = (cx: number, cz: number) => `${cx},${cz}`;
+  const largest = Math.max(bodies.tree, bodies.rock) * MAX_DECORATION_SCALE;
+
+  return {
+    /** Whether a `kind` decoration of body `radius` at (x, z) touches no other kind. */
+    isClear(kind: DecorationKind, x: number, z: number, radius: number): boolean {
+      const reach = Math.ceil((radius + largest) / BODY_CELL);
+      const cx = Math.floor(x / BODY_CELL);
+      const cz = Math.floor(z / BODY_CELL);
+      for (let dx = -reach; dx <= reach; dx++) {
+        for (let dz = -reach; dz <= reach; dz++) {
+          for (const p of cells.get(key(cx + dx, cz + dz)) ?? []) {
+            if (p.kind !== kind && Math.hypot(p.x - x, p.z - z) < p.radius + radius) return false;
+          }
+        }
+      }
+      return true;
+    },
+    add(d: Decoration): void {
+      const k = key(Math.floor(d.x / BODY_CELL), Math.floor(d.z / BODY_CELL));
+      const body = { x: d.x, z: d.z, radius: bodies[d.kind] * d.scale, kind: d.kind };
+      const cell = cells.get(k);
+      if (cell) cell.push(body);
+      else cells.set(k, [body]);
+    },
+  };
+}
+
+/** Upper bound of any decoration scale, for the body grid's search reach. */
+const MAX_DECORATION_SCALE = 2;
 
 /** Half-size of the square a rule samples candidate points from. */
 function samplingHalfSize(map: MapDefinition, rule: DecorationRule): number {
@@ -110,6 +150,13 @@ export interface ScatterOptions {
   heights?: HeightField;
   /** Return true where nothing may be placed (buildings, roads...). */
   isBlocked?: (x: number, z: number) => boolean;
+  /**
+   * Radius of each kind's drawn body at scale 1. A tree and a rock never come closer than
+   * their two bodies (each checked at its rule's largest scale before its own scale is
+   * drawn, so the random sequence, and with it every forest, stays the same). Default: no
+   * check between kinds.
+   */
+  bodies?: Readonly<Record<DecorationKind, number>>;
 }
 
 /**
@@ -120,6 +167,8 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
   const rng = createRng(map.seed);
   const heights = options.heights ?? createHeightField(map);
   const isBlocked = options.isBlocked ?? (() => false);
+  const bodies = createBodyGrid(options.bodies ?? { tree: 0, rock: 0 });
+  const bodyOf = (kind: DecorationKind, scale: number) => (options.bodies?.[kind] ?? 0) * scale;
   const water = createWaterMap(map, createBaseHeightField(map));
   const groves = map.groves ?? [];
   // Groves are clearings: the scattered rules leave them to their own trees or rocks.
@@ -139,11 +188,14 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
       if (inGrove(candidate.x, candidate.z)) continue;
       if (water.isWater(candidate.x, candidate.z, WATER_MARGIN)) continue;
       if (!grid.isFree(candidate.x, candidate.z)) continue;
+      const largest = bodyOf(rule.kind, rule.maxScale);
+      if (!bodies.isClear(rule.kind, candidate.x, candidate.z, largest)) continue;
 
       grid.add(candidate.x, candidate.z);
       candidate.id = result.length;
       candidate.rotation = randomRange(rng, 0, Math.PI * 2);
       candidate.scale = randomRange(rng, rule.minScale, rule.maxScale);
+      bodies.add(candidate);
       result.push(candidate);
       placed++;
     }
@@ -161,8 +213,9 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
       const z = grove.z + randomRange(rng, -grove.radius, grove.radius);
       if (Math.hypot(x - grove.x, z - grove.z) > grove.radius || isBlocked(x, z)) continue;
       if (water.isWater(x, z, WATER_MARGIN) || !grid.isFree(x, z)) continue;
+      if (!bodies.isClear(grove.kind, x, z, bodyOf(grove.kind, grove.maxScale))) continue;
       grid.add(x, z);
-      result.push({
+      const decoration: Decoration = {
         id: result.length,
         kind: grove.kind,
         x,
@@ -170,7 +223,9 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
         z,
         rotation: randomRange(rng, 0, Math.PI * 2),
         scale: randomRange(rng, grove.minScale, grove.maxScale),
-      });
+      };
+      bodies.add(decoration);
+      result.push(decoration);
       placed++;
     }
   }

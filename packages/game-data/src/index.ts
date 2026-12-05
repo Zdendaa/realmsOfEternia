@@ -9,7 +9,12 @@ export {
   type SoldierModel,
   type WeaponId,
 } from './assets/characterPack.js';
-export { FOREST_PACK, type ForestModel, type TreeKind } from './assets/forestPack.js';
+export {
+  DECORATION_BODIES,
+  FOREST_PACK,
+  type ForestModel,
+  type TreeKind,
+} from './assets/forestPack.js';
 export {
   ICON_IDS,
   ICON_ITEMS,
