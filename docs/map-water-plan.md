@@ -15,7 +15,7 @@ string changes.
 
 - **Water** (`shared/map/water.ts`): lakes only. Each lake is a noisy circle whose level comes
   from its own shoreline, and the lake is carved into the height field (`carveLakes`).
-  `WaterMap.isWater(x, z, margin)` takes its margin in *lake-radius fractions*. You can't build
+  `WaterMap.isWater(x, z, margin)` takes its margin in _lake-radius fractions_. You can't build
   channels from lakes: two overlapping lakes get different levels, which shows as a visible
   step in the water.
 - **Navigation** (`sim/nav/navGrid.ts`): a 1-unit grid with the bits `STATIC` (steep, outside
@@ -105,7 +105,7 @@ same bits (the lakes use `atan2`; the sea doesn't need it).
 
 - **Terrain** (`createHeightField`): on land, the height is lifted so the ground stays at least
   0.4 above sea level, with sandy beaches. Under water it is carved to `level − depth`, with a
-  quick drop near the shore, like the lakes. Inside the playable area the sea is carved *after*
+  quick drop near the shore, like the lakes. Inside the playable area the sea is carved _after_
   the border ramp. This keeps foothills from closing a bay at the map edge, so the bays really
   run to the edge and on under the mountains.
 - **Necks and hub**: they get plateau-like height shaping: the neck is a ramp from home height
@@ -120,7 +120,7 @@ same bits (the lakes use `atan2`; the sea doesn't need it).
 
 The map sets `symmetry: 4`:
 
-- **Terrain noise** (hills, forest mask, shoreline noise) is sampled in *folded* coordinates.
+- **Terrain noise** (hills, forest mask, shoreline noise) is sampled in _folded_ coordinates.
   Every point is turned (exactly, with `turnPoint`) into the north-west quadrant before
   sampling, so all four quadrants are identical. The fold seams lie on the axes, which are
   under the bays, and in the hub, which is a flat plateau, so no seam shows.
@@ -142,9 +142,9 @@ rocks, no buildings):
 3. Each neck is at least 22 walkable cells wide, measured by cross-sections along the
    diagonal.
 4. **Minimum water width** between land of different home regions is at least `maxCrossReach
-   + margin`, where `maxCrossReach` is computed from game data: the largest unit or tower
-   attack range, unit sight and tower sight. If a later balance change gives some unit 40
-   range, this test fails and points at the map.
+   - margin`, where `maxCrossReach` is computed from game data: the largest unit or tower
+     attack range, unit sight and tower sight. If a later balance change gives some unit 40
+     range, this test fails and points at the map.
 
 Because the world is pure data plus a seed, if these tests pass in CI, every client and the
 server get the same valid map. They also run in `createWorld` in dev builds and throw a clear
@@ -215,7 +215,7 @@ message ("neck 2 is only 14 cells wide") while I tune the numbers.
 - **Choosing an attack target** uses route length through the hub instead of straight-line
   distance. With symmetry these are all equal, but this keeps the choice right on any future
   water map.
-- **Base defence**: enemies in a *different zone* don't count as an attack on its base
+- **Base defence**: enemies in a _different zone_ don't count as an attack on its base
   (`defendRadius` 20). Otherwise an enemy army walking along the far shore of a bay could pull
   its army out on a long march to nowhere.
 - **Scouting and retreat** use the same routes.
