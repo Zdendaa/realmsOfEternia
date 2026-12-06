@@ -7,7 +7,7 @@ import {
   type UnitKind,
   type TechId,
 } from '@roe/game-data';
-import type { PlayerId, Vec2 } from '@roe/shared';
+import type { MapDefinition, PlayerId, Vec2 } from '@roe/shared';
 import { thinkInterval } from '../ai/schedule.js';
 import type { AiState } from '../ai/state.js';
 import { isSoldier } from '../ai/strength.js';
@@ -37,12 +37,13 @@ export const setupOf = (
   ],
 });
 
-/** `research`: what every player starts with already researched. */
+/** `research`: what every player starts with already researched; `map`: Four Corners. */
 export function play(
   setup: MatchSetup,
-  options: { dev?: boolean; research?: readonly TechId[] } = {},
+  options: { dev?: boolean; research?: readonly TechId[]; map?: MapDefinition } = {},
 ) {
-  const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup, {
+  const map = options.map ?? SKIRMISH_MAP;
+  const { world, state: first } = createMatch(map, SKIRMISH_SETTLEMENT, setup, {
     research: options.research,
   });
   const ctx = createSimContext(world, first, { dev: options.dev });

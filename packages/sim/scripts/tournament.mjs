@@ -2,7 +2,7 @@
  * Plays a set of headless AI-against-AI matches on several processes and sums them up.
  *
  *   node scripts/tournament.mjs <set> [--seeds 2] [--first-seed 1] [--limit 45]
- *                                [--jobs 6] [--json out.json]
+ *                                [--jobs 6] [--json out.json] [--map skirmish]
  *
  * Sets: difficulty, personality, mirror, crowd (src/tournament/matchups.ts).
  */
@@ -35,6 +35,7 @@ await Promise.all(
         SEEDS: option('seeds', '2'),
         FIRST_SEED: option('first-seed', '1'),
         LIMIT: option('limit', '45'),
+        MAP: option('map', 'skirmish'),
         SHARD: `${shard}/${jobs}`,
       },
     });
@@ -111,6 +112,8 @@ const COLUMNS = [
   // Older reports (before the Market) have neither.
   ['traded', (p) => p.traded ?? null],
   ['markets', (p) => (p.market === undefined ? null : Number(p.market))],
+  ['shrine min', (p) => p.shrineAt ?? null],
+  ['stuck s', (p) => p.stuck ?? null],
 ];
 console.log(
   `\n${'difficulty personality'.padEnd(20)} seats ${COLUMNS.map(([n]) => n.padStart(Math.max(8, n.length))).join(' ')}   attacked`,
@@ -124,9 +127,17 @@ for (const [key, list] of [...seats].sort(([a], [b]) => a.localeCompare(b))) {
 }
 
 const refused = matches.reduce((sum, m) => sum + m.refused, 0);
+const capped = matches.reduce((sum, m) => sum + (m.capped ?? 0), 0);
+const stuck = matches.flatMap((m) => m.players.map((p) => ({ index: m.index, ...p })));
+const worst = stuck.reduce((a, b) => ((b.stuck ?? 0) > (a?.stuck ?? 0) ? b : a), null);
+if (worst?.stuckAt) {
+  console.log(
+    `\nlongest march standing still: ${worst.stuck} s at ${worst.stuckAt.x}, ${worst.stuckAt.z} (match ${worst.index})`,
+  );
+}
 const decided = matches.filter((m) => m.winners).length;
 console.log(
-  `\n${matches.length} matches, ${decided} decided, ${refused} refused commands, ` +
+  `\n${matches.length} matches, ${decided} decided, ${refused} refused commands, ${capped} capped searches, ` +
     `tick mean ${(matches.reduce((s, m) => s + m.tickMean, 0) / matches.length).toFixed(2)} ms, ` +
     `slowest ${Math.max(...matches.map((m) => m.tickMax))} ms · ${Math.round((Date.now() - started) / 1000)} s`,
 );

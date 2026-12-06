@@ -25,7 +25,12 @@ describe.skipIf(!env.TOURNAMENT)('tournament', () => {
       for (let i = shard; i < fixtures.length; i += shards) {
         const fixture = fixtures[i];
         if (!fixture) continue;
-        const report = playMatch(fixture.contenders, fixture.seed, Number(env.LIMIT ?? 45));
+        const report = playMatch(
+          fixture.contenders,
+          fixture.seed,
+          Number(env.LIMIT ?? 45),
+          env.MAP ?? 'skirmish',
+        );
         host.process.stdout.write(`MATCH ${JSON.stringify({ index: i, ...fixture, ...report })}\n`);
       }
     },

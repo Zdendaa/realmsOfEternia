@@ -5,7 +5,6 @@ import type { UnitInstance } from '../state/units.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { buildingStats } from '../research/stats.js';
-import { marchLegs } from './route.js';
 import { isOff } from './style.js';
 import type { AiArmy, AiMission, AiState } from './state.js';
 import { distanceSq, isSoldier, totalStrength, within } from './strength.js';
@@ -41,8 +40,9 @@ const centroid = (points: readonly Vec2[]): Vec2 => ({
 });
 
 /**
- * The enemies attacking its base: those within `defendRadius` of one of its buildings.
- * Monsters by a deposit only guard it, unless they have come for a building there.
+ * The enemies attacking its base: those within `defendRadius` of one of its buildings
+ * (not across the sea from it: from there it is the long way round). Monsters by a deposit
+ * only guard it, unless they have come for a building there.
  */
 export function baseThreats({ knowledge }: ManagerInput): UnitInstance[] {
   // (Where a monster's home is doesn't show: only where it stands.)
@@ -52,7 +52,9 @@ export function baseThreats({ knowledge }: ManagerInput): UnitInstance[] {
   return knowledge.enemyUnits.filter(
     (u) =>
       !guarding(u) &&
-      knowledge.buildings.some((b) => !isWall(b.type) && within(b, u, AI_RULES.defendRadius)),
+      knowledge.buildings.some(
+        (b) => !isWall(b.type) && within(b, u, AI_RULES.defendRadius) && !knowledge.acrossSea(u, b),
+      ),
   );
 }
 
@@ -244,7 +246,7 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
     return { hop, legs };
   };
   const legsTo = (from: Vec2, to: Vec2) =>
-    mission.kind === 'raid' ? marchLegs(from, to, knowledge.mapSize) : [to];
+    mission.kind === 'raid' ? knowledge.marchLegs(from, to) : [to];
 
   if (units.length !== mission.units.length) {
     mission = { ...mission, units: units.map((u) => u.id) };
@@ -441,7 +443,7 @@ function scouting(
   const chosen = spare.find((u) => u.type === 'archer') ?? spare[0];
   const slot = unscouted(knowledge, memory.visited, rally);
   if (!chosen || !slot) return idle;
-  const legs = marchLegs(rally, slot, knowledge.mapSize);
+  const legs = knowledge.marchLegs(rally, slot);
   return {
     proposals: order([chosen], legs[0] as Vec2, 'scout', false),
     army: { scout: { unit: chosen.id, legs }, scoutedAt },

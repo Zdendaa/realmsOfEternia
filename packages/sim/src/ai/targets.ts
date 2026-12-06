@@ -29,7 +29,8 @@ export function rallyPoint(hall: Vec2, distance: number = AI_RULES.rallyDistance
 }
 
 /**
- * The enemy building it would attack from `from`, of those it knows of: near ones first,
+ * The enemy building it would attack from `from`, of those it knows of: near ones first
+ * (by the way there: round the sea on a sea map),
  * shy of towers, drawn to Town Halls and to where its allies already are. Walls are
  * never a target of their own (units break them when in the way). Null when it knows of
  * none.
@@ -43,7 +44,8 @@ export function chooseTarget(input: ManagerInput, from: Vec2): AiSighting | null
   for (const sighting of memory.sightings) {
     if (isWall(sighting.type) || !knowledge.isEnemy(sighting.owner)) continue;
     const cover = coverOf(memory.sightings, sighting);
-    let score = Math.sqrt(distanceSq(from, sighting)) + cover * TOWER_COST;
+    const way = Math.sqrt(distanceSq(from, sighting)) + knowledge.seaDetour(from, sighting);
+    let score = way + cover * TOWER_COST;
     if (raiding) {
       if (productionOf(sighting.type)) score -= ECONOMY_PULL;
     } else if (sighting.type === 'townHall') {
@@ -145,13 +147,20 @@ export function chooseShrine(input: ManagerInput): ShrineTarget | null {
 }
 
 /**
- * The start position it would look at next for the enemy: the nearest one, other than
- * its own, that it hasn't had in sight.
+ * The start position it would look at next for the enemy: the nearest one (by the way
+ * there), other than its own, that it hasn't had in sight.
  */
 export function unscouted(knowledge: AiKnowledge, visited: readonly number[], from: Vec2) {
+  /** Nearer first: straight, or where the sea lies between, by the way round. */
+  const nearer = (a: Vec2, b: Vec2) => {
+    const da = knowledge.seaDetour(from, a);
+    const db = knowledge.seaDetour(from, b);
+    if (da === 0 && db === 0) return distanceSq(a, from) - distanceSq(b, from);
+    return Math.sqrt(distanceSq(a, from)) + da - (Math.sqrt(distanceSq(b, from)) + db);
+  };
   const open = knowledge.startSlots
     .map((slot, index) => ({ index, x: slot.x, z: slot.z }))
     .filter((slot) => !visited.includes(slot.index))
-    .sort((a, b) => distanceSq(a, from) - distanceSq(b, from) || a.index - b.index);
+    .sort((a, b) => nearer(a, b) || a.index - b.index);
   return open[0] ?? null;
 }

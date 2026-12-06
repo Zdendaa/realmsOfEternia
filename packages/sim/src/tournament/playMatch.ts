@@ -3,13 +3,13 @@ import {
   isWall,
   towerOf,
   PLAYER_COLOR_IDS,
-  SKIRMISH_MAP,
   SKIRMISH_SETTLEMENT,
+  skirmishMapById,
   type AiDifficultyId,
   type AiOverrides,
   type AiPersonalityId,
 } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type PlayerId } from '@roe/shared';
+import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { isSoldier, totalStrength } from '../ai/strength.js';
 import { createSimContext } from '../context/simContext.js';
 import { createMatch, type MatchSetup } from '../match/setup.js';
@@ -56,8 +56,18 @@ export interface MatchReport {
     /** What it got at its Market (base worth), and whether it built one. */
     traded: number;
     market: boolean;
+    /** Game minute its side first held a shrine (null: never). */
+    shrineAt: number | null;
+    /**
+     * The longest its marching army stood still (seconds): on a march, not fighting, not
+     * at its target, its middle within `STILL` of where it was. And where that was.
+     */
+    stuck: number;
+    stuckAt: Vec2 | null;
   }[];
   refused: number;
+  /** Path searches (not breaches) that hit the search cap without reaching their goal. */
+  capped: number;
   /** Real milliseconds per tick: average and slowest. */
   tickMean: number;
   tickMax: number;
@@ -65,12 +75,23 @@ export interface MatchReport {
 
 const toMinutes = (ticks: number) => Math.round((ticks / SIMULATION_TICK_RATE / 60) * 10) / 10;
 
-/** Plays one match of computer players until a side has won or `limit` game minutes pass. */
+/** An army whose middle moves less than this has stood still. */
+const STILL = 4;
+/** The search cap of plain path searches (`astar.ts`). */
+const SEARCH_CAP = 30_000;
+
+/**
+ * Plays one match of computer players until a side has won or `limit` game minutes pass,
+ * on the skirmish map `mapId`.
+ */
 export function playMatch(
   contenders: readonly Contender[],
   seed: number,
   limit: number,
+  mapId = 'skirmish',
 ): MatchReport {
+  const map = skirmishMapById(mapId)?.map;
+  if (!map) throw new Error(`no skirmish map "${mapId}"`);
   const id = (i: number): PlayerId => `ai-${i + 1}`;
   const setup: MatchSetup = {
     seed,
@@ -87,8 +108,16 @@ export function playMatch(
       },
     })),
   };
-  const { world, state: first } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup);
+  const { world, state: first } = createMatch(map, SKIRMISH_SETTLEMENT, setup);
   const ctx = createSimContext(world, first);
+  let capped = 0;
+  const search = ctx.paths.findPath.bind(ctx.paths);
+  ctx.paths.findPath = (from, to, options) => {
+    const route = search(from, to, options);
+    const cap = options?.maxExpansions ?? SEARCH_CAP;
+    if (!options?.breach && !route.reachedGoal && route.expanded >= cap) capped++;
+    return route;
+  };
   let state = first;
   let refused = 0;
   let spent = 0;
@@ -112,7 +141,44 @@ export function playMatch(
     counted: false,
     towers: new Set<number>(),
     walls: new Set<number>(),
+    shrineAt: null as number | null,
+    /** Where its marching army stood, and since when. */
+    still: null as { at: Vec2; since: number } | null,
+    stuck: 0,
+    stuckAt: null as Vec2 | null,
   }));
+  /** How long each army on a march has stood still. */
+  const watchMarches = () => {
+    contenders.forEach((_, i) => {
+      const mine = track[i];
+      const mission = state.ai[id(i)]?.army.mission;
+      if (!mine) return;
+      const units = state.units.filter((u) => mission?.units.includes(u.id));
+      const fighting = units.some((u) => (u.combat?.targetId ?? null) !== null);
+      if (!mission || mission.stage !== 'march' || units.length === 0 || fighting) {
+        mine.still = null;
+        return;
+      }
+      const at = {
+        x: units.reduce((s, u) => s + u.x, 0) / units.length,
+        z: units.reduce((s, u) => s + u.z, 0) / units.length,
+      };
+      const there = Math.hypot(at.x - mission.target.x, at.z - mission.target.z) < 12;
+      if (
+        there ||
+        !mine.still ||
+        Math.hypot(at.x - mine.still.at.x, at.z - mine.still.at.z) > STILL
+      ) {
+        mine.still = there ? null : { at, since: state.tick };
+        return;
+      }
+      const seconds = (state.tick - mine.still.since) / second;
+      if (seconds > mine.stuck) {
+        mine.stuck = seconds;
+        mine.stuckAt = { x: Math.round(at.x), z: Math.round(at.z) };
+      }
+    });
+  };
   const second = SIMULATION_TICK_RATE;
   /** Notes what has changed in each player's numbers. */
   const observe = () => {
@@ -132,6 +198,10 @@ export function playMatch(
       mine.armyPeak = Math.max(mine.armyPeak, army);
       if (state.tick === 10 * 60 * second) mine.armyAt10 = army;
       if (state.tick === 20 * 60 * second) mine.armyAt20 = army;
+      const holds = Object.values(state.shrines).some(
+        (s) => s.owner !== null && state.teams[s.owner] === state.teams[id(i)],
+      );
+      if (mine.shrineAt === null && holds) mine.shrineAt = toMinutes(state.tick);
       if (mine.firstAttack === null && (state.ai[id(i)]?.army.raids ?? 0) > 0) {
         mine.firstAttack = toMinutes(state.tick);
         mine.firstArmy = army;
@@ -159,7 +229,10 @@ export function playMatch(
         if (!is.mission) mine.recalls++;
       }
     });
-    if (state.tick % second === 0) observe();
+    if (state.tick % second === 0) {
+      observe();
+      watchMarches();
+    }
   }
   return {
     winners: winners(),
@@ -187,9 +260,13 @@ export function playMatch(
         recalls: track[i]?.recalls ?? 0,
         traded: state.stats[player]?.worthTraded ?? 0,
         market: state.buildings.some((b) => b.ownerId === player && b.type === 'market'),
+        shrineAt: track[i]?.shrineAt ?? null,
+        stuck: track[i]?.stuck ?? 0,
+        stuckAt: track[i]?.stuckAt ?? null,
       };
     }),
     refused,
+    capped,
     tickMean: Math.round((spent / Math.max(1, state.tick)) * 100) / 100,
     tickMax: Math.round(slowest * 10) / 10,
   };

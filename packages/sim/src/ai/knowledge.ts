@@ -1,4 +1,4 @@
-import { AI_RULES, type AbilityId, type BuildingId } from '@roe/game-data';
+import { AI_RULES, COMBAT_RULES, type AbilityId, type BuildingId } from '@roe/game-data';
 import {
   startSlotsOf,
   type Decoration,
@@ -15,6 +15,7 @@ import { marketOf, type PlayerMarket } from '../economy/market.js';
 import { stockOf } from '../economy/stock.js';
 import { researchOf, type PlayerResearch, type ResearchState } from '../research/research.js';
 import { cellCenterOf, nearestWalkableCell } from '../nav/navGrid.js';
+import { seaDetour } from '../nav/zones.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../state/resourceNodes.js';
 import { isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
@@ -22,6 +23,7 @@ import { castInRange } from '../heroes/abilities.js';
 import { findCutOff } from '../rules/enclosure.js';
 import { planWall } from '../rules/walls.js';
 import { viewOf } from '../vision/view.js';
+import { marchLegs, seaMarchLegs } from './route.js';
 import { buildingSeen, isVisible, updateVision } from '../vision/vision.js';
 
 /** The trees and rocks this close to its Town Hall are home ground: it gathers there first. */
@@ -82,6 +84,18 @@ export interface AiKnowledge {
   readonly isEnemy: (owner: PlayerId | null) => boolean;
   /** The point `distance` along the way its units would walk from `from` to `to`. */
   readonly alongRoute: (from: Vec2, to: Vec2, distance: number) => Vec2;
+  /**
+   * The legs of a long march (map knowledge): on a sea map over the necks on the way,
+   * otherwise around the inner square (`marchLegs`).
+   */
+  readonly marchLegs: (from: Vec2, to: Vec2) => Vec2[];
+  /**
+   * How much farther than the straight line it is at least to walk from `a` to `b`
+   * because the sea lies between them (map knowledge; 0 on a map without a sea).
+   */
+  readonly seaDetour: (a: Vec2, b: Vec2) => number;
+  /** Whether `b` is out of reach from `a` but for the long way round the sea. */
+  readonly acrossSea: (a: Vec2, b: Vec2) => boolean;
   /** Whether (x, z) is in its side's sight right now. */
   readonly sees: (point: Vec2) => boolean;
   /** The kind of tree or rock with decoration id `id` (map knowledge). */
@@ -211,6 +225,10 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
       // No way that long (cut off by walls): straight for the target, to break through.
       return { x: to.x, z: to.z };
     },
+    marchLegs: (from, to) =>
+      seaMarchLegs(ctx.sea, ctx.nav, from, to) ?? marchLegs(from, to, ctx.world.map.size),
+    seaDetour: (a, b) => seaDetour(ctx.sea, ctx.nav, a, b),
+    acrossSea: (a, b) => seaDetour(ctx.sea, ctx.nav, a, b) >= COMBAT_RULES.seaDetour,
     sees: (point) => isVisible(vision, point.x, point.z),
     nodeKind: (id) => nodeById(ctx.world, id)?.kind,
     nodesAround: (kind, center, radius, limit, accept = () => true) => {

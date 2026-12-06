@@ -349,6 +349,38 @@ browsers closed afterwards), commit, push, stop for review.
 
 - **W.5 AI on the water map.** Routes, defence by zone, target choice, wall gate; tournament
   on both maps with the acceptance criteria in §6.
+
+  _Done 2026-12-06._ I ran the tournament first, with the AI as it was (personality set, 2
+  seeds, 24 matches). It already played the map well: 21 of 24 matches decided (Four
+  Corners 16), Hard took the Shrine in all 12 of its matches, and no march stood still
+  for longer than 20 s. Its inner-square corners happen to lie on the necks, but an army
+  going to the opposite home went over a third player's neck. Changes:
+  marches go over their own neck and the target's (`seaMarchLegs`, straight within a home);
+  target choice and scouting count the way round the sea (`seaDetour`); an enemy across the
+  sea (detour at least `COMBAT_RULES.seaDetour`, as for units in W.4) is no attack on the base.
+  Changed from the plan: "a different zone" is not the test for the base, for the same
+  reason as in W.4 (a neck is a different zone from the hub, but an enemy on it is close).
+  On Shrine Isles the water is wider than the defence radius (20), so this rule and the
+  target change don't decide anything there; they are tested with stubs. The wall needed
+  no change: the Defensive player's wall stands in its home, well before its neck, keeps
+  a gate for its own units and stays open at its ends (test: from the hub, its own units
+  and an enemy's both reach its Town Hall without breaking anything).
+
+  Tournament after the change (2 seeds per pairing):
+  - Shrine Isles, personality set: 21/24 decided (as before), matches shorter (medians
+    28–37 minutes, were 31–43), Hard held the Shrine in 12/12, the longest still march
+    16 s, 0 refused commands. Difficulty set: 33/36 decided (Four Corners 30/36), Hard
+    held the Shrine in all 24 of its matches (Four Corners 20/24), the longest still
+    march 13 s.
+  - Four Corners: the same reports, match for match, as before W.5 (winners, minutes,
+    every player's numbers).
+  - Not met: "no search hits the cap". 140 searches did in 24 matches on Shrine Isles
+    (174 before), and 217 on Four Corners. They are all goals in a pocket of land
+    closed off by trees and rocks (a serf sent to a tree there, a unit's spot in an
+    attack-move), the same on both maps, not the sea. Fixing that (checking the region
+    before searching) would change Four Corners' matches, so it is left for a separate
+    step.
+
 - **W.6 Map choice in the menu.** Picker, preview, URL, saves, server lookup by id.
 - **W.7 Review.** Docs (`architecture.md`, `status.md`, `game-design.md` maps section), a
   full playtest pass in the browser, and a list of what is left.
