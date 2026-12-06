@@ -9,6 +9,7 @@ import {
   type Passer,
 } from './navGrid.js';
 import { smoothPath } from './smoothPath.js';
+import { seaEstimate, type SeaRoutes } from './zones.js';
 
 /** Integer step costs (×10) keep path costs exact and tie-breaking identical everywhere. */
 const STRAIGHT = 10;
@@ -61,7 +62,11 @@ export interface PathFinder {
   expandedSoFar(): number;
 }
 
-export function createPathFinder(grid: NavGrid): PathFinder {
+/**
+ * A path finder for `grid`. With `sea` (a sea map), searches between different zones aim
+ * through the necks (`estimateFor`).
+ */
+export function createPathFinder(grid: NavGrid, sea: SeaRoutes | null = null): PathFinder {
   const n = grid.cols * grid.rows;
   const g = new Int32Array(n);
   const parent = new Int32Array(n);
@@ -86,11 +91,14 @@ export function createPathFinder(grid: NavGrid): PathFinder {
     [-1, -1],
   ] as const;
 
-  const heuristic = (a: number, goal: number) => {
-    const dx = Math.abs((a % grid.cols) - (goal % grid.cols));
-    const dz = Math.abs(Math.floor(a / grid.cols) - Math.floor(goal / grid.cols));
+  /** Octile distance between two cells: the cost of the best way with nothing in it. */
+  const octile = (a: number, b: number) => {
+    const dx = Math.abs((a % grid.cols) - (b % grid.cols));
+    const dz = Math.abs(Math.floor(a / grid.cols) - Math.floor(b / grid.cols));
     return STRAIGHT * (dx + dz) + (DIAGONAL - 2 * STRAIGHT) * Math.min(dx, dz);
   };
+  /** The running search's estimate of the cost from a cell to its goal. */
+  let heuristic: (cell: number) => number = () => 0;
 
   const walkableAt = (col: number, row: number) => {
     if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return false;
@@ -107,7 +115,7 @@ export function createPathFinder(grid: NavGrid): PathFinder {
       : 0;
 
   /** Pushes every open neighbour of `current` that this route reaches more cheaply. */
-  const expand = (current: number, goal: number) => {
+  const expand = (current: number) => {
     const col = current % grid.cols;
     const row = Math.floor(current / grid.cols);
     for (const [dx, dz] of OFFSETS) {
@@ -122,27 +130,37 @@ export function createPathFinder(grid: NavGrid): PathFinder {
       seen[next] = generation;
       g[next] = cost;
       parent[next] = current;
-      const h = heuristic(next, goal);
+      const h = heuristic(next);
       heap.push(next, cost + h, h);
     }
   };
 
+  /**
+   * The estimate for a search from `start` to `goal`: straight-line (octile) distance,
+   * or across a sea, the way through the necks (`seaEstimate`). Either is never more than
+   * the real cost, so routes stay the shortest; through the necks it only stops the search
+   * from first combing the whole shore of a home that faces the wrong way.
+   */
+  const estimateFor = (start: number, goal: number): ((cell: number) => number) =>
+    seaEstimate(sea, grid, start, goal, octile) ?? ((cell: number) => octile(cell, goal));
+
   /** Runs the search; returns the goal if reached, else the explored cell closest to it. */
-  const search = (start: number, goal: number, maxExpansions: number) => {
+  const search = (start: number, goal: number, maxExpansions: number, guided: boolean) => {
     generation++;
     if (generation === 0xffffffff) {
       seen.fill(0);
       closed.fill(0);
       generation = 1;
     }
+    heuristic = guided ? estimateFor(start, goal) : (cell) => octile(cell, goal);
     heap.clear();
     g[start] = 0;
     parent[start] = -1;
     seen[start] = generation;
-    heap.push(start, heuristic(start, goal), heuristic(start, goal));
+    heap.push(start, heuristic(start), heuristic(start));
 
     let best = start;
-    let bestH = heuristic(start, goal);
+    let bestH = heuristic(start);
     let expanded = 0;
     while (heap.size > 0 && expanded < maxExpansions) {
       const current = heap.pop();
@@ -150,12 +168,12 @@ export function createPathFinder(grid: NavGrid): PathFinder {
       closed[current] = generation;
       expanded++;
       if (current === goal) return { end: goal, found: true, expanded };
-      const h = heuristic(current, goal);
+      const h = heuristic(current);
       if (h < bestH) {
         bestH = h;
         best = current;
       }
-      expand(current, goal);
+      expand(current);
     }
     return { end: best, found: false, expanded };
   };
@@ -184,10 +202,11 @@ export function createPathFinder(grid: NavGrid): PathFinder {
         return { waypoints: [], reachedGoal: false, expanded: 0, breach: null };
       }
 
+      // Breach searches cover the whole grid anyway and keep their plain estimate.
       const backwards = options.fromGoal ?? false;
       const { end, found, expanded } = backwards
-        ? counted(goal, start, maxExpansions)
-        : counted(start, goal, maxExpansions);
+        ? counted(goal, start, maxExpansions, false)
+        : counted(start, goal, maxExpansions, !breaching);
       if (backwards && !found) {
         return { waypoints: [], reachedGoal: false, expanded, breach: null };
       }

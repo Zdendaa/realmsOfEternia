@@ -60,6 +60,8 @@ export function findSiegeTarget(
   attack: AttackDefinition,
   buildings: readonly BuildingInstance[],
   sightRange: number,
+  /** Skips buildings it returns false for. */
+  accept?: (building: BuildingInstance) => boolean,
 ): BuildingInstance | null {
   const radius = UNITS[unit.type].radius;
   let best: BuildingInstance | null = null;
@@ -75,7 +77,7 @@ export function findSiegeTarget(
       (tower && !bestTower) ||
       (tower === bestTower &&
         (distance < bestDistance || (distance === bestDistance && building.id < best.id)));
-    if (better) {
+    if (better && (accept?.(building) ?? true)) {
       best = building;
       bestTower = tower;
       bestDistance = distance;

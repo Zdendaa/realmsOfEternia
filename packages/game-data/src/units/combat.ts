@@ -91,6 +91,12 @@ export const COMBAT_RULES = {
    * from where it started and walks back.
    */
   leash: 12,
+  /**
+   * Units leave alone an enemy out of their reach whose way round over land (a sea map's
+   * necks and hub) is at least this much longer (world units) than the straight line,
+   * unless ordered to attack it.
+   */
+  seaDetour: 16,
   /** A dead unit lies on the ground this long (seconds) before it is removed. */
   corpseSeconds: 3,
   /**

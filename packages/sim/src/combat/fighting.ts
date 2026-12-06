@@ -10,6 +10,7 @@ import {
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { hasLineOfSight } from '../nav/smoothPath.js';
+import { seaDetour } from '../nav/zones.js';
 import {
   IDLE,
   isAlive,
@@ -65,6 +66,23 @@ function reachTo(unit: UnitInstance, foe: Foe): number {
   return foe.unit
     ? edgeDistance(unit, radius, foe.unit, UNITS[foe.unit.type].radius)
     : buildingReach(unit, radius, foe.building);
+}
+
+/**
+ * A foe out of reach on other land across the sea, where getting at it means the long
+ * way round through the hub (`COMBAT_RULES.seaDetour`). Units don't take that on by
+ * themselves, only when ordered to.
+ */
+function outOfReachOverSea(
+  ctx: SimContext,
+  unit: UnitInstance,
+  attack: AttackDefinition,
+  foe: Foe,
+): boolean {
+  return (
+    reachTo(unit, foe) > attack.range &&
+    seaDetour(ctx.sea, ctx.nav, unit, foe.unit ?? foe.building) >= COMBAT_RULES.seaDetour
+  );
 }
 
 /** Where to walk to reach the foe: the unit itself, or the near side of the building. */
@@ -186,6 +204,11 @@ export function updateFighters(
 
     // Units can't be hit by it, not even on an order.
     if (attack.buildingsOnly && target?.unit) target = null;
+    // Its own pick has gone out of reach across the sea: shooting over the water is fine,
+    // walking round to it is not.
+    if (target && task.kind !== 'attack' && outOfReachOverSea(ctx, unit, attack, target)) {
+      target = null;
+    }
 
     // Shot by a tower with nothing else to fight: go for it, or get out of its range.
     let shooter = find(combat.provokedBy)?.building ?? null;
@@ -254,7 +277,14 @@ export function updateFighters(
       (kind === 'idle' || kind === 'attackMove') &&
       (tick + unit.id) % COMBAT_RULES.scanEvery === 0
     ) {
-      target = findFoe(ctx.teams, unit, attack, grid, buildings);
+      target = findFoe(
+        ctx.teams,
+        unit,
+        attack,
+        grid,
+        buildings,
+        (foe) => !outOfReachOverSea(ctx, unit, attack, foe),
+      );
       if (target && kind === 'idle' && !combat.anchor) {
         // Guards are leashed to their home spot; others to where they engaged.
         combat.anchor = combat.home ?? { x: unit.x, z: unit.z };
@@ -291,7 +321,8 @@ export function updateFighters(
 /**
  * What an unoccupied fighter goes for on its own, within its sight. Soldiers: enemy
  * units first, buildings (never walls) when no unit is in sight. Siege weapons:
- * buildings first, walls included, then units if they can hit them.
+ * buildings first, walls included, then units if they can hit them. Only foes that
+ * `accept` lets through count.
  */
 function findFoe(
   teams: Teams,
@@ -299,18 +330,22 @@ function findFoe(
   attack: AttackDefinition,
   grid: UnitGrid,
   buildings: readonly BuildingInstance[],
+  accept: (foe: Foe) => boolean,
 ): Foe | null {
   const sight = combatOf(unit.type).sightRange ?? 0;
+  const acceptBuilding = (building: BuildingInstance) => accept({ building });
   if (attack.siege) {
-    const building = findSiegeTarget(teams, unit, attack, buildings, sight);
+    const building = findSiegeTarget(teams, unit, attack, buildings, sight, acceptBuilding);
     if (building) return { building };
     if (attack.buildingsOnly) return null;
   }
   // Center to center: both radii (about a unit's own, twice) come on top of the range.
   const closest = attack.minRange === undefined ? 0 : attack.minRange + 2 * UNITS[unit.type].radius;
-  const enemy = findTarget(teams, unit, grid, sight, closest);
+  const enemy = findTarget(teams, unit, grid, sight, closest, (other) => accept({ unit: other }));
   if (enemy) return { unit: enemy };
-  const building = attack.siege ? null : findBuildingTarget(teams, unit, buildings, sight);
+  const building = attack.siege
+    ? null
+    : findBuildingTarget(teams, unit, buildings, sight, acceptBuilding);
   return building ? { building } : null;
 }
 

@@ -75,6 +75,8 @@ export function findBuildingTarget(
   unit: UnitInstance,
   buildings: readonly BuildingInstance[],
   sightRange: number,
+  /** Skips buildings it returns false for. */
+  accept?: (building: BuildingInstance) => boolean,
 ): BuildingInstance | null {
   let best: BuildingInstance | null = null;
   let bestDistance = Infinity;
@@ -82,7 +84,10 @@ export function findBuildingTarget(
     if (!areEnemies(teams, unit.ownerId, building.ownerId) || isWall(building.type)) continue;
     const distance = distanceToFootprint(toPlacedFootprint(building), unit.x, unit.z);
     if (distance > sightRange) continue;
-    if (distance < bestDistance || (distance === bestDistance && best && building.id < best.id)) {
+    const better =
+      distance < bestDistance ||
+      (distance === bestDistance && best !== null && building.id < best.id);
+    if (better && (accept?.(building) ?? true)) {
       best = building;
       bestDistance = distance;
     }

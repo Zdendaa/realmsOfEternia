@@ -33,6 +33,8 @@ export function findTarget(
   sightRange: number,
   /** Skips enemies whose center is closer than this (inside a minimum range). */
   nearest = 0,
+  /** Skips enemies it returns false for. */
+  accept?: (enemy: UnitInstance) => boolean,
 ): UnitInstance | null {
   const candidates = grid.query({
     minX: unit.x - sightRange,
@@ -53,7 +55,7 @@ export function findTarget(
       best === null ||
       (attacking && !bestAttacking) ||
       (attacking === bestAttacking && (sq < bestSq || (sq === bestSq && other.id < best.id)));
-    if (better) {
+    if (better && (accept?.(other) ?? true)) {
       best = other;
       bestAttacking = attacking;
       bestSq = sq;

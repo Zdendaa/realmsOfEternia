@@ -12,6 +12,7 @@ import {
   type Passer,
 } from '../nav/navGrid.js';
 import { createRegionCache, type Regions } from '../nav/regions.js';
+import { findSeaRoutes, type SeaRoutes } from '../nav/zones.js';
 import type { Teams } from '../combat/hostility.js';
 import { toPlacedFootprint, type BuildingInstance, type GameState } from '../state/gameState.js';
 import type { ResearchState } from '../research/research.js';
@@ -33,6 +34,8 @@ export interface SimContext {
   heights: HeightField;
   readonly nav: NavGrid;
   readonly paths: PathFinder;
+  /** On a sea map, its land zones and necks (static); null on other maps. */
+  readonly sea: SeaRoutes | null;
   /** The nav grid's connected regions for a passer, recomputed after the grid changes. */
   readonly regions: (passer: Passer) => Regions;
   /** The teams of the synced state. */
@@ -119,11 +122,13 @@ export function createSimContext(
   const nav = createNavGrid(world, (id) => depleted.has(id));
   stampBuildings(nav, buildingStamps(state.buildings));
   nav.teams = state.teams;
+  const sea = findSeaRoutes(world, nav);
   return {
     world,
     heights: createStateHeights(world, state),
     nav,
-    paths: createPathFinder(nav),
+    paths: createPathFinder(nav, sea),
+    sea,
     regions: createRegionCache(nav),
     teams: state.teams,
     research: state.research,

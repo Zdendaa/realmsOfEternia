@@ -320,6 +320,33 @@ browsers closed afterwards), commit, push, stop for review.
 
 - **W.4 Pathfinding and combat across water.** Measure A* first; gate routing if needed;
   melee/ranged rules for targets across water. Unit tests.
+
+  _Done 2026-12-06._ Measured first (Shrine Isles, plain A*): Town Hall to neighbouring
+  Town Hall 8,400–10,500 expanded cells, the worst of 1,000 random routes on land 20,300
+  (two thirds of the 30,000 cap). That is past the 50 % mark, so searches across the sea
+  now aim through the necks. Changed from the plan: no legs through gate points. I tried
+  them first, and they made routes up to 20 % longer (every route forced through the
+  middle of each neck). Instead each neck gets a gate _line_ across its middle, and A*
+  between different zones uses "through the best point of each line on the way" as its
+  estimate. That is still a lower bound, so routes stay as short as before (2,000 random
+  routes: total length 0.9995 of plain A*, the longest 1.7 % over, from the lines' 2-unit
+  sampling), and the search stays guided. Now: neighbouring Town Halls 3,500–5,700 cells,
+  opposite ones 4,400–5,000 (their straight line already ran through the hub), the worst
+  random route 13,900 (46 % of the cap: across the whole map through two necks, which
+  optimal A* can't do much cheaper). Only searches into pockets walled in by cliffs hit
+  the cap, as on Four Corners.
+
+  Combat: the plan's "the straight line crosses water" turned out to be the wrong test.
+  On Shrine Isles units only see across water at a neck's mouth, where walking round is
+  short, so that test would have made a swordsman ignore an enemy 8 units away and 14 on
+  foot. The rule is now: an enemy out of reach whose way round is at least
+  `COMBAT_RULES.seaDetour` (16) longer than the straight line is not picked or kept by a
+  unit on its own; ranged units in reach shoot across water; towers like that are answered
+  by walking out of range; `attack` orders still walk round. On Shrine Isles this hardly
+  ever triggers (the water is wider than any sight); it guards maps with narrower water,
+  and the tests use the test sea with 4-wide bays. Four Corners is unchanged (no sea: the
+  rule and the estimate are off; the fingerprints and all earlier tests pass).
+
 - **W.5 AI on the water map.** Routes, defence by zone, target choice, wall gate; tournament
   on both maps with the acceptance criteria in §6.
 - **W.6 Map choice in the menu.** Picker, preview, URL, saves, server lookup by id.
