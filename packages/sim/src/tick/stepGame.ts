@@ -200,6 +200,7 @@ export function stepGame(
     current.shrines,
     repaired.stocks,
     current.research,
+    current.outcome,
   );
 
   // Production buildings without a worker get one while their owner has free housing.

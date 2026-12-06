@@ -20,6 +20,9 @@ export interface ShrineState {
 
 export type Shrines = Readonly<Record<EntityId, ShrineState>>;
 
+/** How the game went for each decided player (`GameState.outcome`). */
+type Outcomes = Readonly<Record<PlayerId, { readonly result: string }>>;
+
 export const CAPTURE_TICKS = SHRINE_RULES.captureSeconds * SIMULATION_TICK_RATE;
 const GOLD_TICKS = SHRINE_RULES.goldSeconds * SIMULATION_TICK_RATE;
 const AURA_TICKS = SHRINE_RULES.auraSeconds * SIMULATION_TICK_RATE;
@@ -44,7 +47,12 @@ interface Presence {
   monsters: boolean;
 }
 
-function presenceAt(teams: Teams, shrine: BuildingInstance, units: readonly UnitInstance[]) {
+function presenceAt(
+  teams: Teams,
+  shrine: BuildingInstance,
+  units: readonly UnitInstance[],
+  outcome: Outcomes,
+) {
   const reach = SHRINE_RULES.captureRadius ** 2;
   const presence: Presence = { sides: new Map(), monsters: false };
   for (const unit of units) {
@@ -55,6 +63,8 @@ function presenceAt(teams: Teams, shrine: BuildingInstance, units: readonly Unit
       presence.monsters = true;
       continue;
     }
+    // A defeated player's leftovers neither hold a shrine nor keep others from it.
+    if (outcome[unit.ownerId]?.result === 'lost') continue;
     const side = sideOf(teams, unit.ownerId);
     const players = presence.sides.get(side) ?? [];
     const entry = players.find((p) => p.leader === unit.ownerId);
@@ -101,6 +111,12 @@ function claim(teams: Teams, tick: number, state: ShrineState, side: string, lea
   return { owner: taker, claimant: null, progress: CAPTURE_TICKS, takenAt: tick };
 }
 
+/** A shrine whose holder (or whose claimant, while it fills the bar) has lost the game. */
+const abandoned = (state: ShrineState, outcome: Outcomes) => {
+  const who = state.owner ?? state.claimant;
+  return who !== null && outcome[who]?.result === 'lost';
+};
+
 /** One tick of a shrine's bar (`SHRINE_RULES`). */
 function capture(teams: Teams, tick: number, state: ShrineState, presence: Presence): ShrineState {
   const alone = aloneAt(presence);
@@ -130,7 +146,8 @@ function bless(
 
 /**
  * One tick of every shrine: its bar moves for whoever stands there alone, and while held
- * it pays its holder gold and blesses the holder's units nearby. Mutates the working
+ * it pays its holder gold and blesses the holder's units nearby. A holder that has lost
+ * the game lets go of it (nobody is then paid), and units of defeated players don't count. Mutates the working
  * copies of `units`; returns the shrines and stocks (the same objects when unchanged).
  */
 export function updateShrines(
@@ -141,13 +158,16 @@ export function updateShrines(
   shrines: Shrines,
   stocks: Readonly<Record<PlayerId, Readonly<ResourceAmounts>>>,
   research: ResearchState,
+  outcome: Outcomes = {},
 ): { shrines: Shrines; stocks: Readonly<Record<PlayerId, Readonly<ResourceAmounts>>> } {
   let nextShrines: Record<EntityId, ShrineState> | null = null;
   let nextStocks: Record<PlayerId, Readonly<ResourceAmounts>> | null = null;
   for (const building of buildings) {
     const state = shrines[building.id];
     if (state === undefined) continue;
-    const after = capture(teams, tick, state, presenceAt(teams, building, units));
+    const after = abandoned(state, outcome)
+      ? { ...UNHELD, takenAt: state.takenAt }
+      : capture(teams, tick, state, presenceAt(teams, building, units, outcome));
     if (after !== state) (nextShrines ??= { ...shrines })[building.id] = after;
     const { owner } = after;
     if (owner === null) continue;

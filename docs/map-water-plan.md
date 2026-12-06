@@ -414,9 +414,13 @@ browsers closed afterwards), commit, push, stop for review.
   **Left over**
   1. Capped path searches (a search over the 30,000-cell cap still gives up; none seen on
      either map, see W.5) were left for later at the user's request.
-  2. A Shrine whose holder has lost still shows that holder on Four Corners at 30 minutes
-     (seen in the playtest; the same on the older map, so not caused by water). Worth a look
-     on its own.
+  2. ~~A Shrine whose holder has lost still showed that holder at 30 minutes~~ Fixed
+     2026-12-06 (not caused by water; Four Corners had it too): a Shrine is held until
+     someone else drains it, so a player whose Town Hall fell kept it, kept being paid its
+     gold, and its idle soldiers there kept every other side from taking it (the computer
+     players no longer treat defeated players as enemies, so nobody drove them off). Now
+     `updateShrines` takes `GameState.outcome`: a lost holder (or claimant) lets go the
+     tick after the defeat, and soldiers of defeated players don't count at a Shrine.
   3. The bays run ~10 units past the map edge, under the fog's edge darkening (W.3).
   4. Other seeds of the generator are not validated; only the authored seed 5172 is.
   5. The server's room is a placeholder: it takes a map id but nobody can join a game yet.

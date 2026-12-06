@@ -99,6 +99,58 @@ describe('shrine capture', () => {
   });
 });
 
+describe('shrines and defeated players', () => {
+  const held: Shrines = {
+    1: { owner: 'alice', claimant: null, progress: CAPTURE_TICKS, takenAt: 5 },
+  };
+  const lost = { alice: { result: 'lost' } };
+  const step = (units: UnitInstance[], shrines: Shrines, tick = 7) =>
+    updateShrines(NO_TEAMS, tick, [SHRINE], units, shrines, stocks, {}, lost);
+
+  it('lets go of a shrine whose holder has lost, keeping when it was last taken', () => {
+    expect(step([], held).shrines[1]).toEqual({
+      owner: null,
+      claimant: null,
+      progress: 0,
+      takenAt: 5,
+    });
+  });
+
+  it('pays a defeated holder nothing', () => {
+    const goldTick = SHRINE_RULES.goldSeconds * SIMULATION_TICK_RATE;
+    expect(step([], held, goldTick).stocks).toBe(stocks);
+  });
+
+  it('drops a defeated claimant’s half-filled bar', () => {
+    const filling: Shrines = { 1: { owner: null, claimant: 'alice', progress: 50, takenAt: null } };
+    expect(step([], filling).shrines[1]).toEqual({
+      owner: null,
+      claimant: null,
+      progress: 0,
+      takenAt: null,
+    });
+  });
+
+  it('is not held up by a defeated player’s soldiers standing there', () => {
+    const leftovers = unit('swordsman', 'alice');
+    const taker = unit('swordsman', 'bob');
+    let state: Shrines = fresh();
+    for (let tick = 1; tick <= CAPTURE_TICKS; tick++) {
+      state = updateShrines(
+        NO_TEAMS,
+        tick,
+        [SHRINE],
+        [leftovers, taker],
+        state,
+        stocks,
+        {},
+        lost,
+      ).shrines;
+    }
+    expect(state[1]?.owner).toBe('bob');
+  });
+});
+
 describe('shrine blessings', () => {
   const held: Shrines = {
     1: { owner: 'alice', claimant: null, progress: CAPTURE_TICKS, takenAt: 0 },
