@@ -400,6 +400,30 @@ browsers closed afterwards), commit, push, stop for review.
 - **W.7 Review.** Docs (`architecture.md`, `status.md`, `game-design.md` maps section), a
   full playtest pass in the browser, and a list of what is left.
 
+  _Done 2026-12-06._ Playtest in headless Chrome (muted), one human seat left idle plus three
+  Normal computer players, each on its own team, 30 minutes of game time (fast-forwarded):
+  - **Shrine Isles** (seed 7): the three computer players grew from 14 to 36–46 buildings,
+    went on attacking each other and the idle human (its Town Hall fell at 15:44), and one
+    took the Shrine at 26:46. No console errors; the sea, necks and the end screen draw as
+    in W.3. The sea, the necks and the Shrine all showed up in play as planned.
+  - **Four Corners** (same seeds): the same kind of game (the idle human lost at 13:34, a
+    computer player held the Shrine from 16:42), no console errors.
+  - Not covered: a human playing across the necks by hand (only the scripted checks of
+    W.4 and the AI do), online play (no room to join yet).
+
+  **Left over**
+  1. Capped path searches (a search over the 30,000-cell cap still gives up; none seen on
+     either map, see W.5) were left for later at the user's request.
+  2. A Shrine whose holder has lost still shows that holder on Four Corners at 30 minutes
+     (seen in the playtest; the same on the older map, so not caused by water). Worth a look
+     on its own.
+  3. The bays run ~10 units past the map edge, under the fog's edge darkening (W.3).
+  4. Other seeds of the generator are not validated; only the authored seed 5172 is.
+  5. The server's room is a placeholder: it takes a map id but nobody can join a game yet.
+  6. The FPS drop the user saw in their browser is still open; they are bisecting it
+     (`?perf=1`, `scripts/perf-bisect.sh`). Nothing in W.1–W.7 changed shadows or
+     rendering for it.
+
 ## 11. Out of scope (explicitly)
 
 Boats, transport and naval units; bridges players can build; units that swim or fly;

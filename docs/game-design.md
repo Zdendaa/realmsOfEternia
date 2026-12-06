@@ -184,6 +184,15 @@ Eventually the UI includes:
 
 The UI should look like a premium fantasy RTS and stay visually consistent.
 
+### Maps
+
+Skirmish maps are chosen on the New game screen (each with a small preview):
+
+- **Four Corners:** one land mass with lakes; four homes in the corners, the Shrine in the middle, up to four players.
+- **Shrine Isles:** four homes on separate islands of land joined only through a dry hub in the middle (where the Shrine is), over narrow necks. The sea is wider than any range or sight, so armies, ranged units and the computer players all go the long way round. Resources are equal per home, on random terrain. Four players.
+
+Both are described in [map-water-plan.md](map-water-plan.md) and [architecture.md](architecture.md).
+
 ## 6. Roadmap
 
 Work proceeds one milestone at a time.
