@@ -1,10 +1,8 @@
 import { Room, type Client } from '@colyseus/core';
-import { PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT } from '@roe/game-data';
 import { MAX_PLAYERS, SIMULATION_TICK_MS } from '@roe/shared';
 import {
   createInitialState,
   createSimContext,
-  createWorld,
   dropVision,
   ensureVision,
   parseCommand,
@@ -12,13 +10,9 @@ import {
   type GameState,
   type IssuedCommand,
   type SimContext,
-  type SimWorld,
 } from '@roe/sim';
 import { MatchState, PlayerState, type MatchStateInstance } from './MatchState.js';
-
-/** The world is static and deterministic, so all rooms on this map share one instance. */
-let sharedWorld: SimWorld | undefined;
-const getWorld = () => (sharedWorld ??= createWorld(PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT));
+import { roomWorld } from './roomMap.js';
 
 interface QueuedCommand extends IssuedCommand {
   client: Client;
@@ -29,18 +23,22 @@ interface QueuedCommand extends IssuedCommand {
  * clients are parsed, queued and applied at the start of the next tick, in arrival order,
  * with the issuer always taken from the network session, never from the message.
  * (Syncing the game state to clients comes with the multiplayer phase; for now the
- * server keeps it privately and replies with each command's result.)
+ * server keeps it privately and replies with each command's result.) The room is made for
+ * the map its options name by id (`{ mapId }`, `roomMapOf`); an unknown id refuses it.
  */
 export class MatchRoom extends Room<{ state: MatchStateInstance }> {
   override maxClients = MAX_PLAYERS;
-  override state = new MatchState({ mapId: PROTOTYPE_MAP.id });
-  private world = getWorld();
-  // The starting settlement stays neutral until matches have start positions.
-  private game: GameState = createInitialState(this.world);
-  private ctx: SimContext = createSimContext(this.world, this.game);
+  override state = new MatchState({ mapId: '' });
+  private game!: GameState;
+  private ctx!: SimContext;
   private queue: QueuedCommand[] = [];
 
-  override onCreate(): void {
+  override onCreate(options: unknown): void {
+    const world = roomWorld(options);
+    this.state.mapId = world.map.id;
+    // The starting settlements stay neutral until rooms seat players (Phase 10).
+    this.game = createInitialState(world);
+    this.ctx = createSimContext(world, this.game);
     this.onMessage('command', (client: Client, message: unknown) => {
       const command = parseCommand(message);
       if (!command) {

@@ -8,6 +8,7 @@ import {
   type PlayerColorId,
 } from '@roe/game-data';
 import { useState } from 'react';
+import { lastSkirmishMap, rememberSkirmishMap } from '../../state/lastSkirmishMap';
 import {
   changeSeat,
   defaultSeats,
@@ -15,6 +16,7 @@ import {
   skirmishQuery,
   type SeatForm,
 } from '../../state/skirmishForm';
+import { MapPicker } from './MapPicker';
 
 /** What each personality does, in a line, for whoever chooses. */
 const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
@@ -129,22 +131,28 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
 }
 
 /**
- * A new game: set up a skirmish (opponents, their difficulty and personality, teams and
+ * A new game: set up a skirmish (the map, opponents, their difficulty and personality, teams and
  * colors) or play the single-player map. `onStart` gets the match's address.
  */
 export function SkirmishSetup({ onStart }: { onStart: (query: string) => void }) {
   const [seats, setSeats] = useState(defaultSeats);
+  const [mapId, setMapId] = useState(lastSkirmishMap);
+  const chooseMap = (id: string) => {
+    setMapId(id);
+    rememberSkirmishMap(id);
+  };
   const issue = formIssue(seats);
   const start = () => {
     // Which of the computer players' seeded choices a match gets: any number will do.
     const seed = 1 + (Math.floor(performance.timeOrigin + performance.now()) % 100_000);
-    onStart(skirmishQuery(seats, seed));
+    onStart(skirmishQuery(seats, seed, mapId));
   };
   const opponents = seats.slice(1).filter((s) => s.open);
   const described = [...new Set(opponents.map((s) => s.personality))];
 
   return (
     <>
+      <MapPicker value={mapId} onChange={chooseMap} />
       <table className="setup-seats">
         <thead>
           <tr>

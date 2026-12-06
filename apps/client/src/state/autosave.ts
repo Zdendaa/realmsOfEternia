@@ -97,7 +97,7 @@ function matchQuery(): string {
     difficulty: controller.kind === 'ai' ? controller.difficulty : ('normal' as const),
     personality: controller.kind === 'ai' ? controller.personality : ('balanced' as const),
   }));
-  return skirmishQuery(seats, MATCH.setup.seed);
+  return skirmishQuery(seats, MATCH.setup.seed, MATCH.map.id);
 }
 
 /** The same match from its start. */

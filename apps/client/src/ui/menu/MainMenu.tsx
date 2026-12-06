@@ -9,7 +9,7 @@ import { SkirmishSetup } from './SkirmishSetup';
 type Page = 'main' | 'new' | 'load' | 'settings' | 'controls';
 
 const TITLES: Readonly<Record<Exclude<Page, 'main'>, string>> = {
-  new: 'New game · Four Corners',
+  new: 'New game',
   load: 'Load game',
   settings: 'Settings',
   controls: 'Controls',

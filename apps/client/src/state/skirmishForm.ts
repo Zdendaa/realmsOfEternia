@@ -52,13 +52,23 @@ export function formIssue(seats: readonly SeatForm[]): string | null {
   return null;
 }
 
-/** The address of a skirmish with these seats (what `matchFromQuery` reads). */
-export function skirmishQuery(seats: readonly SeatForm[], seed: number): string {
+/** The map a new skirmish is on unless the player picks another: Four Corners. */
+export const DEFAULT_SKIRMISH_MAP = 'skirmish';
+
+/**
+ * The address of a skirmish on map `mapId` (a `SKIRMISH_MAPS` id) with these seats (what
+ * `matchFromQuery` reads).
+ */
+export function skirmishQuery(
+  seats: readonly SeatForm[],
+  seed: number,
+  mapId: string = DEFAULT_SKIRMISH_MAP,
+): string {
   const open = seats.filter((s) => s.open);
   const list = (values: readonly (string | number)[]) => values.join(',');
   const opponents = open.slice(1);
   const params = [
-    'map=skirmish',
+    `map=${encodeURIComponent(mapId)}`,
     `teams=${list(open.map((s) => s.team))}`,
     `colors=${list(open.map((s) => s.color))}`,
     `difficulty=${list(opponents.map((s) => s.difficulty))}`,

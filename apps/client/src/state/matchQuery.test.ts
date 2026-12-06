@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasMatch } from './matchQuery';
+import { DEFAULT_SKIRMISH_MAP, defaultSeats, skirmishQuery } from './skirmishForm';
 
 describe('hasMatch', () => {
   it('knows every skirmish map, the prototype map and saves', () => {
@@ -12,5 +13,16 @@ describe('hasMatch', () => {
   it('shows the menu for anything else', () => {
     expect(hasMatch('')).toBe(false);
     expect(hasMatch('?map=nowhere')).toBe(false);
+  });
+});
+
+describe('skirmishQuery', () => {
+  it('names the chosen map, Four Corners when none is chosen', () => {
+    const seats = defaultSeats();
+    expect(new URLSearchParams(skirmishQuery(seats, 7, 'shrine-isles')).get('map')).toBe(
+      'shrine-isles',
+    );
+    expect(new URLSearchParams(skirmishQuery(seats, 7)).get('map')).toBe(DEFAULT_SKIRMISH_MAP);
+    expect(hasMatch(skirmishQuery(seats, 7, 'shrine-isles'))).toBe(true);
   });
 });

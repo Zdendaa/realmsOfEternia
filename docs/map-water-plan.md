@@ -382,6 +382,21 @@ browsers closed afterwards), commit, push, stop for review.
     step.
 
 - **W.6 Map choice in the menu.** Picker, preview, URL, saves, server lookup by id.
+  _Done 2026-12-06._
+  - New game shows a card per `SKIRMISH_MAPS` entry (name, "2–4 players", the one-line
+    description, a 96 × 96 preview drawn from the map data alone: water, land shaded by
+    height, white start dots, the Shrine as a gold diamond). The choice is remembered in
+    `localStorage` (`roe.skirmishMap.v1`; an unknown id falls back to Four Corners).
+  - Start puts it in the URL (`?map=shrine-isles&…`); "Play again" keeps the map (it used
+    to start Four Corners). Saves already record their map and list its name.
+  - Server: a room is created for `{ mapId }` (none: the prototype map), looked up in
+    `SKIRMISH_MAPS`; an unknown or non-string id refuses the room. One world per map,
+    shared by its rooms.
+  - Checked: unit tests for the preview (water in the moat and bays, land at the hub and
+    starts; Four Corners under 10 % water) and the URL; `curl` against a running server
+    (Shrine Isles and no id create rooms, `nowhere` and `5` are refused); the menu in
+    headless Chrome (both previews, the choice survives a reload, Start opens Shrine Isles
+    with no console errors).
 - **W.7 Review.** Docs (`architecture.md`, `status.md`, `game-design.md` maps section), a
   full playtest pass in the browser, and a list of what is left.
 

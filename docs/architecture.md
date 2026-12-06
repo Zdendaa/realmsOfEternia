@@ -156,7 +156,7 @@ src/
   state/               Zustand stores: gameStore (simulation), placementStore, selectionStore and settings (UI only)
 ```
 
-**Choosing a match:** the match is read from the URL once, at load (`state/matchConfig.ts`; `state/matchQuery.ts` tells whether it names one). Without one, `App` shows `ui/menu/SkirmishSetup` (form rules in `state/skirmishForm.ts`); Start and "Main menu" are ordinary page loads, so no store has to be reset between matches.
+**Choosing a match:** the match is read from the URL once, at load (`state/matchConfig.ts`; `state/matchQuery.ts` tells whether it names one). Without one, `App` shows `ui/menu/SkirmishSetup` (form rules in `state/skirmishForm.ts`), with `ui/menu/MapPicker` above the seats: a card per `SKIRMISH_MAPS` entry and a preview from `ui/menu/mapPreview.ts` (pure: samples the base height field and water map, no world, no three.js; cached per map), the last choice kept by `state/lastSkirmishMap.ts`; Start and "Main menu" are ordinary page loads, so no store has to be reset between matches.
 
 Rules:
 
@@ -234,7 +234,7 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 
 ### `@roe/server`: the authoritative server
 
-A Colyseus server. It uses only `@colyseus/core`, `@colyseus/ws-transport` and `@colyseus/schema`, not the `colyseus` meta-package, which would pull in Redis, the monitor and other extras. `MatchRoom` is a placeholder 2–4 player room whose synchronized `MatchState` holds the map id and the player list.
+A Colyseus server. It uses only `@colyseus/core`, `@colyseus/ws-transport` and `@colyseus/schema`, not the `colyseus` meta-package, which would pull in Redis, the monitor and other extras. `MatchRoom` is a placeholder 2–4 player room whose synchronized `MatchState` holds the map id and the player list. The client names the map in the room's options (`{ mapId }`); `rooms/roomMap.ts` looks it up in `SKIRMISH_MAPS` (none: the prototype map) and refuses an unknown id, so map data never comes from a client. Rooms on the same map share one `SimWorld` (static and deterministic).
 
 The room runs `stepGame` at `SIMULATION_TICK_RATE` via `setSimulationInterval`. It accepts `command` messages: it parses the payload with `parseCommand`, takes the issuer from `client.sessionId` (never from the message), queues the command for the next tick, and replies with `commandResult` once the tick has applied it. Its starting settlement is neutral for now, so nobody can recruit there yet. Syncing the state to clients comes with the multiplayer phase.
 
