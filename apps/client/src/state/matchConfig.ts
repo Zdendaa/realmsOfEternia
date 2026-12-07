@@ -72,7 +72,8 @@ const pick = (list: string | null, index: number) => {
  * (`SKIRMISH_MAPS`: `skirmish` is Four Corners, `shrine-isles` Shrine Isles). `teams` has one entry per seat (2–4;
  * default `1,2`): the first is you, the rest are computer players. `difficulty` and
  * `personality` list them in order; a shorter list repeats its last value. Anything
- * unreadable falls back to the default.
+ * unreadable falls back to the default. `bench` (the frame-time benchmark) hands your seat to
+ * a Normal Balanced computer player too, so every seat plays; the view stays yours.
  */
 export function matchFromQuery(query: string): MatchConfig {
   const params = new URLSearchParams(query);
@@ -84,9 +85,13 @@ export function matchFromQuery(query: string): MatchConfig {
   const teams = valid ? asked : [1, 2];
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
   const colors = colorsOf(params.get('colors'), teams.length);
+  const benchAi = { kind: 'ai', difficulty: 'normal', personality: 'balanced' } as const;
   const seats = teams.map((team, i): SeatSetup => {
     const color = colors[i] ?? 'blue';
-    if (i === 0) return { ...localSeat, team, color };
+    if (i === 0) {
+      const seat = { ...localSeat, team, color };
+      return params.has('bench') ? { ...seat, controller: benchAi } : seat;
+    }
     const difficulty = pick(params.get('difficulty'), i - 1);
     const personality = pick(params.get('personality'), i - 1);
     return {

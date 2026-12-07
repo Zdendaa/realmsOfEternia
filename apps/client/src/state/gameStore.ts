@@ -18,6 +18,7 @@ import { create } from 'zustand';
 import { answerOrder } from '../audio/answers';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
+import { exposeForBench } from '../dev/benchHandle';
 import { LOCAL_PLAYER, MATCH, SAVED } from './matchConfig';
 import { isPaused } from './pause';
 import { publishSimEvents } from './simEvents';
@@ -90,6 +91,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick, state);
   },
 }));
+
+exposeForBench('store', useGameStore);
 
 /** The match as it is now, to be saved. */
 export const currentSave = () =>

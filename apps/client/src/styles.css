@@ -1291,3 +1291,21 @@ body,
   padding: 0 4px;
   opacity: 0.8;
 }
+
+/* Development: the F9 performance overlay. */
+.perf-hud {
+  position: fixed;
+  top: 64px;
+  left: 12px;
+  z-index: 10000;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.78);
+  color: #fff;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  pointer-events: none;
+  white-space: pre;
+}

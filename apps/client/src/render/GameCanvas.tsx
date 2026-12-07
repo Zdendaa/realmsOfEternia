@@ -28,6 +28,9 @@ import { SiegeUnits } from './units/siege/SiegeUnits';
 import { UnitFrameDriver } from './units/UnitFrameDriver';
 import { Graves } from './units/Graves';
 import { Units } from './units/Units';
+import { exposeForBench } from '../dev/benchHandle';
+import { CommitCounter } from '../dev/PerfHud';
+import { PerfProbe } from '../dev/PerfProbe';
 
 /** The local player's start slot: the camera begins over its settlement. */
 const HOME = startSlotsOf(MATCH.map)[seatOf(LOCAL_PLAYER)?.slot ?? 0] ?? { x: 0, z: 0 };
@@ -48,24 +51,8 @@ export function GameCanvas() {
   const ruins = useGameStore((s) => s.state.ruins);
   const world = useMemo(() => decorateWorld(simWorld, MATCH.settlement), [simWorld]);
 
-  return (
-    <Canvas
-      className="game-canvas"
-      shadows="percentage"
-      // The fog pass antialiases the scene in its own multisampled target and only draws a
-      // full-screen image here, so a multisampled canvas would be paid for nothing.
-      // Stencil: own units' x-ray silhouettes (when the scene is drawn without the fog pass).
-      gl={{ antialias: false, stencil: true }}
-      dpr={highDpi ? [1, 2] : 1}
-      camera={{ position: CAMERA_START, fov: 45, near: 0.5, far: 1500 }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = ACESFilmicToneMapping;
-        gl.toneMappingExposure = ATMOSPHERE.toneMappingExposure;
-        // Construction sites reveal their model with per-material clipping planes.
-        gl.localClippingEnabled = true;
-      }}
-      onContextMenu={(event) => event.preventDefault()}
-    >
+  const contents = (
+    <>
       {/* The driver must come first: its frame callback advances the tick before others read it. */}
       <SimulationDriver />
       {/* Then the per-frame unit data that unit renderers, rings and picking read. */}
@@ -99,6 +86,37 @@ export function GameCanvas() {
       {/* Rebuilt when the dev inspector switches whose fog is drawn. */}
       <FogPass key={watchSeat ?? 'local'} />
       {showStats && <Stats className="fps-stats" />}
+    </>
+  );
+
+  return (
+    <Canvas
+      className="game-canvas"
+      shadows="percentage"
+      // The fog pass antialiases the scene in its own multisampled target and only draws a
+      // full-screen image here, so a multisampled canvas would be paid for nothing.
+      // Stencil: own units' x-ray silhouettes (when the scene is drawn without the fog pass).
+      gl={{ antialias: false, stencil: true }}
+      dpr={highDpi ? [1, 2] : 1}
+      camera={{ position: CAMERA_START, fov: 45, near: 0.5, far: 1500 }}
+      onCreated={({ gl, get }) => {
+        exposeForBench('three', get);
+        gl.toneMapping = ACESFilmicToneMapping;
+        gl.toneMappingExposure = ATMOSPHERE.toneMappingExposure;
+        // Construction sites reveal their model with per-material clipping planes.
+        gl.localClippingEnabled = true;
+      }}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      {import.meta.env.DEV ? (
+        // Development: the F9 overlay. The probe first, so it marks where each frame starts.
+        <CommitCounter id="scene">
+          <PerfProbe />
+          {contents}
+        </CommitCounter>
+      ) : (
+        contents
+      )}
     </Canvas>
   );
 }

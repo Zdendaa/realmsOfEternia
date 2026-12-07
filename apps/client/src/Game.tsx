@@ -21,13 +21,14 @@ import { MissionAlert } from './ui/MissionAlert';
 import { ShrineAlert } from './ui/shrine/ShrineAlert';
 import { GameMenu } from './ui/menu/GameMenu';
 import { ResearchToast } from './ui/research/ResearchToast';
+import { CommitCounter, PerfHud } from './dev/PerfHud';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
   useAudio();
   useEffect(() => startFightWatch(LOCAL_PLAYER), []);
   useEffect(startAutosave, []);
-  return (
+  const game = (
     <div className="app">
       <GameCanvas />
       <Hud />
@@ -45,6 +46,9 @@ export default function Game() {
       <GameMenu />
       {import.meta.env.DEV && <DevSpawnPanel />}
       {import.meta.env.DEV && <AiInspector />}
+      {import.meta.env.DEV && <PerfHud />}
     </div>
   );
+  // Development: the F9 overlay counts React commits.
+  return import.meta.env.DEV ? <CommitCounter id="interface">{game}</CommitCounter> : game;
 }

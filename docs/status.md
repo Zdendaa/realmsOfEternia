@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-06._
+_Last updated: 2026-12-07._
+
+**Frame-rate plan (2026-12-07, see [perf-plan.md](perf-plan.md)), measured, waiting for review:** a reproducible benchmark (`scripts/perf-bench.mjs`: AI-against-AI match via `?bench=1`, both maps, fixed seed, times and camera poses, JSON with frame times, draw calls, triangles, ticks; options for CPU profiles, draw-call and upload breakdowns, switching parts of the scene off and replaying slow ticks), an F9 performance overlay in dev builds, and a bisect over the phase-end commits since Phase 6. Findings: on this Mac today's code is faster than any commit from 6c to G.3 (fog of war +1.8 ms, KayKit forest +0.4–1.2, village ground +0.5, S1+S2 −3.0; flat since 1 Dec). The frame is spent on WebGL submission: unit meshes re-upload their full buffers every frame (4.1 ms of 7.0 in `bufferSubData`; a prototype that uploads only the used range saved 0.5–1.4 ms), and trees take ~250 of ~420 draw calls. Any pixel ratio between 1 and 2 (browser zoom, display scaling) turns the fog pass's 4× MSAA back on at near-Retina size: +1.2–1.3 ms at 1.75. Simulation spikes (worst 27–37 ms up to minute 30) are A* path searches. Seven ranked fixes and three decisions are in the plan; nothing is fixed yet.
 
 **Frame-time audit (2026-12-05, see [perf-audit-frame.md](perf-audit-frame.md)):** measured with uncapped headless Chrome on the GPU at pixel ratio 2, feature by feature and against the code from before the polish steps: no recent step costs more than ~0.3 ms per frame, and the frame time is unchanged since before the polish steps; the drop seen in the real browser is not reproduced yet. Since 2026-12-06: a `?perf=1` frame counter, profiling switches in the dev panel and `scripts/perf-bisect.sh` to measure older commits in your own browser (see the audit). Waiting for the owner's bisect numbers; the water map work goes on meanwhile (shadows and rendering untouched).
 
