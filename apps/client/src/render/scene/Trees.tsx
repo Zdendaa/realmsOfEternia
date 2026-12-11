@@ -1,17 +1,21 @@
 import { FOREST_PACK, type ForestModel } from '@roe/game-data';
 import type { Decoration, MapDefinition } from '@roe/shared';
-import { useMemo } from 'react';
-import type { BufferGeometry } from 'three';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  Color,
+  Euler,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type BatchedMesh,
+  type BufferGeometry,
+} from 'three';
 import { createTreeLooks, type TreeLook } from '../../world/treeLooks';
-import { boundsOverlap, GENERATED_GROUND, type GroundLevel } from './groundLevel';
-import { groupIntoChunks, packColors, packMatrices } from './instanceData';
+import type { GroundLevel } from './groundLevel';
 import { preloadForestModels, useForestModels } from './forestModels';
-import { StaticInstances } from './StaticInstances';
 
 /** Sink trees a little so trunks sit well on slopes (the models' roots reach below 0). */
 const GROUND_SINK = 0.1;
-/** World-space size of one culling chunk. */
-const CHUNK_SIZE = 60;
 
 /** Every tree model in one list: conifers first, then leafy trees. */
 const MODELS: readonly ForestModel[] = [...FOREST_PACK.trees.conifer, ...FOREST_PACK.trees.leafy];
@@ -36,101 +40,129 @@ interface Placed {
   shade: number;
 }
 
-/** One chunk's instances, split by model. */
-function packChunk(key: string, items: readonly Placed[], ground: GroundLevel) {
-  const xs = items.map((p) => p.tree.x);
-  const zs = items.map((p) => p.tree.z);
-  const byModel = MODELS.map((model, index) => {
-    const placed = items.filter((p) => p.model === index);
-    return {
-      model: index,
-      matrices: packMatrices(placed, ({ tree }) => ({
-        position: [tree.x, ground.at(tree.x, tree.z, tree.y) - GROUND_SINK, tree.z],
-        rotation: [0, tree.rotation, 0],
-        scale: model.scale * tree.scale,
-      })),
-      colors: packColors(placed, (p, c) => c.setScalar(p.shade)),
-    };
-  }).filter((part) => part.matrices.length > 0);
-  return {
-    key,
-    items,
-    bounds: {
-      minX: Math.min(...xs),
-      maxX: Math.max(...xs),
-      minZ: Math.min(...zs),
-      maxZ: Math.max(...zs),
-    },
-    byModel,
-  };
+/** What has been written into one batch: per tree its instance, height and whether it stands. */
+interface BatchState {
+  instances: Int32Array;
+  seatedY: Float64Array;
+  standing: Uint8Array;
+  ground: GroundLevel | null;
+  nodes: Readonly<Record<number, number>> | null;
 }
 
-type TreeChunk = ReturnType<typeof packChunk>;
+const batches = new WeakMap<BatchedMesh, BatchState>();
+/** A number per tree list, so a new list gets a new mesh. */
+const generations = new WeakMap<readonly Placed[], number>();
+let lastGeneration = 0;
+
+const matrix = new Matrix4();
+const position = new Vector3();
+const quaternion = new Quaternion();
+const euler = new Euler();
+const scale = new Vector3();
+const color = new Color();
+
+function writeMatrix(mesh: BatchedMesh, instance: number, placed: Placed, y: number) {
+  const { tree } = placed;
+  position.set(tree.x, y, tree.z);
+  quaternion.setFromEuler(euler.set(0, tree.rotation, 0));
+  scale.setScalar((MODELS[placed.model] as ForestModel).scale * tree.scale);
+  mesh.setMatrixAt(instance, matrix.compose(position, quaternion, scale));
+}
+
+/** Adds every model and one instance per tree, colored by its shade (once per mesh). */
+function build(mesh: BatchedMesh, geometries: readonly BufferGeometry[], trees: readonly Placed[]) {
+  const ids = geometries.map((g) => mesh.addGeometry(g));
+  const state: BatchState = {
+    instances: new Int32Array(trees.length),
+    seatedY: new Float64Array(trees.length).fill(NaN),
+    standing: new Uint8Array(trees.length).fill(1),
+    ground: null,
+    nodes: null,
+  };
+  trees.forEach((placed, i) => {
+    const instance = mesh.addInstance(ids[placed.model] as number);
+    state.instances[i] = instance;
+    mesh.setColorAt(instance, color.setScalar(placed.shade));
+  });
+  batches.set(mesh, state);
+  return state;
+}
 
 /**
- * Last packed result per base chunk. Felling only ever removes trees, so a chunk whose
- * standing-tree count and ground are unchanged can reuse its buffers; only the chunk
- * that lost a tree is repacked. (Module-level cache keyed by the chunk object, which
- * lives as long as the world.)
- */
-const packedChunks = new WeakMap<
-  TreeChunk,
-  { ground: GroundLevel; standing: number; chunk: TreeChunk }
->();
-
-/**
- * Forest trees: KayKit Forest pack pines and leafy trees (see `createTreeLooks`). Trees
- * are split into world-space chunks; each chunk draws one instanced mesh per model it
- * contains, all sharing one material. After a placement only chunks touching the changed
- * terrain are re-seated, and felling repacks only the felled tree's chunk.
+ * Forest trees: KayKit Forest pack pines and leafy trees (see `createTreeLooks`), all in
+ * one `BatchedMesh` sharing one material, so the whole forest is one draw call per pass
+ * (main and shadow) instead of one per model per chunk. Each tree is culled on its own
+ * against the camera and the shadow camera. Placing a building re-seats only the trees
+ * whose ground height changed; felling hides just the felled tree.
  */
 export function Trees({ map, items, groundLevel, resourceNodes }: TreesProps) {
   const assets = useForestModels(MODELS);
+  const ref = useRef<BatchedMesh>(null);
 
-  const base = useMemo(() => {
+  const trees = useMemo(() => {
     const lookOf = createTreeLooks(map);
-    const placed = items.map((tree): Placed & { x: number; z: number } => {
+    return items.map((tree): Placed => {
       const look = lookOf(tree);
-      return { tree, model: modelIndex(look), shade: look.shade, x: tree.x, z: tree.z };
+      return { tree, model: modelIndex(look), shade: look.shade };
     });
-    return groupIntoChunks(placed, CHUNK_SIZE).map((chunk) =>
-      packChunk(chunk.key, chunk.items, GENERATED_GROUND),
-    );
   }, [map, items]);
 
-  // Chunks re-seated on flattened ground or missing felled trees get new buffers; the
-  // rest keep the base ones.
-  const chunks = useMemo(
-    () =>
-      base.map((chunk) => {
-        const standing = chunk.items.filter((p) => resourceNodes[p.tree.id] !== 0);
-        const reseat = groundLevel.changed.some((area) => boundsOverlap(area, chunk.bounds));
-        if (standing.length === chunk.items.length && !reseat) return chunk;
-        const ground = reseat ? groundLevel : GENERATED_GROUND;
-        const cached = packedChunks.get(chunk);
-        if (cached?.ground === ground && cached.standing === standing.length) return cached.chunk;
-        const packed = { ...packChunk(chunk.key, standing, ground), bounds: chunk.bounds };
-        packedChunks.set(chunk, { ground, standing: standing.length, chunk: packed });
-        return packed;
-      }),
-    [base, groundLevel, resourceNodes],
-  );
+  const generation = useMemo(() => {
+    const next = generations.get(trees) ?? ++lastGeneration;
+    generations.set(trees, next);
+    return next;
+  }, [trees]);
 
+  const capacity = useMemo(() => {
+    let vertices = 0;
+    let indices = 0;
+    for (const g of assets.geometries) {
+      vertices += g.getAttribute('position').count;
+      indices += g.index?.count ?? 0;
+    }
+    return { vertices, indices };
+  }, [assets]);
+
+  // Layout effect: the instances must be there before the first frame draws.
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const state = batches.get(mesh) ?? build(mesh, assets.geometries, trees);
+    if (state.ground !== groundLevel) {
+      trees.forEach((placed, i) => {
+        const { tree } = placed;
+        const y = groundLevel.at(tree.x, tree.z, tree.y) - GROUND_SINK;
+        if (y === state.seatedY[i]) return;
+        state.seatedY[i] = y;
+        writeMatrix(mesh, state.instances[i] as number, placed, y);
+      });
+      state.ground = groundLevel;
+    }
+    if (state.nodes !== resourceNodes) {
+      trees.forEach(({ tree }, i) => {
+        const standing = resourceNodes[tree.id] !== 0 ? 1 : 0;
+        if (standing === state.standing[i]) return;
+        state.standing[i] = standing;
+        mesh.setVisibleAt(state.instances[i] as number, standing === 1);
+      });
+      state.nodes = resourceNodes;
+    }
+  }, [assets, trees, groundLevel, resourceNodes]);
+
+  if (trees.length === 0) return null;
   return (
-    <>
-      {chunks.map((chunk) => (
-        <group key={chunk.key}>
-          {chunk.byModel.map((part) => (
-            <StaticInstances
-              key={part.model}
-              geometry={assets.geometries[part.model] as BufferGeometry}
-              material={assets.material}
-              matrices={part.matrices}
-              colors={part.colors}
-            />
-          ))}
-        </group>
-      ))}
-    </>
+    <batchedMesh
+      // A new mesh when the models or the trees change (R3F disposes the old one).
+      key={`${assets.material.uuid}:${generation}`}
+      ref={ref}
+      args={[trees.length, capacity.vertices, capacity.indices, assets.material]}
+      castShadow
+      receiveShadow
+      // Culled per tree instead (perObjectFrustumCulled); the forest spans the map.
+      frustumCulled={false}
+      // Opaque and depth-tested: draw order doesn't change the picture, and sorting
+      // thousands of trees each pass costs more than it saves.
+      sortObjects={false}
+    />
   );
 }
