@@ -26,6 +26,7 @@ import type { RenderedUnit } from '../renderedUnits';
 import { animationPhase } from '../unitWork';
 import { ownerColor } from '../unitColors';
 import { createAttachedProp, type AttachedProp } from './attachedProps';
+import { dirtyAttribute } from '../../dirtyRange';
 import type { BakedCharacter, BakedClip } from './bakeCharacter';
 import {
   makeBakedSkinDepthMaterial,
@@ -60,6 +61,8 @@ const quaternion = new Quaternion();
 const up = new Vector3(0, 1, 0);
 const scale = new Vector3();
 const animValues: [number, number, number, number] = [0, 0, 0, 0];
+const rgb: [number, number, number] = [0, 0, 0];
+const flag = [0];
 
 /** Hats and tools this kind of villager can show (built by `professionProps`). */
 export interface VillagerProps {
@@ -173,11 +176,13 @@ export function createVillagerInstances(
     uTime: { value: 0 },
     uFps: { value: CHARACTER_PACK.bakeFps },
   };
-  const { anim, team, tint, xray } = bodyAttributes(baked.geometry, capacity);
-  const xrayArray = xray.array as Float32Array;
-  const animArray = anim.array as Float32Array;
-  const teamArray = team.array as Float32Array;
-  const tintArray = tint.array as Float32Array;
+  const body = bodyAttributes(baked.geometry, capacity);
+  const anim = dirtyAttribute(body.anim);
+  const team = dirtyAttribute(body.team);
+  const tint = dirtyAttribute(body.tint);
+  const xray = dirtyAttribute(body.xray);
+  // The body mesh is created by the caller; its matrices are wrapped on the first update.
+  let matrices: ReturnType<typeof dirtyAttribute> | null = null;
 
   const speed = UNITS[kind].speed;
   const walkRate = strideRate(baked.clips.walk, character, speed);
@@ -222,6 +227,8 @@ export function createVillagerInstances(
     props: allProps.map((p) => p.mesh),
     update(mesh, units, time) {
       uniforms.uTime.value = time;
+      if (matrices?.attribute !== mesh.instanceMatrix)
+        matrices = dirtyAttribute(mesh.instanceMatrix);
       scale.setScalar(characterScale);
       let count = 0;
       for (const unit of units) {
@@ -231,7 +238,7 @@ export function createVillagerInstances(
         position.set(unit.x, unit.y, unit.z);
         quaternion.setFromAxisAngle(up, unit.heading);
         matrix.compose(position, quaternion, scale);
-        mesh.setMatrixAt(i, matrix);
+        matrices.write(i, matrix.elements);
 
         const working = unit.activity === 'working';
         // Loads show while walking or standing; working units put them down.
@@ -253,11 +260,12 @@ export function createVillagerInstances(
           animValues[2] = animationPhase(unit.id, clip.duration);
           animValues[3] = rate;
         }
-        animArray.set(animValues, i * 4);
-        ownerColor(unit.ownerId).toArray(teamArray, i * 3);
-        xrayArray[i] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
+        anim.write(i, animValues);
+        team.write(i, ownerColor(unit.ownerId).toArray(rgb));
+        flag[0] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
+        xray.write(i, flag);
         const profession = unit.profession ? PROFESSIONS[unit.profession] : null;
-        ((profession && TUNIC.get(profession.id)) ?? DEFAULT_TUNIC).toArray(tintArray, i * 3);
+        tint.write(i, ((profession && TUNIC.get(profession.id)) ?? DEFAULT_TUNIC).toArray(rgb));
 
         bundle?.write(matrix, animValues);
         if (profession) hats.get(profession.hat)?.write(matrix, animValues);
@@ -265,11 +273,11 @@ export function createVillagerInstances(
         if (tool) tools.get(tool)?.write(matrix, animValues);
       }
       mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      anim.needsUpdate = true;
-      team.needsUpdate = true;
-      xray.needsUpdate = true;
-      tint.needsUpdate = true;
+      matrices.flush();
+      anim.flush();
+      team.flush();
+      xray.flush();
+      tint.flush();
       for (const prop of allProps) prop.finish();
     },
     dispose() {

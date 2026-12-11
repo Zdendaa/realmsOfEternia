@@ -253,10 +253,12 @@ function InstancedCharacter({ instances }: { instances: CharacterInstances }) {
     const mesh = ref.current;
     if (!mesh) return;
     instances.update(mesh, renderedUnitList, simClock.time);
+    // An empty instanced mesh still costs a draw call per pass.
+    mesh.visible = mesh.count > 0;
     const xray = xrayRef.current;
     if (xray) {
       xray.count = mesh.count;
-      xray.visible = useProfilerStore.getState().silhouettes;
+      xray.visible = mesh.visible && useProfilerStore.getState().silhouettes;
     }
   });
 

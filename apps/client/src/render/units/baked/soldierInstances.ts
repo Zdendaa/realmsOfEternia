@@ -20,6 +20,7 @@ import {
 import type { RenderedUnit } from '../renderedUnits';
 import { ownerColor } from '../unitColors';
 import { createAttachedProp, type AttachedProp } from './attachedProps';
+import { dirtyAttribute } from '../../dirtyRange';
 import type { BakedCharacter } from './bakeCharacter';
 import {
   makeBakedSkinDepthMaterial,
@@ -37,6 +38,8 @@ const quaternion = new Quaternion();
 const up = new Vector3(0, 1, 0);
 const scale = new Vector3();
 const animValues: [number, number, number, number] = [0, 0, 0, 0];
+const rgb: [number, number, number] = [0, 0, 0];
+const flag = [0];
 /** Soldiers have no profession tint; the attribute is still written (white = unused). */
 const NO_TINT = new Color(1, 1, 1);
 
@@ -75,11 +78,13 @@ export function createSoldierInstances(
     uTime: { value: 0 },
     uFps: { value: fps },
   };
-  const { anim, team, tint, xray } = bodyAttributes(baked.geometry, capacity);
-  const xrayArray = xray.array as Float32Array;
-  const animArray = anim.array as Float32Array;
-  const teamArray = team.array as Float32Array;
-  const tintArray = tint.array as Float32Array;
+  const body = bodyAttributes(baked.geometry, capacity);
+  const anim = dirtyAttribute(body.anim);
+  const team = dirtyAttribute(body.team);
+  const tint = dirtyAttribute(body.tint);
+  const xray = dirtyAttribute(body.xray);
+  // The body mesh is created by the caller; its matrices are wrapped on the first update.
+  let matrices: ReturnType<typeof dirtyAttribute> | null = null;
 
   const walkRate = strideRate(baked.clips.walk, soldier, UNITS[kind].speed);
   const attack = attackOf(kind) as AttackDefinition;
@@ -129,6 +134,8 @@ export function createSoldierInstances(
     props: props.map((p) => p.mesh),
     update(mesh, units, time) {
       uniforms.uTime.value = time;
+      if (matrices?.attribute !== mesh.instanceMatrix)
+        matrices = dirtyAttribute(mesh.instanceMatrix);
       scale.setScalar(soldier.scale);
       let count = 0;
       for (const unit of units) {
@@ -138,20 +145,21 @@ export function createSoldierInstances(
         position.set(unit.x, unit.y, unit.z);
         quaternion.setFromAxisAngle(up, unit.heading);
         matrix.compose(position, quaternion, scale);
-        mesh.setMatrixAt(i, matrix);
+        matrices.write(i, matrix.elements);
         animate(unit);
-        animArray.set(animValues, i * 4);
-        ownerColor(unit.ownerId).toArray(teamArray, i * 3);
-        xrayArray[i] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
-        NO_TINT.toArray(tintArray, i * 3);
+        anim.write(i, animValues);
+        team.write(i, ownerColor(unit.ownerId).toArray(rgb));
+        flag[0] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
+        xray.write(i, flag);
+        tint.write(i, NO_TINT.toArray(rgb));
         for (const prop of props) prop.write(matrix, animValues);
       }
       mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      anim.needsUpdate = true;
-      team.needsUpdate = true;
-      xray.needsUpdate = true;
-      tint.needsUpdate = true;
+      matrices.flush();
+      anim.flush();
+      team.flush();
+      xray.flush();
+      tint.flush();
       for (const prop of props) prop.finish();
     },
     dispose() {

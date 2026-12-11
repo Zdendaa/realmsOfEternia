@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Node code, plus functions sent into the page (window, document…).
-/* global process, console, fetch, WebSocket, setTimeout, window, document, performance, HTMLCanvasElement */
+/* global process, console, Buffer, fetch, WebSocket, setTimeout, clearTimeout, window, document, performance, HTMLCanvasElement */
 /**
  * Frame-time benchmark: an AI-against-AI match on a fixed seed, measured at fixed game times
  * from fixed camera poses, in headless Chrome on this machine's GPU (muted, no frame cap).
@@ -26,6 +26,7 @@
  *   --off a,b             take things out of the scene first: shadows, forest, shadow-forest,
  *                         units (to see what each costs)
  *   --ff-profile          CPU-profile the fast-forwards too (simulation hot spots per tick)
+ *   --shots <dir>         also save a screenshot of every pose there (to compare the look)
  *   --dpr <n>            device pixel ratio (default 2, a Retina screen), --size 1440x900
  *   --out <file.json>     where to write the results (default: printed only)
  *   --label <text>        stored with the results (e.g. a commit)
@@ -35,9 +36,9 @@
  * Long runs heat the machine: keep them short and compare runs made the same way.
  */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const args = parseArgs(process.argv.slice(2));
 const BASE = args.url;
@@ -56,6 +57,8 @@ const [WIDTH, HEIGHT] = (args.size ?? '1440x900').split('x').map(Number);
 const CHROME = args.chrome ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9300 + (process.pid % 500);
 const TICKS_PER_MINUTE = 600;
+/** Longest wait for one DevTools reply (fast-forwards and profiles take a while). */
+const CDP_TIMEOUT_MS = 180_000;
 
 function parseArgs(list) {
   const out = {};
@@ -543,7 +546,15 @@ async function connect(wsUrl) {
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const msgId = ++id;
-      pending.set(msgId, { resolve, reject });
+      // A reply that never comes would hang the whole run: fail loudly instead.
+      const timer = setTimeout(() => {
+        pending.delete(msgId);
+        reject(new Error(`${method} got no reply in ${CDP_TIMEOUT_MS / 1000} s`));
+      }, CDP_TIMEOUT_MS);
+      pending.set(msgId, {
+        resolve: (v) => (clearTimeout(timer), resolve(v)),
+        reject: (e) => (clearTimeout(timer), reject(e)),
+      });
       ws.send(JSON.stringify({ id: msgId, method, params }));
     });
   const on = (method, fn) => {
@@ -564,6 +575,26 @@ async function evaluate(cdp, fn, ...fnArgs) {
     throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
   }
   return result.value;
+}
+
+/**
+ * A screenshot of the page as it is. Headless Chrome sometimes never answers one (seen
+ * with frames uncapped): skipped with a warning after 20 s, the measurement goes on.
+ */
+async function saveShot(cdp, file) {
+  mkdirSync(dirname(file), { recursive: true });
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('no screenshot in 20 s')), 20_000),
+  );
+  try {
+    const shot = cdp.send('Page.captureScreenshot', { format: 'png' });
+    // Its late failure, once given up on, must not end the run.
+    shot.catch(() => {});
+    const { data } = await Promise.race([shot, timeout]);
+    writeFileSync(file, Buffer.from(data, 'base64'));
+  } catch (error) {
+    console.warn(`  ${file}: ${error.message}`);
+  }
 }
 
 async function launchChrome() {
@@ -884,6 +915,7 @@ async function runMap(cdp, map) {
           ` calls ${summary.callsMean} tris ${(summary.trianglesMean / 1e6).toFixed(2)}M` +
           ` ticks ${summary.tickMean}/${summary.tickMax} ms units ${summary.units}`,
       );
+      if (args.shots) await saveShot(cdp, join(args.shots, `${map}-${minute}-${pose}.png`));
     }
   }
   return { results, fastForwards, errors };

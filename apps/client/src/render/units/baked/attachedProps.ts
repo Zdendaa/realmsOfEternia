@@ -9,6 +9,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { makeBakedSkinMaterial, type BakedSkinUniforms } from './bakedSkinMaterial';
+import { dirtyAttribute } from '../../dirtyRange';
 
 /**
  * Something a unit carries or wears (a load, a hat, a tool): one instanced mesh whose
@@ -53,7 +54,6 @@ export function createAttachedProp(
   const anim = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   anim.setUsage(DynamicDrawUsage);
   geometry.setAttribute('aAnim', anim);
-  const animArray = anim.array as Float32Array;
   const skinned = makeBakedSkinMaterial(material, uniforms);
   const mesh = new InstancedMesh(geometry, skinned, capacity);
   mesh.count = 0;
@@ -62,23 +62,23 @@ export function createAttachedProp(
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.customDepthMaterial = depthMaterial;
+  const animDirty = dirtyAttribute(anim);
+  const matrices = dirtyAttribute(mesh.instanceMatrix);
 
   const prop: AttachedProp = {
     mesh,
     count: 0,
     write(matrix, values) {
       if (prop.count >= capacity) return;
-      mesh.setMatrixAt(prop.count, matrix);
-      animArray.set(values, prop.count * 4);
+      matrices.write(prop.count, matrix.elements);
+      animDirty.write(prop.count, values);
       prop.count++;
     },
     finish() {
       mesh.count = prop.count;
       mesh.visible = prop.count > 0;
-      if (prop.count > 0) {
-        mesh.instanceMatrix.needsUpdate = true;
-        anim.needsUpdate = true;
-      }
+      matrices.flush();
+      animDirty.flush();
       prop.count = 0;
     },
     dispose() {

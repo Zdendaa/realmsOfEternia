@@ -24,6 +24,7 @@ import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { shownAt } from '../fog/knowledge';
 import { renderedUnitList } from '../units/renderedUnits';
+import { uploadFirst } from '../dirtyRange';
 
 /** Most bars drawn at once. */
 const CAPACITY = 1024;
@@ -219,10 +220,8 @@ function createHealthBars() {
       if (count < CAPACITY) writeGraves();
       mesh.count = count;
       mesh.visible = count > 0;
-      if (count > 0) {
-        mesh.instanceMatrix.needsUpdate = true;
-        bars.needsUpdate = true;
-      }
+      uploadFirst(mesh.instanceMatrix, count);
+      uploadFirst(bars, count);
     },
     dispose() {
       geometry.dispose();
