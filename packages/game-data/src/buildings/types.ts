@@ -232,6 +232,11 @@ export interface BuildingDefinition {
   buildable: boolean;
   /** Its group in the construction menu (every buildable one has it). */
   category?: BuildingCategory;
+  /**
+   * May stand on a cave's floor (mines and storehouses). Nothing else may, and nothing at
+   * all on its ramps or in its rock; maps without a cave never ask.
+   */
+  allowedInCave?: true;
   /** False for buildings their owner may not tear down (the Town Hall); absent: may. */
   demolishable?: false;
   /** Construction cost, paid from the player's stock when the site is placed. */

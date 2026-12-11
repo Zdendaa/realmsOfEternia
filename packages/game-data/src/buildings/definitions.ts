@@ -289,6 +289,7 @@ export const BUILDINGS = {
     yard: true,
     rotationOffset: 0,
     buildable: true,
+    allowedInCave: true,
     category: 'economy',
     cost: { wood: 8, stone: 4 },
     buildTime: 50,
@@ -313,6 +314,7 @@ export const BUILDINGS = {
     yard: true,
     rotationOffset: 0,
     buildable: true,
+    allowedInCave: true,
     category: 'economy',
     cost: { wood: 8, stone: 4 },
     buildTime: 50,
@@ -337,6 +339,7 @@ export const BUILDINGS = {
     footprint: { w: 7, d: 6 },
     rotationOffset: 0,
     buildable: true,
+    allowedInCave: true,
     category: 'economy',
     cost: { wood: 6, stone: 3 },
     buildTime: 40,
@@ -805,6 +808,10 @@ export const tradesAt = (type: BuildingId): boolean =>
 /** Whether its owner may demolish a building of this type (all but the Town Hall). */
 export const isDemolishable = (type: BuildingId): boolean =>
   (BUILDINGS[type] as BuildingDefinition).demolishable !== false;
+
+/** Whether a building of this type may stand on a cave's floor (mines and storehouses). */
+export const isAllowedInCave = (type: BuildingId): boolean =>
+  (BUILDINGS[type] as BuildingDefinition).allowedInCave === true;
 
 /** Most buildings of this type one player may have; absent: no limit. */
 export const maxPerPlayerOf = (type: BuildingId): number | undefined =>

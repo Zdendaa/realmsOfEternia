@@ -48,6 +48,7 @@ export {
   tradesAt,
   maxPerPlayerOf,
   isDemolishable,
+  isAllowedInCave,
   buildingRequirementOf,
   type BuildingId,
 } from './buildings/definitions.js';
@@ -120,6 +121,7 @@ export { GATHER_RULES, RESOURCE_NODES, type ResourceNodeDefinition } from './res
 export { PROTOTYPE_MAP } from './maps/prototype.js';
 export { SKIRMISH_MAP } from './maps/skirmish.js';
 export { SHRINE_ISLES_MAP } from './maps/shrineIsles.js';
+export { THE_DEEP_MAP } from './maps/theDeep.js';
 export { SKIRMISH_MAPS, skirmishMapById, type SkirmishMapEntry } from './maps/skirmishMaps.js';
 export { PLAYER_COLOR_IDS, PLAYER_COLORS, type PlayerColorId } from './match/colors.js';
 export {

@@ -7,7 +7,7 @@ import {
   type AiPersonalityId,
   type PlayerColorId,
 } from '@roe/game-data';
-import { MAX_PLAYERS, type PlayerId } from '@roe/shared';
+import { MAX_PLAYERS, startSlotsOf, type PlayerId } from '@roe/shared';
 import {
   decodeSave,
   type MatchContent,
@@ -81,7 +81,9 @@ export function matchFromQuery(query: string): MatchConfig {
   if (!skirmish) return SOLO;
   const asked = (params.get('teams') ?? '').split(',').map((t) => Number.parseInt(t, 10));
   const valid =
-    asked.length >= 2 && asked.length <= MAX_PLAYERS && asked.every((t) => t >= 1 && t <= 4);
+    asked.length >= 2 &&
+    asked.length <= Math.min(MAX_PLAYERS, startSlotsOf(skirmish.map).length) &&
+    asked.every((t) => t >= 1 && t <= 4);
   const teams = valid ? asked : [1, 2];
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
   const colors = colorsOf(params.get('colors'), teams.length);

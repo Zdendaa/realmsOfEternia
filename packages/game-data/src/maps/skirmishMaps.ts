@@ -2,6 +2,7 @@ import type { MapDefinition } from '@roe/shared';
 import { SKIRMISH_SETTLEMENT, type SettlementLayout } from './prototypeSettlement.js';
 import { SHRINE_ISLES_MAP } from './shrineIsles.js';
 import { SKIRMISH_MAP } from './skirmish.js';
+import { THE_DEEP_MAP } from './theDeep.js';
 
 /** A map skirmishes can be played on, with the village every start gets. */
 export interface SkirmishMapEntry {
@@ -25,6 +26,11 @@ export const SKIRMISH_MAPS: readonly SkirmishMapEntry[] = [
     map: SHRINE_ISLES_MAP,
     settlement: SKIRMISH_SETTLEMENT,
     description: 'Each start on its own land; the only way across leads through the Shrine.',
+  },
+  {
+    map: THE_DEEP_MAP,
+    settlement: SKIRMISH_SETTLEMENT,
+    description: 'Two or three starts around a mountain with a cave in it.',
   },
 ];
 

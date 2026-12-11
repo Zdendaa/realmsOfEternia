@@ -228,6 +228,7 @@ describe('skirmish maps', () => {
     expect(skirmishMapById('nowhere')).toBeNull();
     const ids = SKIRMISH_MAPS.map((entry) => entry.map.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const entry of SKIRMISH_MAPS) expect(entry.map.startSlots?.length).toBe(4);
+    for (const entry of SKIRMISH_MAPS)
+      expect(entry.map.startSlots?.length).toBeGreaterThanOrEqual(3);
   });
 });

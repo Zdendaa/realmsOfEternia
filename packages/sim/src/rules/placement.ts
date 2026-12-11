@@ -1,9 +1,10 @@
-import { BUILDINGS, depositOf, isBuildingId, isWall } from '@roe/game-data';
+import { BUILDINGS, depositOf, isAllowedInCave, isBuildingId, isWall } from '@roe/game-data';
 import {
   distanceToFootprint,
   footprintBounds,
   footprintHeightRange,
   footprintsOverlap,
+  caveZoneAt,
   isInPlayableArea,
   sampleFootprint,
   type DepositDefinition,
@@ -46,7 +47,9 @@ export type PlacementIssue =
   | 'tree'
   | 'rock'
   /** A mine whose center isn't on a deposit of its kind. */
-  | 'deposit';
+  | 'deposit'
+  /** On a cave's ramps or rock, or on its floor for a building that may not stand there. */
+  | 'cave';
 
 export interface PlacementCheck {
   ok: boolean;
@@ -107,7 +110,12 @@ export function checkPlacement(
     rotation: quarterTurnsToRadians(Math.round(command.quarterTurns) % 4),
     footprint: definition.footprint,
   };
-  issues.push(...checkGround(world, state, area, heights, { wall: false }));
+  issues.push(
+    ...checkGround(world, state, area, heights, {
+      wall: false,
+      inCave: isAllowedInCave(command.building),
+    }),
+  );
 
   // needsDeposit: mines stand on a deposit of their ore.
   const deposit = depositOf(command.building);
@@ -118,7 +126,8 @@ export function checkPlacement(
 
 /**
  * The checks every piece of ground has to pass: in bounds, dry, level enough, clear of
- * other buildings, paths, trees and rocks. Walls (`wall`) may cross paths, need no gap
+ * other buildings, paths, trees and rocks, and, on a map with a cave, out of its ramps and
+ * rock (`inCave`: may stand on its floor). Walls (`wall`) may cross paths, need no gap
  * to buildings (they only must not overlap them) and may touch other walls (the caller
  * rejects duplicates).
  */
@@ -127,7 +136,7 @@ export function checkGround(
   state: GameState,
   area: PlacedFootprint,
   heights: HeightField,
-  { wall }: { wall: boolean },
+  { wall, inCave = false }: { wall: boolean; inCave?: boolean },
 ): PlacementIssue[] {
   const issues: PlacementIssue[] = [];
   const samples = sampleFootprint(area, 1);
@@ -135,6 +144,13 @@ export function checkGround(
   if (samples.some((p) => !isInPlayableArea(world.map, p.x, p.z))) issues.push('outOfBounds');
   if (samples.some((p) => world.water.isWater(p.x, p.z, PLACEMENT_RULES.shoreMargin))) {
     issues.push('water');
+  }
+
+  if (world.cave) {
+    const { cave } = world;
+    const zones = samples.map((p) => caveZoneAt(cave, p.x, p.z));
+    const refused = zones.some((zone) => zone === 'throat' || zone === 'rock');
+    if (refused || (!inCave && zones.includes('floor'))) issues.push('cave');
   }
 
   const range = footprintHeightRange(heights, area, 1);

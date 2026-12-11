@@ -157,6 +157,45 @@ export interface WaterSettings {
   sea?: SeaDefinition;
 }
 
+/** One way into a cave: a ramp in this direction from the cave's center, `width` wide. */
+export interface CaveEntranceDefinition {
+  /** Direction from the center (any length; it is normalised). */
+  dx: number;
+  dz: number;
+  /** Width of the ramp's floor between its walls, in world units. */
+  width: number;
+}
+
+/**
+ * A cave: a basin dug into a mountain massif. Around (x, z) the ground is raised into a
+ * mountain whose flanks are too steep to walk; inside it lies a flat floor, `radius` wide
+ * and `floor` high, walled in by cliffs. Walking in is possible only through the
+ * entrances, ramps that climb from the floor to the open ground outside the mountain.
+ * It is ground like any other (one layer, the same nav grid, fog and combat), so
+ * nothing outside the terrain, the build rules and the picture needs to know about it.
+ */
+export interface CaveDefinition {
+  x: number;
+  z: number;
+  /** Radius of the flat floor. */
+  radius: number;
+  /** Height of the floor (below the open ground around the mountain). */
+  floor: number;
+  /** How far the massif rises above the natural ground. */
+  rise: number;
+  /** Width of the massif's flat top beyond the floor's rim, before its flank begins. */
+  plateau: number;
+  /** Width of the massif's flank, where it falls back to the open ground. */
+  flank: number;
+  /** Width of the cliff between the floor and the massif above it. */
+  wallBand: number;
+  /** How far an entrance's ramp runs from the floor's rim out to the open ground. */
+  rampLength: number;
+  /** How much the floor undulates (± world units): still level enough to build on. */
+  roughness: number;
+  entrances: readonly CaveEntranceDefinition[];
+}
+
 /** A hero a player starts the match with. */
 export interface StartingHeroDefinition {
   /** A game-data hero id; unknown ones are skipped, like camps' unknown units. */
@@ -204,6 +243,8 @@ export interface MapDefinition {
    * Levels the ground around every deposit, so a mine fits on it however hilly the spot.
    */
   levelDeposits?: boolean;
+  /** A cave in a mountain (see `CaveDefinition`). Absent on maps without one. */
+  cave?: CaveDefinition;
   /** Monster camps (skeletons). */
   camps?: readonly CampDefinition[];
   /** Buildings the map places, owned by no one (see `LandmarkDefinition`). */

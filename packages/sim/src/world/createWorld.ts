@@ -8,15 +8,18 @@ import {
 import {
   createBaseHeightField,
   createHeightField,
+  caveZoneAt,
   createWaterMap,
   distanceToFootprint,
   distanceToPolyline,
   flattenHeightField,
   isOnSeaNeck,
   sampleCatmullRom,
+  resolveCave,
   scatterDecorations,
   startSlotsOf,
   toSlotPoint,
+  type Cave,
   type Decoration,
   type StartSlotDefinition,
   type DepositDefinition,
@@ -71,6 +74,8 @@ export interface SimWorld {
   /** Terrain flattened under the starting settlement. */
   heights: HeightField;
   water: WaterMap;
+  /** The map's cave, or null on a map without one. */
+  cave: Cave | null;
   /** The occupied start slots, in slot order. */
   slots: readonly WorldSlot[];
   /** The starting settlements, slot by slot. */
@@ -88,6 +93,17 @@ export interface SimWorld {
   deposits: readonly DepositDefinition[];
   /** Serfs that start next to each slot's Town Hall. */
   startingSerfs: number;
+}
+
+/**
+ * A road that runs into a cave's mountain stops where it begins (roads never cross a cave:
+ * its floor, ramps and rock are no place for them). Every road keeps its first two points
+ * at least, so none turns into nothing. A map without a cave keeps every road whole.
+ */
+function stopAtCave(path: Vec2[], cave: Cave | null): Vec2[] {
+  if (!cave) return path;
+  const at = path.findIndex((p) => caveZoneAt(cave, p.x, p.z) !== null);
+  return at < 0 ? path : path.slice(0, Math.max(2, at));
 }
 
 export function boundsOf(points: readonly Vec2[], margin: number): Bounds {
@@ -150,11 +166,15 @@ export function createWorld(
   const terrain = createHeightField(map);
   const heights = flattenHeightField(terrain, footprints);
   const buildings = footprints.map((f) => ({ ...f, y: heights.getHeightAt(f.x, f.z) }));
+  const cave = resolveCave(map);
   const paths = slots.flatMap((slot) =>
     settlement.paths.map((points) =>
-      sampleCatmullRom(
-        points.map((p) => toSlotPoint(slot, p)),
-        PATH_SAMPLE_SPACING,
+      stopAtCave(
+        sampleCatmullRom(
+          points.map((p) => toSlotPoint(slot, p)),
+          PATH_SAMPLE_SPACING,
+        ),
+        cave,
       ),
     ),
   );
@@ -190,8 +210,12 @@ export function createWorld(
   // The same for a sea's necks: they stay open ground.
   const water = createWaterMap(map, createBaseHeightField(map));
   const { sea } = water;
+  // And a cave's floor, ramps and massif: no trees or rocks there (after the scatter, so the
+  // forests outside keep their random sequence).
   const cleared = (x: number, z: number) =>
-    onLandmark(x, z) || (sea !== null && isOnSeaNeck(sea, x, z));
+    onLandmark(x, z) ||
+    (sea !== null && isOnSeaNeck(sea, x, z)) ||
+    (cave !== null && caveZoneAt(cave, x, z) !== null);
   const decorations = scatterDecorations(map, { heights, isBlocked, bodies: DECORATION_BODIES })
     .filter((d) => !cleared(d.x, d.z))
     .map((d, id) => (d.id === id ? d : { ...d, id }));
@@ -201,6 +225,7 @@ export function createWorld(
     terrain,
     heights,
     water,
+    cave,
     slots,
     buildings,
     paths,

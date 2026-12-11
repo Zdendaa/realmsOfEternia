@@ -1,8 +1,10 @@
 import {
+  caveGloom,
   forestMask,
   fractalNoise2D,
   isInPlayableArea,
   lakeDistance,
+  resolveCave,
   seaDistance,
   smoothstep,
   type HeightField,
@@ -44,6 +46,14 @@ const LAKE_BED = new Color('#5d6a45');
 const SEA_SAND = 2.5;
 const SEA_SAND_FADE = 2;
 const SEA_SAND_HEIGHT = 1.4;
+/**
+ * A cave's stone: the massif above it and the cliffs, and the floor, which `caveGloom` then
+ * darkens (the ground there gets no daylight in the picture).
+ */
+const CAVE_ROCK = new Color('#7d746b');
+const CAVE_FLOOR = new Color('#5b5148');
+/** How dark the deepest part of the cave gets: the share of its color that is kept. */
+const CAVE_DARKEST = 0.45;
 /** No water: for colorizers of maps without any. */
 const NO_WATER: Pick<WaterMap, 'lakes' | 'sea'> = { lakes: [], sea: null };
 /** How much of the forest floor color the densest forest gets. */
@@ -145,6 +155,7 @@ export function createTerrainColorizer(
   const { lakes, sea } = water;
   const { hillHeight } = map.terrain;
   const { mountainHeight } = map.border;
+  const cave = resolveCave(map);
 
   return (x, y, z, flatness, color) => {
     // Grass in broad patches of two greens; grass tufts provide the fine detail.
@@ -186,6 +197,15 @@ export function createTerrainColorizer(
         color.lerp(SAND, nearShore * low * 0.85);
         color.lerp(LAKE_BED, smoothstep(sea.level - 0.1, sea.level - 0.8, y));
       }
+    }
+    if (cave) {
+      // Bare stone over the mountain; on a ramp's walls only where the ground is steep.
+      // Then the gloom, which fades out toward the way out.
+      const gloom = caveGloom(cave, x, z);
+      const inMassif = Math.hypot(x - cave.x, z - cave.z) <= cave.massifRadius;
+      const stone = inMassif ? 0.9 : smoothstep(0.9, 0.6, flatness) * 0.9 * Math.min(1, gloom * 8);
+      color.lerp(CAVE_ROCK, stone);
+      color.lerp(CAVE_FLOOR, gloom * 0.7).multiplyScalar(1 - (1 - CAVE_DARKEST) * gloom);
     }
     return color;
   };

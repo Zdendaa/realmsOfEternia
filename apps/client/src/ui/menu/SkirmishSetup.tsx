@@ -3,10 +3,13 @@ import {
   AI_PERSONALITIES,
   PLAYER_COLOR_IDS,
   PLAYER_COLORS,
+  SKIRMISH_MAP,
+  skirmishMapById,
   type AiDifficultyId,
   type AiPersonalityId,
   type PlayerColorId,
 } from '@roe/game-data';
+import { startSlotsOf } from '@roe/shared';
 import { useState } from 'react';
 import { lastSkirmishMap, rememberSkirmishMap } from '../../state/lastSkirmishMap';
 import {
@@ -141,7 +144,8 @@ export function SkirmishSetup({ onStart }: { onStart: (query: string) => void })
     setMapId(id);
     rememberSkirmishMap(id);
   };
-  const issue = formIssue(seats);
+  const room = startSlotsOf(skirmishMapById(mapId)?.map ?? SKIRMISH_MAP).length;
+  const issue = formIssue(seats, room);
   const start = () => {
     // Which of the computer players' seeded choices a match gets: any number will do.
     const seed = 1 + (Math.floor(performance.timeOrigin + performance.now()) % 100_000);

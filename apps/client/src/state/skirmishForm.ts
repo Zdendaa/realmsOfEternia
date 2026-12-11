@@ -42,10 +42,11 @@ export function changeSeat(
   });
 }
 
-/** Why the match can't start, or null. */
-export function formIssue(seats: readonly SeatForm[]): string | null {
+/** Why the match can't start, or null. `room`: how many start slots the map has. */
+export function formIssue(seats: readonly SeatForm[], room: number = MAX_PLAYERS): string | null {
   const open = seats.filter((s) => s.open);
   if (open.length < 2) return 'Add at least one opponent.';
+  if (open.length > room) return `This map has room for ${room} players: close a seat.`;
   if (new Set(open.map((s) => s.team)).size < 2) {
     return 'Put at least one player on another team.';
   }

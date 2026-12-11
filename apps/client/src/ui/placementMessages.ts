@@ -23,6 +23,7 @@ export const PLACEMENT_MESSAGES: Record<
   path: 'Blocks a path',
   tree: 'Trees in the way',
   rock: 'Rocks in the way',
+  cave: 'Only mines and storehouses can be built in the cave, and the ways in stay clear',
   // Replaced by the ore in `issueMessage` ("Must be built on a gold deposit").
   deposit: 'Must be built on an ore deposit',
   notEnoughResources: 'Not enough resources',

@@ -1,8 +1,11 @@
 import {
+  caveGloom,
   createRng,
   distanceToFootprint,
   fractalNoise2D,
+  caveZoneAt,
   randomRange,
+  resolveCave,
   smoothstep,
   type HeightField,
   type MapDefinition,
@@ -57,6 +60,7 @@ export function createGroundCover(input: GroundCoverInput): GroundCover {
   const { map, heights, water, footprints, gravelDistanceAt } = input;
   const rng = createRng(map.seed + SEED_OFFSET.placement);
   const half = map.size / 2 + BORDER_OVERLAP;
+  const cave = resolveCave(map);
 
   const meadowAt = (x: number, z: number) =>
     smoothstep(0.35, 0.65, fractalNoise2D(map.seed + SEED_OFFSET.meadow, x / 18, z / 18, 3));
@@ -64,6 +68,11 @@ export function createGroundCover(input: GroundCoverInput): GroundCover {
   /** 0 where nothing may grow, 1 where growth is unrestricted. */
   const openness = (x: number, z: number) => {
     if (water.isWater(x, z, 0.04)) return 0;
+    // Nothing grows in a cave, on its ramps or on the bare stone of its mountain.
+    if (cave) {
+      const zone = caveZoneAt(cave, x, z);
+      if (zone === 'floor' || zone === 'rock' || caveGloom(cave, x, z) > 0.02) return 0;
+    }
     if (footprints.some((f) => distanceToFootprint(f, x, z, 0.5) === 0)) return 0;
     return smoothstep(GRAVEL_CLEAR, GRAVEL_FULL, -gravelDistanceAt(x, z));
   };
