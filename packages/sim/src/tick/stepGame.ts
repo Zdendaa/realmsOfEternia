@@ -22,7 +22,13 @@ import { syncContext, type SimContext } from '../context/simContext.js';
 import { commitEconomy, createEconomyDraft } from '../economy/draft.js';
 import type { GameState } from '../state/gameState.js';
 import type { UnitInstance } from '../state/units.js';
-import { advanceUnits, invalidateBlockedRoutes, planPaths } from '../units/movement.js';
+import {
+  advanceUnits,
+  invalidateBlockedRoutes,
+  MOVEMENT_RULES,
+  pathDebtAfter,
+  planPaths,
+} from '../units/movement.js';
 import { separateUnits } from '../units/separation.js';
 import { updateSerfs } from '../units/serfBehavior.js';
 import { hireWorkers, updateWorkers } from '../units/workers.js';
@@ -68,6 +74,9 @@ export function stepGame(
 ): StepResult {
   syncContext(ctx, state);
   const navVersion = ctx.nav.version;
+  // Path-search work of this tick, from every search in it (see `cellsPerTick`).
+  const searchedBefore = ctx.paths.expandedSoFar();
+  const searched = () => ctx.paths.expandedSoFar() - searchedBefore;
 
   // The computer players decide from the state as the tick begins, before anyone's
   // commands change it.
@@ -155,7 +164,7 @@ export function stepGame(
   grantExperience(current.teams, units, deaths);
   regenerateHeroes(units, current.tick, current.research);
   if (ctx.nav.version !== navVersion) invalidateBlockedRoutes(ctx, units);
-  planPaths(ctx, units);
+  planPaths(ctx, units, MOVEMENT_RULES.cellsPerTick - current.pathDebt - searched());
   advanceUnits(units, current.tick, current.research);
   separateUnits(ctx, units);
   const economic = commitEconomy(economy);
@@ -276,6 +285,7 @@ export function stepGame(
     upgrades,
     research: studied.research,
     training: trained.training,
+    pathDebt: pathDebtAfter(current.pathDebt, searched()),
     nextEntityId,
   };
   // Win or lose: decided once per player, after everything else this tick.

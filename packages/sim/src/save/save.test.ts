@@ -127,6 +127,14 @@ describe('saving a match', () => {
     }
   });
 
+  it('loads saves from before the path-search debt: nothing is owed', () => {
+    const { ctx, state } = played(20);
+    const older = Object.fromEntries(Object.entries(state).filter(([k]) => k !== 'pathDebt'));
+    const save = { ...saveGame(ctx, SKIRMISH, setup, state, []), state: older };
+    const loaded = decodeSave(encodeSave(save as never, INFO), CONTENTS);
+    expect(loaded.ok && loaded.save.state.pathDebt).toBe(0);
+  });
+
   it('loads saves from before loads: a builder fetching material fetches one unit', () => {
     const { ctx, state } = played(20);
     const unit = state.units.find((u) => u.type === 'serf');
@@ -263,6 +271,7 @@ describe('saving a match', () => {
           "mission",
           "nextEntityId",
           "outcome",
+          "pathDebt",
           "projectiles",
           "research",
           "resourceNodes",

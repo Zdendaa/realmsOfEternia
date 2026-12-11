@@ -11,10 +11,15 @@ export const MOVEMENT_RULES = {
   /** Most path searches per tick; further requests wait for the next tick (oldest units first). */
   pathsPerTick: 24,
   /**
-   * ...and once a tick's searches have expanded this many cells, no more are started:
-   * a few ways across the map cost as much as hundreds of short ones.
+   * ...and the cells (expanded by A*) the simulation may search per tick. Searches start
+   * only while some of it is left; a tick that overshoots (one search can expand 30 000)
+   * carries the excess over as `GameState.pathDebt`, and later ticks start none until it
+   * is paid off. Every search of the tick counts (computer players' too). A few ways
+   * across the map cost as much as hundreds of short ones; at 0.5–0.9 µs per cell this
+   * keeps a tick's searching under ~10 ms where 40 000 cells allowed 25–40 ms spikes
+   * when an army got its routes at once.
    */
-  expansionsPerTick: 40_000,
+  cellsPerTick: 10_000,
   /** Ticks without progress before a unit counts as stuck. */
   stuckTicks: 15,
   /** A stuck unit this close to its goal (path length) simply stops: the spot is crowded. */
@@ -41,14 +46,21 @@ function remainingLength(x: number, z: number, waypoints: readonly Vec2[], next:
   return total;
 }
 
-/** Plans routes for units waiting for one, up to the per-tick budget, in state order. */
-export function planPaths(ctx: SimContext, units: UnitInstance[]): void {
+/**
+ * Plans routes for units waiting for one, in state order, while `credit` cells of search
+ * are left (the tick's allowance less debt and earlier searches; see `cellsPerTick`).
+ */
+export function planPaths(
+  ctx: SimContext,
+  units: UnitInstance[],
+  credit: number = MOVEMENT_RULES.cellsPerTick,
+): void {
   let budget: number = MOVEMENT_RULES.pathsPerTick;
   const plan = createRoutePlanner(ctx);
   const spentBefore = ctx.paths.expandedSoFar();
   for (const unit of units) {
     if (budget === 0) return;
-    if (ctx.paths.expandedSoFar() - spentBefore >= MOVEMENT_RULES.expansionsPerTick) return;
+    if (ctx.paths.expandedSoFar() - spentBefore >= credit) return;
     const m = unit.movement;
     if (!m || m.waypoints) continue;
     budget--;
@@ -65,6 +77,10 @@ export function planPaths(ctx: SimContext, units: UnitInstance[]): void {
     unit.movement = waypoints.length === 0 ? null : { ...m, waypoints, next: 0 };
   }
 }
+
+/** `GameState.pathDebt` after a tick whose searches expanded `spent` cells. */
+export const pathDebtAfter = (debt: number, spent: number) =>
+  Math.max(0, debt + spent - MOVEMENT_RULES.cellsPerTick);
 
 /**
  * After buildings changed, routes that now cross a blocked cell are dropped so the

@@ -159,7 +159,8 @@ const isKnown = ({ buildings, units, ruins }: GameState) =>
 /**
  * What older saves lack: from before the Market, nobody has traded yet; from before
  * builders carried loads, a builder fetching material fetches one unit; from before work
- * counted in tenths, a site's work is scaled up. Older states load unchanged otherwise
+ * counted in tenths, a site's work is scaled up; from before the path-search budget carried
+ * over, nothing is owed. Older states load unchanged otherwise
  * (no new save version needed).
  */
 function fillMissing(state: GameState): GameState {
@@ -174,6 +175,8 @@ function fillMissing(state: GameState): GameState {
   return {
     ...state,
     market: (state as Partial<GameState>).market ?? {},
+    // Saves from before the path-search budget carried over: nothing owed.
+    pathDebt: (state as Partial<GameState>).pathDebt ?? 0,
     stats,
     units,
     construction: inWorkTenths(state),

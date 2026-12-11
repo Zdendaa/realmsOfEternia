@@ -153,6 +153,11 @@ export interface GameState {
   readonly casts: readonly Cast[];
   /** Stretches of the map abilities show through the fog. */
   readonly reveals: readonly Reveal[];
+  /**
+   * Path-search cells expanded beyond the per-tick allowance and not yet paid off: while
+   * any is left, no new route searches start (`MOVEMENT_RULES.cellsPerTick`).
+   */
+  readonly pathDebt: number;
   readonly nextEntityId: EntityId;
 }
 
@@ -261,6 +266,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     shrines: initialShrines(buildings),
     casts: [],
     reveals: [],
+    pathDebt: 0,
     nextEntityId,
   };
   // Each slot's heroes, for the player holding it.
