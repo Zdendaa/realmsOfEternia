@@ -175,12 +175,15 @@ function renderOverlay(gl: WebGLRenderer, camera: Camera, depth: DepthTexture) {
 
 /**
  * Multisampling of the scene target, by pixel ratio. This is the scene's only
- * antialiasing (the canvas has none). At pixel ratio 2 there are four times as many
- * pixels, edges are already fine, and samples cost the most (S2 in perf-audit-4p.md).
+ * antialiasing (the canvas has none). On dense screens edges are already fine and samples
+ * cost the most (S2 in perf-audit-4p.md). Dense starts at 1.5, not 2: a Retina screen at
+ * 90 % browser zoom (1.8) or Windows scaling of 150–175 % drew near-Retina sizes with 4×
+ * samples, 1.2–1.3 ms slower than at pixel ratio 2 (fix 7 in perf-plan.md).
  */
 const SCENE_SAMPLES = { standard: 4, highDensity: 0 } as const;
+const DENSE_PIXEL_RATIO = 1.5;
 const samplesFor = (pixelRatio: number) =>
-  pixelRatio >= 2 ? SCENE_SAMPLES.highDensity : SCENE_SAMPLES.standard;
+  pixelRatio >= DENSE_PIXEL_RATIO ? SCENE_SAMPLES.highDensity : SCENE_SAMPLES.standard;
 
 /** The pass's GPU objects and its per-frame render (a plain object, outside React). */
 function createFogPass(vision: Vision, stencil: boolean) {

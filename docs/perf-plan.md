@@ -3,6 +3,9 @@
 _2026-12-07. Phase 1–3 of the performance task (measure, bisect, audit). Nothing in the
 game's behaviour changed; the fixes below wait for review._
 
+_2026-12-11: fixes 1, 2, 4 and 7 are done (F.1–F.4, results in [status.md](status.md));
+the pixel-ratio cap and the shadow map were left out (they change the look)._
+
 ## Summary
 
 - **On this Mac (M1 Pro, headless Chrome on the GPU, uncapped, pixel ratio 2, 1440 × 900
