@@ -7,11 +7,13 @@ import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { EMPTY_STATS } from '../rules/outcome.js';
 import { hashData, hashText } from './hash.js';
 import { workRequiredFor } from '../construction/construction.js';
+import { canMigrate, migrateSave } from './migrations.js';
 
 /**
  * The version of everything a save depends on: the shape of `GameState` and the world
  * that code makes of a map (trees are saved by their ids). Raise it whenever an older
- * save would no longer fit; older saves are then refused. `save.test.ts` notices.
+ * save would no longer fit, and add a step to `MIGRATIONS` (`migrations.ts`) that brings
+ * saves of the previous version along, so they keep loading. `save.test.ts` notices.
  */
 export const SAVE_VERSION = 4;
 
@@ -214,11 +216,11 @@ export type DecodedSave =
 export function decodeSave(text: string, contents: readonly MatchContent[]): DecodedSave {
   const head = readSaveHead(text);
   if (!head) return { ok: false, issue: 'notASave' };
-  if (head.version !== SAVE_VERSION) return { ok: false, issue: 'version' };
+  if (!canMigrate(head.version, SAVE_VERSION)) return { ok: false, issue: 'version' };
   const body = text.slice(text.indexOf('\n') + 1);
   if (hashText(body) !== head.checksum) return { ok: false, issue: 'damaged' };
   try {
-    const parsed = JSON.parse(body) as SavedGame;
+    const parsed = migrateSave(JSON.parse(body) as SavedGame, head.version, SAVE_VERSION);
     const save = { ...parsed, state: fillMissing(parsed.state) };
     const content = contents.find(({ map }) => map.id === save.map);
     if (!content || contentHash(content) !== save.content) return { ok: false, issue: 'version' };

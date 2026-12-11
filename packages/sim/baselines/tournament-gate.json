@@ -1,0 +1,26 @@
+{
+  "pair:normal:balanced:aggressive @ skirmish": {
+    "hash": "8ec8690dc0e2ab63",
+    "decided": 12,
+    "matches": 12,
+    "summary": "0:0@22.9 1:0@30.9 2:1@29.3 3:0@33.5 4:1@35.9 5:0@20 6:0@27.7 7:0@28.9 8:0@27.6 9:0@22.8 10:1@33.8 11:0@34.2"
+  },
+  "pair:hard:defensive:balanced @ skirmish": {
+    "hash": "ad22313b865a1367",
+    "decided": 8,
+    "matches": 12,
+    "summary": "0:1@32.7 1:-@45 2:1@29.4 3:-@45 4:0@34.9 5:-@45 6:0@33.9 7:0@33.5 8:-@45 9:0@41.7 10:0@34.6 11:0@42.9"
+  },
+  "pair:normal:balanced:aggressive @ shrine-isles": {
+    "hash": "5f75c6133d0304ae",
+    "decided": 12,
+    "matches": 12,
+    "summary": "0:0@32.4 1:1@30.9 2:0@41.1 3:0@35.7 4:1@28.9 5:0@32.9 6:1@32.9 7:0@36.6 8:0@38.9 9:1@35.5 10:0@28.8 11:1@30.6"
+  },
+  "pair:hard:defensive:balanced @ shrine-isles": {
+    "hash": "59df5ee07e72084d",
+    "decided": 9,
+    "matches": 12,
+    "summary": "0:0@37.7 1:0@33.5 2:0@36.7 3:-@45 4:0@36.3 5:-@45 6:1@30.1 7:-@45 8:0@34.9 9:0@40 10:1@40.8 11:0@38.1"
+  }
+}

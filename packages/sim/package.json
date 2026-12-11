@@ -19,7 +19,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
-    "tournament": "node scripts/tournament.mjs"
+    "tournament": "node scripts/tournament.mjs",
+    "tournament:gate": "node scripts/tournament-gate.mjs"
   },
   "dependencies": {
     "@roe/game-data": "workspace:*",
