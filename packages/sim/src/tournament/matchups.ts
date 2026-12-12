@@ -1,5 +1,5 @@
 /** Test-only: the matches the tournament plays. */
-import type { AiDifficultyId, AiPersonalityId } from '@roe/game-data';
+import type { AiDifficultyId, AiPersonalityId, FactionId } from '@roe/game-data';
 import type { Contender } from './playMatch.js';
 
 export interface Fixture {
@@ -59,6 +59,28 @@ function pairFixtures(set: string, seeds: number, first: number): Fixture[] {
       : {}),
   });
   return duels(set, side(a, 'a'), side(b, 'b'), seeds, first);
+}
+
+/**
+ * `faction:<factionA>:<factionB>:<difficulty>:<personalityA>:<personalityB>`: one pairing
+ * of two factions (the same or not), each seed played from both corners.
+ */
+function factionFixtures(set: string, seeds: number, first: number): Fixture[] {
+  const [, fa, fb, difficulty, pa, pb] = set.split(':') as [
+    string,
+    FactionId,
+    FactionId,
+    AiDifficultyId,
+    AiPersonalityId,
+    AiPersonalityId,
+  ];
+  return duels(
+    set,
+    { ...of(difficulty, pa), faction: fa },
+    { ...of(difficulty, pb), faction: fb },
+    seeds,
+    first,
+  );
 }
 
 /** The sets of matches, by name. `seeds` per pairing; `first` is the first seed. */
@@ -125,6 +147,7 @@ export function fixturesOf(set: string, seeds: number, first: number): Fixture[]
       );
     default:
       if (set.startsWith('pair:')) return pairFixtures(set, seeds, first);
+      if (set.startsWith('faction:')) return factionFixtures(set, seeds, first);
       throw new Error(`no such set of fixtures: ${set}`);
   }
 }

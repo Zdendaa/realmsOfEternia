@@ -8,6 +8,7 @@ import {
   type AiDifficultyId,
   type AiOverrides,
   type AiPersonalityId,
+  type FactionId,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { isSoldier, totalStrength } from '../ai/strength.js';
@@ -17,6 +18,8 @@ import { now } from '../test/bench.js';
 import { stepGame } from '../tick/stepGame.js';
 
 export interface Contender {
+  /** The faction it plays (absent: the Humans; absent from the report too, so older reports stay as they were). */
+  faction?: FactionId;
   difficulty: AiDifficultyId;
   personality: AiPersonalityId;
   /** Contenders with the same team are allies (default: everyone alone). */
@@ -100,6 +103,7 @@ export function playMatch(
       slot: c.slot ?? i,
       team: c.team ?? i + 1,
       color: PLAYER_COLOR_IDS[i] ?? 'blue',
+      ...(c.faction ? { faction: c.faction } : {}),
       controller: {
         kind: 'ai',
         difficulty: c.difficulty,

@@ -4,7 +4,7 @@
  *   node scripts/tournament.mjs <set> [--seeds 2] [--first-seed 1] [--limit 45]
  *                                [--jobs 6] [--json out.json] [--map skirmish]
  *
- * Sets: difficulty, personality, mirror, crowd (src/tournament/matchups.ts).
+ * Sets: difficulty, personality, mirror, crowd, pair:..., faction:<a>:<b>:<difficulty>:<personality a>:<personality b> (src/tournament/matchups.ts).
  */
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -88,7 +88,7 @@ for (const [group, list] of groups) {
 const seats = new Map();
 for (const match of matches) {
   match.contenders.forEach((contender, i) => {
-    const key = `${contender.difficulty.padEnd(7)} ${contender.personality}`;
+    const key = `${(contender.faction ?? 'human').padEnd(5)} ${contender.difficulty.padEnd(7)} ${contender.personality}`;
     if (!seats.has(key)) seats.set(key, []);
     seats.get(key).push(match.players[i]);
   });

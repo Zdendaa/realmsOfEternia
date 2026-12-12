@@ -112,7 +112,7 @@ export const ABILITIES = {
     target: 'point',
     range: 10,
     radius: 2.5,
-    effects: [{ kind: 'damage', amount: 90 }],
+    effects: [{ kind: 'damage', amount: 80 }],
     color: '#c9f27d',
   },
   hex: {
@@ -143,7 +143,7 @@ export const ABILITIES = {
     range: 0,
     radius: 10,
     effects: [
-      { kind: 'heal', amount: 140 },
+      { kind: 'heal', amount: 120 },
       { kind: 'boost', stat: 'damageTaken', factor: 0.7, seconds: 6 },
     ],
     color: '#7dff9a',
