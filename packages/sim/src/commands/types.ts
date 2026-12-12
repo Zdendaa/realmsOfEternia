@@ -199,6 +199,16 @@ export interface DebugSpawnCommand {
   owner?: PlayerId | null;
 }
 
+/**
+ * Development only: adds `amount` noise to the cave and to `owner`'s share (absent: the
+ * issuer's), to make the dragon stir without digging. Refused on a map with no dragon.
+ */
+export interface DebugNoiseCommand {
+  type: 'debugNoise';
+  amount: number;
+  owner?: PlayerId;
+}
+
 /** Development only: the mission's next wave comes now (then the following one). */
 export interface DebugWaveCommand {
   type: 'debugWave';
@@ -272,6 +282,7 @@ export type Command =
   | TradeCommand
   | DebugSpawnCommand
   | DebugWaveCommand
+  | DebugNoiseCommand
   | DebugResourcesCommand
   | DebugFortCommand
   | DebugExperienceCommand;
@@ -292,6 +303,8 @@ const MAX_DEBUG_EXPERIENCE = 10_000;
 export const DEBUG_RESOURCES = 50;
 
 /** Most units one dev spawn may create. */
+export /** The most noise one `debugNoise` adds. */
+const MAX_DEBUG_NOISE = 100_000;
 export const MAX_DEBUG_SPAWN = 100;
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -430,6 +443,17 @@ export function parseCommand(input: unknown): Command | null {
     }
     case 'debugWave':
       return { type: 'debugWave' };
+    case 'debugNoise': {
+      const { amount, owner } = data;
+      if (!Number.isSafeInteger(amount) || (amount as number) < 1) return null;
+      if ((amount as number) > MAX_DEBUG_NOISE) return null;
+      if (owner !== undefined && typeof owner !== 'string') return null;
+      return {
+        type: 'debugNoise',
+        amount: amount as number,
+        ...(owner === undefined ? {} : { owner }),
+      };
+    }
     case 'debugResources':
       return { type: 'debugResources' };
     case 'revive': {

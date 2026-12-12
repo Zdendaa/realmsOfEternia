@@ -77,6 +77,7 @@ import type {
   AttackMoveCommand,
   Command,
   DebugSpawnCommand,
+  DebugNoiseCommand,
   DebugFortCommand,
   DebugExperienceCommand,
   UseAbilityCommand,
@@ -170,6 +171,7 @@ export type CommandIssue =
   | 'notQueued'
   /** The map's mission sends no waves. */
   | 'noWave'
+  | 'noCave'
   /** The attack target isn't in the issuer's sight (fog of war). */
   | 'notVisible'
   /** Resources are traded only at a Market. */
@@ -636,6 +638,9 @@ export function validateCommand(
       return ctx.dev ? OK : fail('devOnly');
     case 'debugFort':
       return checkDebugSpawn(ctx, command);
+    case 'debugNoise':
+      if (!ctx.dev) return fail('devOnly');
+      return state.cave ? OK : fail('noCave');
     case 'debugWave':
       if (!ctx.dev) return fail('devOnly');
       return nextWaveTrigger(triggersOf(ctx.world.map), state.mission) ? OK : fail('noWave');
@@ -913,6 +918,15 @@ function debugResources(state: GameState, issuer: PlayerId): GameState {
  * Dev wave: the mission's next wave comes now (then round again, `nextWaveTrigger`). Its
  * trigger counts as fired, so it doesn't fire again on its own.
  */
+/** Adds noise to the cave (dev only; `state.cave` exists, as `check` made sure). */
+function debugNoise(state: GameState, issuer: PlayerId, command: DebugNoiseCommand): GameState {
+  const { cave } = state;
+  if (!cave) return state;
+  const owner = command.owner ?? issuer;
+  const byPlayer = { ...cave.byPlayer, [owner]: (cave.byPlayer[owner] ?? 0) + command.amount };
+  return { ...state, cave: { ...cave, noise: cave.noise + command.amount, byPlayer } };
+}
+
 function debugWave(ctx: SimContext, state: GameState): GameState {
   const trigger = nextWaveTrigger(triggersOf(ctx.world.map), state.mission);
   if (!trigger) return state;
@@ -1093,6 +1107,8 @@ export function applyCommand(
       return { ok: true, state: trade(state, issuer, command) };
     case 'debugSpawn':
       return { ok: true, state: debugSpawn(state, issuer, command) };
+    case 'debugNoise':
+      return { ok: true, state: debugNoise(state, issuer, command) };
     case 'debugWave':
       return { ok: true, state: debugWave(ctx, state) };
     case 'debugResources':

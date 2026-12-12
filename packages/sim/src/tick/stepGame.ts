@@ -39,6 +39,7 @@ import { addStats, decideOutcomes } from '../rules/outcome.js';
 import { createUnitGrid, type UnitGrid } from '../combat/targeting.js';
 import { updateTowers } from '../combat/towers.js';
 import { applyTowerImpacts, updateEffects } from '../combat/towerImpacts.js';
+import { updateCave } from '../cave/dragon.js';
 import { applySplashImpacts } from '../combat/siege.js';
 import { progressUpgrades } from '../combat/upgrades.js';
 
@@ -164,6 +165,18 @@ export function stepGame(
   payBounties(economy, deaths, (player) => current.stocks[player] !== undefined);
   grantExperience(current.teams, units, deaths);
   regenerateHeroes(units, current.tick, current.research);
+  // The cave: noise and the dragon (a map with a lair only).
+  const cave = current.cave
+    ? updateCave(
+        ctx.world,
+        current.cave,
+        current.tick,
+        current.units.find((u) => u.id === current.cave?.dragonId),
+        current.buildings,
+        units,
+        hits,
+      )
+    : undefined;
   if (ctx.nav.version !== navVersion) invalidateBlockedRoutes(ctx, units);
   planPaths(ctx, units, MOVEMENT_RULES.cellsPerTick - current.pathDebt - searched());
   advanceUnits(units, current.tick, current.research);
@@ -287,6 +300,7 @@ export function stepGame(
     research: studied.research,
     training: trained.training,
     pathDebt: pathDebtAfter(current.pathDebt, searched()),
+    ...(cave ? { cave } : {}),
     nextEntityId,
   };
   // Win or lose: decided once per player, after everything else this tick.
