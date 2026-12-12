@@ -100,7 +100,11 @@ describe('build orders (game data)', () => {
   it('name only buildings that can be built', () => {
     for (const id of Object.keys(AI_PERSONALITIES) as AiPersonalityId[]) {
       const { buildOrder } = resolvePersonality(AI_PERSONALITIES[id], 'human', id);
-      expect(buildOrder.length).toBe(AI_PERSONALITIES[id].buildOrder.length);
+      // (The Humans have no flier, so the flier-training role drops out of their list.)
+      const listed = (AI_PERSONALITIES[id].buildOrder as readonly string[]).filter(
+        (role) => role !== 'airTraining',
+      );
+      expect(buildOrder.length).toBe(listed.length);
       for (const building of buildOrder) expect(BUILDINGS[building].buildable).toBe(true);
     }
   });

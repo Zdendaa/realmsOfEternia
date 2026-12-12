@@ -3,7 +3,7 @@ import { isAnyHall, isUnitRole } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { UnitInstance } from '../state/units.js';
-import { canHit } from '../units/flying.js';
+import { canHit, isFlier } from '../units/flying.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { buildingStats } from '../research/stats.js';
@@ -23,6 +23,8 @@ import { firstAttackTick, isEndgame } from './timing.js';
 
 /** A unit ordered this close to where it should go needn't be told again. */
 const SAME_GOAL = 6;
+/** How far ahead of the foot soldiers' center the fliers hold (world units). */
+const ESCORT_LEAD = 5;
 /** Home soldiers farther than this from the rally point are called back to it. */
 const AT_HOME = 14;
 /** It looks for the enemy this many seconds before it may attack. */
@@ -119,6 +121,17 @@ function order(units: readonly UnitInstance[], goal: Vec2, note: string, march =
     note: `${unitIds.length} unit(s) ${note}`,
   };
   return [proposal];
+}
+
+/** Where fliers wait for the foot soldiers: their center, a few steps toward `goal`. */
+function escortPoint(ground: readonly UnitInstance[], goal: Vec2): Vec2 {
+  const at = centroid(ground);
+  const length = Math.sqrt(distanceSq(at, goal));
+  if (length <= ESCORT_LEAD) return goal;
+  return {
+    x: at.x + ((goal.x - at.x) / length) * ESCORT_LEAD,
+    z: at.z + ((goal.z - at.z) / length) * ESCORT_LEAD,
+  };
 }
 
 /** Whether enough of `units` have caught up with `hop` (or are beyond it). */
@@ -342,7 +355,15 @@ function drive(input: ManagerInput, current: AiMission, rally: Vec2): Drive {
   // (Those on a focus order are left to it; those whose target is gone aren't on one.)
   const free = units.filter((u) => mission.focus === null || u.task.kind !== 'attack');
   const goal = mission.stage === 'march' ? mission.hop : rally;
-  result.proposals.push(...order(free, goal, note, marching));
+  // Fliers keep to the army's pace: they escort the foot soldiers instead of racing ahead.
+  const flying = free.filter(isFlier);
+  const walking = free.filter((u) => !isFlier(u));
+  result.proposals.push(...order(walking, goal, note, marching));
+  if (flying.length > 0) {
+    const ground = units.filter((u) => !isFlier(u));
+    const escort = ground.length > 0 ? escortPoint(ground, goal) : goal;
+    result.proposals.push(...order(flying, escort, `(fliers) ${note}`, marching));
+  }
   result.mission = mission;
   return result;
 }

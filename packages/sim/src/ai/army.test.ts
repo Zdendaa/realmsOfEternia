@@ -532,3 +532,31 @@ describe('against fliers', () => {
     expect(aimed.some((c) => fliers.includes(c.targetId))).toBe(false);
   });
 });
+
+describe('fliers in an army', () => {
+  it('escort the foot soldiers instead of racing ahead of them', () => {
+    const { match, at, ids } = expedition('normal');
+    const wyverns = match.add('ai-1', 'wyvern', 2, { x: at.x, z: at.z + 2 });
+    const ai = match.state.ai['ai-1'] as AiState;
+    match.remember('ai-1', {
+      army: {
+        ...ai.army,
+        mission: { ...(ai.army.mission as AiMission), units: [...ids, ...wyverns] },
+      },
+    });
+    let widest = 0;
+    for (let i = 0; i < seconds(25); i++) {
+      match.run(1);
+      const ground = match.state.units.filter((u) => ids.includes(u.id));
+      const fliers = match.state.units.filter((u) => wyverns.includes(u.id));
+      const centre = {
+        x: ground.reduce((s, u) => s + u.x, 0) / ground.length,
+        z: ground.reduce((s, u) => s + u.z, 0) / ground.length,
+      };
+      for (const f of fliers) widest = Math.max(widest, Math.hypot(f.x - centre.x, f.z - centre.z));
+    }
+    // A Wyvern covers 4 units a second against a Swordsman's 2; unescorted, 25 s is 50 apart.
+    expect(widest).toBeLessThan(15);
+    expect(match.refused).toEqual([]);
+  });
+});

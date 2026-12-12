@@ -1,7 +1,9 @@
 /** Test-only: whole matches between computer players, played headless, and what came of them. */
 import {
+  isFlying,
   isWall,
   towerOf,
+  trainsOf,
   PLAYER_COLOR_IDS,
   SKIRMISH_SETTLEMENT,
   skirmishMapById,
@@ -15,6 +17,7 @@ import { isSoldier, totalStrength } from '../ai/strength.js';
 import { createSimContext } from '../context/simContext.js';
 import { createMatch, type MatchSetup } from '../match/setup.js';
 import { now } from '../test/bench.js';
+import { isAlive } from '../state/units.js';
 import { stepGame } from '../tick/stepGame.js';
 
 export interface Contender {
@@ -51,6 +54,9 @@ export interface MatchReport {
     armyAt10: number | null;
     armyAt20: number | null;
     armyPeak: number;
+    /** The most fliers it had at once, and the game minute its flier-training building first stood (null: none). */
+    fliersPeak?: number;
+    roostAt?: number | null;
     /** Its army's size when its first attack set out. */
     firstArmy: number | null;
     /** Times its base was attacked while its army was out, and times it recalled it. */
@@ -139,6 +145,8 @@ export function playMatch(
     armyAt10: null as number | null,
     armyAt20: null as number | null,
     armyPeak: 0,
+    fliersPeak: 0,
+    roostAt: null as number | null,
     hitWhileOut: 0,
     recalls: 0,
     /** Whether the attack on its base going on found its army out. */
@@ -200,6 +208,18 @@ export function playMatch(
       if (!mine) return;
       const army = soldiers(id(i));
       mine.armyPeak = Math.max(mine.armyPeak, army);
+      const fliers = state.units.filter(
+        (u) => u.ownerId === id(i) && isAlive(u) && isFlying(u.type),
+      ).length;
+      mine.fliersPeak = Math.max(mine.fliersPeak, fliers);
+      if (
+        mine.roostAt === null &&
+        state.buildings.some(
+          (b) => b.ownerId === id(i) && b.status === 'complete' && trainsOf(b.type).some(isFlying),
+        )
+      ) {
+        mine.roostAt = toMinutes(state.tick);
+      }
       if (state.tick === 10 * 60 * second) mine.armyAt10 = army;
       if (state.tick === 20 * 60 * second) mine.armyAt20 = army;
       const holds = Object.values(state.shrines).some(
@@ -258,6 +278,9 @@ export function playMatch(
         armyAt10: track[i]?.armyAt10 ?? null,
         armyAt20: track[i]?.armyAt20 ?? null,
         armyPeak: track[i]?.armyPeak ?? 0,
+        // (Only for players that had fliers, so older reports and Human-only matches are as they were.)
+        ...((track[i]?.fliersPeak ?? 0) > 0 ? { fliersPeak: track[i]?.fliersPeak } : {}),
+        ...(track[i]?.roostAt != null ? { roostAt: track[i]?.roostAt } : {}),
         towers: track[i]?.towers.size ?? 0,
         walls: track[i]?.walls.size ?? 0,
         hitWhileOut: track[i]?.hitWhileOut ?? 0,

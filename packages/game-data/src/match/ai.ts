@@ -42,6 +42,8 @@ export interface AiDifficultyDefinition {
   focusFire: boolean;
   /** It trains more of what beats what it has seen of the enemy. */
   countersEnemy: boolean;
+  /** Seeing enemy fliers (or where they are trained), it trains more archers and builds a tower (Easy does not). */
+  answersAir: boolean;
   /**
    * How its heroes use abilities (null: not at all): an area spell wants `minTargets`
    * enemies caught (or all of a smaller fight), a boost `minAllies` of its own fighting.
@@ -71,6 +73,7 @@ export const AI_DIFFICULTIES = {
     retreatRatio: null,
     focusFire: false,
     countersEnemy: false,
+    answersAir: false,
     heroCasting: null,
     heroRetreatShare: 0,
     reviveDelaySeconds: 90,
@@ -92,6 +95,7 @@ export const AI_DIFFICULTIES = {
     retreatRatio: 1.6,
     focusFire: false,
     countersEnemy: false,
+    answersAir: true,
     heroCasting: { minTargets: 2, minAllies: 2 },
     heroRetreatShare: 0.3,
     reviveDelaySeconds: 20,
@@ -113,6 +117,7 @@ export const AI_DIFFICULTIES = {
     retreatRatio: 1.35,
     focusFire: true,
     countersEnemy: true,
+    answersAir: true,
     // It waits for a spell to be worth more, and a boost for a real fight.
     heroCasting: { minTargets: 3, minAllies: 4 },
     heroRetreatShare: 0.35,
@@ -248,6 +253,11 @@ export interface AiPersonalityDefinition {
   army: Readonly<Record<ArmyRole, number>>;
   /** Siege engines it builds once it knows of an enemy base. */
   siege: Readonly<Record<SiegeRole, number>>;
+  /**
+   * How many fliers (the faction's `air` unit) it keeps: none for a faction without one.
+   * Its build order says when it builds the faction's flier-training building.
+   */
+  air: number;
   /** The share of its difficulty's soldier limit it keeps (1: all of it). */
   armyScale: number;
   /** Units it queues at a training building beyond its difficulty's number. */
@@ -310,6 +320,7 @@ export const AI_PERSONALITIES = {
     reserve: { wood: 15, stone: 10 },
     army: { frontline: 3, pike: 3, ranged: 4 },
     siege: { siegeRam: 2, siegeRanged: 1 },
+    air: 2,
     armyScale: 1,
     extraQueue: 0,
     attackTimeScale: 1,
@@ -342,6 +353,7 @@ export const AI_PERSONALITIES = {
       'tower1',
       'storage',
       'tower1',
+      'airTraining',
       'field',
       'mill',
       'lumbermill',
@@ -360,6 +372,7 @@ export const AI_PERSONALITIES = {
     reserve: { wood: 10, stone: 6 },
     army: { frontline: 3, pike: 5, ranged: 3 },
     siege: { siegeRam: 2, siegeRanged: 0 },
+    air: 3,
     armyScale: 1.25,
     extraQueue: 1,
     attackTimeScale: 0.7,
@@ -390,6 +403,7 @@ export const AI_PERSONALITIES = {
       'quarry',
       'goldMine',
       'library',
+      'airTraining',
       'field',
       'bakery',
       'rangedTraining',
@@ -408,6 +422,7 @@ export const AI_PERSONALITIES = {
     reserve: { wood: 15, stone: 14 },
     army: { frontline: 3, pike: 2, ranged: 5 },
     siege: { siegeRam: 1, siegeRanged: 2 },
+    air: 2,
     armyScale: 0.6,
     extraQueue: 0,
     attackTimeScale: 2.2,
@@ -454,6 +469,7 @@ export const AI_PERSONALITIES = {
       'tower1',
       'siegeTraining',
       'tower1',
+      'airTraining',
       'field',
       'tower1',
     ],
@@ -512,6 +528,10 @@ export const AI_RULES = {
   endgameStormStrength: 40,
   /** The soldier limit in the endgame is never below this (small limits can't end it). */
   endgameMinArmy: 26,
+  /** Seeing an enemy flier (or the building that trains them), it makes sure it has at least this many towers... */
+  airTowers: 2,
+  /** ...and this many archery ranges (the Orcs' one Warcamp trains everything, so a second Warcamp). */
+  airRanges: 2,
   /**
    * Knowing of this many enemy towers, a computer player (Easy excepted) builds this many
    * more catapults than its personality's: they outrange every tower.

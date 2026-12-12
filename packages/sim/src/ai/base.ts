@@ -8,6 +8,7 @@ import {
   researchesAt,
   type BuildingId,
 } from '@roe/game-data';
+import { airThreat } from './air.js';
 import { isUnitRole, roleBuilding } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { repairCost } from '../construction/repair.js';
@@ -172,6 +173,23 @@ function scanBuildOrder(input: ManagerInput): {
   // A mine by a shrine it holds comes first: it may not hold the shrine for long.
   const prize = shrineMine(input);
   if (prize) return { next: prize, locked, starved };
+  // Seeing air raids coming, it first makes sure it has at least a few towers and archery ranges.
+  if (airThreat(knowledge, memory, input.difficulty)) {
+    const answers: [BuildingId, number][] = [
+      [roleBuilding(knowledge.faction, 'tower1'), AI_RULES.airTowers],
+      [roleBuilding(knowledge.faction, 'rangedTraining'), AI_RULES.airRanges],
+    ];
+    for (const [building, more] of answers) {
+      if (
+        (owned.get(building) ?? 0) < more &&
+        (memory.noRoom[building] ?? 0) <= knowledge.tick &&
+        canBuild(knowledge, building) &&
+        !lacksSource(knowledge, BUILDINGS[building].cost)
+      ) {
+        return { next: building, locked, starved };
+      }
+    }
+  }
   for (const building of personality.buildOrder) {
     const wanted = (listed.get(building) ?? 0) + 1;
     listed.set(building, wanted);
