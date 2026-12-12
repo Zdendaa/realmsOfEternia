@@ -15,7 +15,11 @@ export type SaveMigration = (save: SavedGame) => SavedGame;
  * optional field that old maps never get needs no data changed) and a golden save of
  * version `n` to `fixtures/` that loads through it (see `migrations.test.ts`).
  */
-export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {};
+export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
+  // 4 → 5: the cave's noise and dragon (`GameState.cave`). Optional, and only maps whose cave
+  // has a lair get it, so a version 4 save needs no data changed: just the new stamp.
+  4: (save) => save,
+};
 
 /** True when a save of this version can be brought to `target`. */
 export const canMigrate = (version: number, target: number): boolean =>

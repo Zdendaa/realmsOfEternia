@@ -1,14 +1,24 @@
-import { SKIRMISH_MAP, SKIRMISH_SETTLEMENT } from '@roe/game-data';
+import { SKIRMISH_MAP, SKIRMISH_SETTLEMENT, THE_DEEP_MAP } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { createSimContext } from '../context/simContext.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createMatch } from '../match/setup.js';
 import { V4_HASH_300_LATER, V4_HASH_AT_SAVE, V4_SAVE } from './fixtures/v4FourCorners.js';
+import {
+  V5_CAVE_AT_SAVE,
+  V5_DRAGON_300_LATER,
+  V5_HASH_300_LATER,
+  V5_HASH_AT_SAVE,
+  V5_SAVE,
+} from './fixtures/v5TheDeep.js';
 import { hashState } from './hash.js';
 import { canMigrate, MIGRATIONS, OLDEST_SAVE_VERSION } from './migrations.js';
 import { decodeSave, readSaveHead, SAVE_VERSION } from './save.js';
 
-const CONTENTS = [{ map: SKIRMISH_MAP, settlement: SKIRMISH_SETTLEMENT }];
+const CONTENTS = [
+  { map: SKIRMISH_MAP, settlement: SKIRMISH_SETTLEMENT },
+  { map: THE_DEEP_MAP, settlement: SKIRMISH_SETTLEMENT },
+];
 
 describe('save migrations', () => {
   it('has a step for every version between the oldest and the current one', () => {
@@ -50,5 +60,47 @@ describe('save migrations', () => {
       const loaded = decodeSave(V4_SAVE, edited);
       expect(loaded.ok).toBe(false);
     });
+  });
+
+  // A match saved by the code of version 5 (The Deep, 100 ticks in, the dragon asleep with its
+  // countdown running). Never regenerate it either: it is what the next migration must load.
+  describe('a golden save of version 5', () => {
+    it('is really version 5, with the cave in its state', () => {
+      expect(readSaveHead(V5_SAVE)?.version).toBe(5);
+      const loaded = decodeSave(V5_SAVE, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      expect(loaded.save.state.cave).toEqual(V5_CAVE_AT_SAVE);
+    });
+
+    it('loads with the state exactly as it was saved', () => {
+      const loaded = decodeSave(V5_SAVE, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      expect(hashState(loaded.save.state)).toBe(V5_HASH_AT_SAVE);
+    });
+
+    it('goes on exactly as the match did: the countdown ends and the dragon wakes', () => {
+      const loaded = decodeSave(V5_SAVE, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      const { world } = createMatch(THE_DEEP_MAP, SKIRMISH_SETTLEMENT, loaded.save.setup);
+      let state = loaded.save.state;
+      const ctx = createSimContext(world, state, { visions: ['local'] });
+      for (let i = 0; i < 300; i++) state = stepGame(ctx, state).state;
+      expect(hashState(state)).toBe(V5_HASH_300_LATER);
+      expect(state.cave?.dragon.mode).toBe(V5_DRAGON_300_LATER);
+    }, 60_000);
+
+    it('is refused when the map has been edited since (a lair moved)', () => {
+      const moved = {
+        ...THE_DEEP_MAP,
+        cave: { ...THE_DEEP_MAP.cave, lair: { x: -18, z: 19 } },
+      };
+      expect(decodeSave(V5_SAVE, [{ map: moved, settlement: SKIRMISH_SETTLEMENT }]).ok).toBe(false);
+    });
+  });
+
+  it('a version 4 save has no cave and gets none', () => {
+    const loaded = decodeSave(V4_SAVE, CONTENTS);
+    if (!loaded.ok) throw new Error(loaded.issue);
+    expect('cave' in loaded.save.state).toBe(false);
   });
 });
