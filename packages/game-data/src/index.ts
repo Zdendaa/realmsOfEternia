@@ -9,6 +9,26 @@ export {
   type SoldierModel,
   type WeaponId,
 } from './assets/characterPack.js';
+export {
+  buildingOfRole,
+  DEFAULT_FACTION,
+  FACTION_IDS,
+  FACTIONS,
+  factionOfBuilding,
+  factionOfUnit,
+  isFactionId,
+  NEUTRAL_BUILDINGS,
+  NEUTRAL_UNITS,
+  unitOfRole,
+  type FactionId,
+} from './factions/factions.js';
+export {
+  BUILDING_ROLES,
+  UNIT_ROLES,
+  type BuildingRole,
+  type FactionDefinition,
+  type UnitRole,
+} from './factions/types.js';
 export { CAVE_RULES } from './cave/rules.js';
 export { MONSTER_PACK } from './assets/monsterPack.js';
 export {
