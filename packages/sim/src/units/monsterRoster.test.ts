@@ -1,4 +1,10 @@
-import { AI_UNIT_STRENGTH, UNITS, type UnitDefinition, type UnitKind } from '@roe/game-data';
+import {
+  AI_UNIT_STRENGTH,
+  FACTIONS,
+  UNITS,
+  type UnitDefinition,
+  type UnitKind,
+} from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { maxCrossReach } from '../world/landRoutes.js';
 
@@ -30,7 +36,10 @@ describe('monster units next to the human roster', () => {
 
   it('leave the computer players’ strengths of the human units as they were', () => {
     const human = Object.fromEntries(
-      Object.entries(AI_UNIT_STRENGTH).filter(([kind]) => !MONSTERS.includes(kind as UnitKind)),
+      Object.entries(AI_UNIT_STRENGTH).filter(
+        ([kind]) =>
+          (FACTIONS.human.units as readonly string[]).includes(kind) || kind.startsWith('skeleton'),
+      ),
     );
     expect(human).toEqual({
       serf: 0,

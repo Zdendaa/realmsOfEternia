@@ -64,6 +64,11 @@ export type UnitRole = (typeof UNIT_ROLES)[number];
 export interface FactionDefinition {
   id: string;
   name: string;
+  /**
+   * Whether the game can be played as it: its menus, icons, voices and look exist. A faction
+   * that is not yet ready is data only (the tests cover it; the interface leaves it out).
+   */
+  playable: boolean;
   /** Building ids it may build or own (including walls, gates and towers). */
   buildings: readonly BuildingId[];
   /** Unit ids it may train, hire or be given (workers, soldiers, siege, heroes). */

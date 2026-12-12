@@ -1,4 +1,4 @@
-import { TECH_IDS } from '../research/technologies.js';
+import { TECH_IDS, TECHNOLOGIES } from '../research/technologies.js';
 import type { FactionDefinition } from './types.js';
 
 /**
@@ -10,6 +10,7 @@ import type { FactionDefinition } from './types.js';
 export const HUMAN_FACTION = {
   id: 'human',
   name: 'Humans',
+  playable: true,
   buildings: [
     'townHall',
     'house',
@@ -49,8 +50,10 @@ export const HUMAN_FACTION = {
     'archmage',
     'pathfinder',
   ],
-  // Every technology there is, today.
-  technologies: TECH_IDS,
+  // Every technology that names no other faction (all there was, before the Orcs).
+  technologies: TECH_IDS.filter(
+    (tech) => ((TECHNOLOGIES[tech] as { faction?: string }).faction ?? 'human') === 'human',
+  ),
   // What each computer player personality researches, most important first.
   aiResearch: {
     balanced: [

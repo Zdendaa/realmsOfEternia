@@ -16,6 +16,10 @@ import {
   isWall,
   NEUTRAL_BUILDINGS,
   NEUTRAL_UNITS,
+  SHARED_BUILDINGS,
+  STORAGE_BUILDINGS,
+  SHARED_TECHNOLOGIES,
+  SHARED_UNITS,
   TECH_IDS,
   towerOf,
   trainsOf,
@@ -39,7 +43,9 @@ describe('the factions partition the catalog', () => {
     for (const building of BUILDING_IDS) {
       const owners = factions.filter((f) => f.buildings.includes(building));
       const neutral = NEUTRAL_BUILDINGS.includes(building);
-      expect(owners.length + (neutral ? 1 : 0), `building ${building}`).toBe(1);
+      // One owner, or none (neutral), or every owner is named as sharing it.
+      if (owners.length > 1) expect(SHARED_BUILDINGS, `shared ${building}`).toContain(building);
+      else expect(owners.length + (neutral ? 1 : 0), `building ${building}`).toBe(1);
     }
     for (const faction of factions) {
       for (const building of faction.buildings) expect(BUILDINGS).toHaveProperty(building);
@@ -50,7 +56,8 @@ describe('the factions partition the catalog', () => {
     for (const kind of UNIT_KINDS) {
       const owners = factions.filter((f) => f.units.includes(kind));
       const neutral = NEUTRAL_UNITS.includes(kind);
-      expect(owners.length + (neutral ? 1 : 0), `unit ${kind}`).toBe(1);
+      if (owners.length > 1) expect(SHARED_UNITS, `shared ${kind}`).toContain(kind);
+      else expect(owners.length + (neutral ? 1 : 0), `unit ${kind}`).toBe(1);
     }
     // And the neutral ones really are the monsters: never trained, never commanded.
     for (const kind of NEUTRAL_UNITS) {
@@ -59,9 +66,10 @@ describe('the factions partition the catalog', () => {
     }
   });
 
-  it('give every technology to exactly one faction', () => {
+  it('give every technology to exactly one faction, or name it as shared', () => {
     for (const tech of TECH_IDS) {
-      expect(factions.filter((f) => f.technologies.includes(tech)).length, `tech ${tech}`).toBe(1);
+      const owners = factions.filter((f) => f.technologies.includes(tech)).length;
+      expect(owners, `tech ${tech}`).toBe(SHARED_TECHNOLOGIES.includes(tech) ? 2 : 1);
     }
   });
 
@@ -89,7 +97,10 @@ describe('every faction’s roles', () => {
       const units = Object.values(faction.unitRoles).filter((u) => u !== null);
       for (const building of buildings) expect(faction.buildings).toContain(building);
       for (const unit of units) expect(faction.units).toContain(unit);
-      expect(new Set(buildings).size, `${faction.id} building roles`).toBe(buildings.length);
+      // A building may fill more than one role (the Orcs' Warcamp trains everything).
+      if (faction.id === 'human') {
+        expect(new Set(buildings).size, 'human building roles').toBe(buildings.length);
+      }
       expect(new Set(units).size, `${faction.id} unit roles`).toBe(units.length);
     }
   });
@@ -106,6 +117,7 @@ describe('every faction’s roles', () => {
       expect(trains('meleeTraining')).toEqual(
         expect.arrayContaining([unit('frontline'), unit('pike')].filter((u) => u !== null)),
       );
+      expect(trains('rangedTraining')).toContain(unit('ranged'));
       expect(trains('rangedTraining')).toContain(unit('ranged'));
       expect(trains('siegeTraining')).toEqual(
         expect.arrayContaining([unit('siegeRam'), unit('siegeRanged')].filter((u) => u !== null)),
@@ -130,6 +142,19 @@ describe('every faction’s roles', () => {
       }
       expect(building('hall')).not.toBeNull();
       expect(unit('serf')).not.toBeNull();
+    }
+  });
+});
+
+describe('what a hall must be', () => {
+  it('takes goods: every faction’s hall and storage building is a storage building', () => {
+    for (const faction of factions) {
+      for (const role of ['hall', 'storage'] as const) {
+        const id = faction.buildingRoles[role];
+        expect(STORAGE_BUILDINGS as readonly (string | null)[], `${faction.id} ${role}`).toContain(
+          id,
+        );
+      }
     }
   });
 });

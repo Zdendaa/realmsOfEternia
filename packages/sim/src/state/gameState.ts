@@ -255,7 +255,14 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   const ai = setup ? aiPlayersOf(setup) : {};
   // Production buildings of an owned starting settlement come with their workers
   // (housing permitting, like any other).
-  nextEntityId = hireWorkers(teams, buildings, units, nextEntityId, research);
+  nextEntityId = hireWorkers(
+    teams,
+    buildings,
+    units,
+    nextEntityId,
+    research,
+    setup ? factionsOf(setup) : undefined,
+  );
   // Monster camps guard their spots from the start.
   const camps = spawnCamps(world.map.camps ?? [], nextEntityId);
   units.push(...camps.units);

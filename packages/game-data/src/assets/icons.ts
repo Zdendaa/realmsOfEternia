@@ -1,6 +1,7 @@
 import { BUILDINGS, type BuildingId } from '../buildings/definitions.js';
 import { UNITS, type UnitKind } from '../units/definitions.js';
 import { TECHNOLOGIES, type TechId } from '../research/technologies.js';
+import { isPlayableBuilding, isPlayableUnit } from '../factions/factions.js';
 import { CHARACTER_PACK } from './characterPack.js';
 
 const accessory = (file: string) => `${CHARACTER_PACK.dir}accessories/${file}.glb`;
@@ -37,9 +38,11 @@ const keysOf = <K extends string>(record: Readonly<Record<K, unknown>>) =>
  * from the game's models by `pnpm icons`; a test checks that none is missing.
  */
 export const ICON_IDS: readonly IconId[] = [
-  ...keysOf(BUILDINGS).map((id): IconId => `buildings/${id}`),
+  ...keysOf(BUILDINGS)
+    .filter(isPlayableBuilding)
+    .map((id): IconId => `buildings/${id}`),
   ...keysOf(UNITS)
-    .filter((id) => UNITS[id].controllable)
+    .filter((id) => UNITS[id].controllable && isPlayableUnit(id))
     .map((id): IconId => `units/${id}`),
   ...keysOf(ICON_ITEMS).map((id): IconId => `items/${id}`),
 ];

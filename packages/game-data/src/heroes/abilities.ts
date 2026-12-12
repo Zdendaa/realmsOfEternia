@@ -52,6 +52,102 @@ export interface AbilityDefinition {
 }
 
 export const ABILITIES = {
+  // Warchief
+  warCry: {
+    id: 'warCry',
+    name: 'War Cry',
+    description: 'Nearby own units hit much harder and run faster for a while.',
+    level: 1,
+    cooldown: 40,
+    castTime: 0.5,
+    target: 'self',
+    range: 0,
+    radius: 10,
+    effects: [
+      { kind: 'boost', stat: 'damage', factor: 1.4, seconds: 12 },
+      { kind: 'boost', stat: 'speed', factor: 1.3, seconds: 12 },
+    ],
+    color: '#d6492e',
+  },
+  stomp: {
+    id: 'stomp',
+    name: 'Stomp',
+    description: 'Shakes the ground: enemies around are hurt and slowed.',
+    level: 3,
+    cooldown: 28,
+    castTime: 0.5,
+    target: 'self',
+    range: 0,
+    radius: 4.5,
+    effects: [
+      { kind: 'damage', amount: 45 },
+      { kind: 'slow', factor: 0.5, seconds: 6 },
+    ],
+    color: '#a8622e',
+  },
+  bloodlust: {
+    id: 'bloodlust',
+    name: 'Bloodlust',
+    description: 'Nearby own units hit twice as hard for a short time.',
+    level: 5,
+    cooldown: 80,
+    castTime: 0.5,
+    target: 'self',
+    range: 0,
+    radius: 10,
+    effects: [
+      { kind: 'boost', stat: 'damage', factor: 2, seconds: 10 },
+      { kind: 'boost', stat: 'speed', factor: 1.2, seconds: 10 },
+    ],
+    color: '#8f1b1b',
+  },
+  // Shaman
+  lightning: {
+    id: 'lightning',
+    name: 'Lightning',
+    description: 'A bolt from the sky: hurts every enemy where it strikes.',
+    level: 1,
+    cooldown: 14,
+    castTime: 0.5,
+    target: 'point',
+    range: 10,
+    radius: 2.5,
+    effects: [{ kind: 'damage', amount: 90 }],
+    color: '#c9f27d',
+  },
+  hex: {
+    id: 'hex',
+    name: 'Hex',
+    description: 'A curse: enemies in the area are hurt a little and slowed.',
+    level: 3,
+    cooldown: 24,
+    castTime: 0.6,
+    target: 'point',
+    range: 10,
+    radius: 4,
+    effects: [
+      { kind: 'damage', amount: 20 },
+      { kind: 'slow', factor: 0.3, seconds: 8 },
+    ],
+    color: '#8c5cd6',
+  },
+  spiritHeal: {
+    id: 'spiritHeal',
+    name: 'Spirit Heal',
+    description:
+      'Healing spirits: every own unit nearby is healed and takes less damage for a while.',
+    level: 5,
+    cooldown: 60,
+    castTime: 0.8,
+    target: 'self',
+    range: 0,
+    radius: 10,
+    effects: [
+      { kind: 'heal', amount: 140 },
+      { kind: 'boost', stat: 'damageTaken', factor: 0.7, seconds: 6 },
+    ],
+    color: '#7dff9a',
+  },
   // Commander
   rally: {
     id: 'rally',

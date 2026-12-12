@@ -233,6 +233,7 @@ export function stepGame(
     units,
     current.nextEntityId,
     current.research,
+    current.factions,
   );
   // Trained units leave their building (housing permitting, after this tick's workers).
   const trained = progressTraining(

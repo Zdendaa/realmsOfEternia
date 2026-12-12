@@ -1,11 +1,14 @@
 import type { UnitKind } from '../units/definitions.js';
 import type { AbilityId } from './abilities.js';
 
-/** The hero types of the Humans; each is also a unit kind with its level 1 numbers. */
+/** The hero types of every faction; each is also a unit kind with its level 1 numbers. */
 export const HERO_IDS = [
   'commander',
   'archmage',
   'pathfinder',
+  // The Orcs' heroes.
+  'warchief',
+  'shaman',
 ] as const satisfies readonly UnitKind[];
 
 export type HeroId = (typeof HERO_IDS)[number];
@@ -38,6 +41,18 @@ export const HEROES: Readonly<Record<HeroId, HeroDefinition>> = {
     healthPerLevel: 30,
     damagePerLevel: 3,
     abilities: ['eagleEye', 'volley', 'sapperCharge'],
+  },
+  warchief: {
+    id: 'warchief',
+    healthPerLevel: 50,
+    damagePerLevel: 3,
+    abilities: ['warCry', 'stomp', 'bloodlust'],
+  },
+  shaman: {
+    id: 'shaman',
+    healthPerLevel: 25,
+    damagePerLevel: 3,
+    abilities: ['lightning', 'hex', 'spiritHeal'],
   },
 };
 

@@ -42,6 +42,13 @@ export const PROFESSIONS = {
   farmer: { id: 'farmer', name: 'Farmer', tunic: '#a8894f', hat: 'strawHat', carryCapacity: 3 },
   miller: { id: 'miller', name: 'Miller', tunic: '#a9a294', hat: 'millerCap', carryCapacity: 3 },
   baker: { id: 'baker', name: 'Baker', tunic: '#e0d6c2', hat: 'toque', carryCapacity: 4 },
+  boarkeeper: {
+    id: 'boarkeeper',
+    name: 'Boarkeeper',
+    tunic: '#6b4a2c',
+    hat: 'strawHat',
+    carryCapacity: 3,
+  },
   miner: { id: 'miner', name: 'Miner', tunic: '#4e3b2c', hat: 'minerHelmet', carryCapacity: 3 },
 } as const satisfies Record<string, ProfessionDefinition>;
 

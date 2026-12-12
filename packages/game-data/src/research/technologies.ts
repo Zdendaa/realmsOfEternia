@@ -53,6 +53,8 @@ export interface TechnologyDefinition {
   requires?: readonly string[];
   /** Numbers it improves for its researcher. (What it unlocks is not listed here.) */
   effects?: readonly StatEffect[];
+  /** The faction whose Library offers it (absent: the Humans). */
+  faction?: string;
   /** One of a series of upgrades (the Library shows a series as one row). */
   series?: { id: string; tier: number };
 }
@@ -304,6 +306,105 @@ export const TECHNOLOGIES = {
     cost: { wood: 6, food: 6 },
     researchTime: 35,
     effects: [{ stat: 'growTime', op: 'mul', amount: 0.7 }],
+  },
+
+  // The Orcs' Library (Phase C.8b): clubs, hides, axes, drums and boars.
+  clubs1: {
+    id: 'clubs1',
+    faction: 'orc',
+    name: 'Sharpened Clubs I',
+    description: 'Grunts and Brutes hit harder (+2 damage).',
+    branch: 'military',
+    icon: 'items/axe',
+    cost: { wood: 4, iron: 2 },
+    researchTime: 35,
+    effects: [{ stat: 'damage', op: 'add', amount: 2, target: { kinds: ['grunt', 'brute'] } }],
+    series: { id: 'clubs', tier: 1 },
+  },
+  clubs2: {
+    id: 'clubs2',
+    faction: 'orc',
+    name: 'Sharpened Clubs II',
+    description: 'Grunts and Brutes hit harder still (+2 damage).',
+    branch: 'military',
+    icon: 'items/axe',
+    cost: { wood: 6, iron: 4, gold: 2 },
+    researchTime: 45,
+    requires: ['clubs1'],
+    effects: [{ stat: 'damage', op: 'add', amount: 2, target: { kinds: ['grunt', 'brute'] } }],
+    series: { id: 'clubs', tier: 2 },
+  },
+  hides1: {
+    id: 'hides1',
+    faction: 'orc',
+    name: 'Thick Hides I',
+    description: 'Grunts, Brutes and Axethrowers take less damage (+1 armor).',
+    branch: 'military',
+    icon: 'items/shield',
+    cost: { wood: 4, food: 4 },
+    researchTime: 35,
+    effects: [
+      { stat: 'armor', op: 'add', amount: 1, target: { kinds: ['grunt', 'brute', 'axethrower'] } },
+    ],
+    series: { id: 'hides', tier: 1 },
+  },
+  hides2: {
+    id: 'hides2',
+    faction: 'orc',
+    name: 'Thick Hides II',
+    description: 'Hardened hides (+1 armor more).',
+    branch: 'military',
+    icon: 'items/shield',
+    cost: { wood: 6, food: 6, gold: 2 },
+    researchTime: 45,
+    requires: ['hides1'],
+    effects: [
+      { stat: 'armor', op: 'add', amount: 1, target: { kinds: ['grunt', 'brute', 'axethrower'] } },
+    ],
+    series: { id: 'hides', tier: 2 },
+  },
+  balancedAxes: {
+    id: 'balancedAxes',
+    faction: 'orc',
+    name: 'Balanced Axes',
+    description: 'Axethrowers hit harder (+2 damage) and throw farther (+1 range).',
+    branch: 'military',
+    icon: 'items/bow',
+    cost: { wood: 5, iron: 2, gold: 1 },
+    researchTime: 40,
+    effects: [
+      { stat: 'damage', op: 'add', amount: 2, target: { kinds: ['axethrower'] } },
+      { stat: 'range', op: 'add', amount: 1, target: { kinds: ['axethrower'] } },
+    ],
+  },
+  warDrums: {
+    id: 'warDrums',
+    faction: 'orc',
+    name: 'War Drums',
+    description: 'The horde marches faster (+10% speed).',
+    branch: 'military',
+    icon: 'items/sword',
+    cost: { wood: 5, food: 5, gold: 2 },
+    researchTime: 40,
+    effects: [
+      {
+        stat: 'speed',
+        op: 'mul',
+        amount: 1.1,
+        target: { kinds: ['grunt', 'brute', 'axethrower', 'warchief', 'shaman'] },
+      },
+    ],
+  },
+  boarBreeding: {
+    id: 'boarBreeding',
+    faction: 'orc',
+    name: 'Boar Breeding',
+    description: 'Boar pens fatten their herds in 25% less time.',
+    branch: 'economy',
+    icon: 'buildings/field',
+    cost: { wood: 5, food: 5 },
+    researchTime: 30,
+    effects: [{ stat: 'growTime', op: 'mul', amount: 0.75 }],
   },
 } as const satisfies Record<string, TechnologyDefinition>;
 

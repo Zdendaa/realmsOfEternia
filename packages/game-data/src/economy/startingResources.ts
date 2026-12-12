@@ -19,5 +19,7 @@ export const STARTING_RESOURCES = {
  */
 export const STORAGE_BUILDINGS = [
   'townHall',
+  // The Orcs' hall takes goods like the Town Hall.
+  'orcHall',
   'storehouse',
 ] as const satisfies readonly BuildingId[];

@@ -55,7 +55,8 @@ export const COLLAPSE_SOUNDS: Readonly<Partial<Record<Material, SoundId>>> = {
   stone: 'collapseStone',
 };
 
-export const CAST_SOUNDS: Readonly<Record<AbilityId, SoundId>> = {
+// The Orcs' abilities have no sound yet (to come with files for them, see phase-9b-plan.md).
+export const CAST_SOUNDS: Readonly<Partial<Record<AbilityId, SoundId>>> = {
   rally: 'heroCast',
   shockwave: 'heroCast',
   lastStand: 'heroCast',

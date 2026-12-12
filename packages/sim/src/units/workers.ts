@@ -1,8 +1,9 @@
-import { isWorkerKind, productionOf, workerKindOf } from '@roe/game-data';
+import { isWorkerKind, productionOf, workerKindOf, type UnitKind } from '@roe/game-data';
 import type { EntityId, PlayerId } from '@roe/shared';
 import type { EconomyDraft } from '../economy/draft.js';
 import { housingCapacity, populationUsed } from '../economy/population.js';
-import type { BuildingInstance } from '../state/gameState.js';
+import { factionOf } from '../factions/seats.js';
+import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { createUnit, IDLE, isAlive, type UnitInstance, type WorkPhase } from '../state/units.js';
 import { atFullHealth } from '../research/stats.js';
 import type { ResearchState } from '../research/research.js';
@@ -15,20 +16,18 @@ import { updateProcessor } from './production/process.js';
 export { WORKER_RULES } from './production/common.js';
 
 /** A new worker for a just-completed production building, at its door. */
-export function createWorker(building: BuildingInstance, id: EntityId): UnitInstance {
-  return createUnit(
-    id,
-    workerKindOf(building.type) ?? 'worker',
-    building.ownerId,
-    workerDoor(building),
-    {
-      kind: 'work',
-      buildingId: building.id,
-      phase: 'waiting',
-      target: -1,
-      progress: 0,
-    },
-  );
+export function createWorker(
+  building: BuildingInstance,
+  id: EntityId,
+  kind: UnitKind,
+): UnitInstance {
+  return createUnit(id, kind, building.ownerId, workerDoor(building), {
+    kind: 'work',
+    buildingId: building.id,
+    phase: 'waiting',
+    target: -1,
+    progress: 0,
+  });
 }
 
 /** True for complete, owned production buildings, which get one worker each. */
@@ -49,6 +48,8 @@ export function hireWorkers(
   units: UnitInstance[],
   nextEntityId: EntityId,
   research: ResearchState,
+  /** Who plays which faction: a worker is its owner's faction's. */
+  factions: GameState['factions'] = undefined,
 ): EntityId {
   let employing = 0;
   for (const building of buildings) if (employsWorker(building)) employing++;
@@ -72,7 +73,12 @@ export function hireWorkers(
       freeHousing.set(owner, 0);
       continue;
     }
-    units.push(atFullHealth(research, createWorker(building, next++)));
+    units.push(
+      atFullHealth(
+        research,
+        createWorker(building, next++, workerKindOf(factionOf({ factions }, owner)) ?? 'worker'),
+      ),
+    );
     freeHousing.set(owner, free - 1);
   }
   return next;
