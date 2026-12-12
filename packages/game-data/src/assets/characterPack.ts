@@ -139,7 +139,19 @@ export type WeaponId =
   /** Heroes' gear: the two-handed sword, the staff and the Pathfinder's crossbow. */
   | 'greatsword'
   | 'staff'
-  | 'heroCrossbow';
+  | 'heroCrossbow'
+  /** The Orcs' code-built gear (see the client's `orcGear.ts`). */
+  | 'orcHelmet'
+  | 'roundShield'
+  | 'hornedHelm'
+  | 'warCape'
+  | 'bigClub'
+  | 'axeQuiver'
+  | 'throwingAxe'
+  | 'headband'
+  | 'sack'
+  | 'hammer'
+  | 'skullStaff';
 
 export interface SoldierModel {
   /** Model file relative to `CHARACTER_PACK.dir`. */
@@ -159,8 +171,17 @@ export interface SoldierModel {
    * `windup`).
    */
   attackHitAt: number;
-  /** Atlas cells in the owner's color (see `CharacterModel.tint`). */
-  tint: { grid: readonly [number, number]; team: readonly AtlasCell[] };
+  /**
+   * Atlas cells in the owner's color (see `CharacterModel.tint`), and `profession` cells
+   * that take the model's `skin` color instead (a Yeti's white fur made earthy brown).
+   */
+  tint: {
+    grid: readonly [number, number];
+    team: readonly AtlasCell[];
+    profession?: readonly AtlasCell[];
+  };
+  /** The color of the `tint.profession` cells (sRGB hex). */
+  skin?: string;
   /** Gear on bones: weapons in the hand slots (in that bone's frame), a quiver on the back. */
   weapons: readonly { weapon: WeaponId; bone: string }[];
   /**

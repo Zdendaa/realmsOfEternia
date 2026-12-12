@@ -89,6 +89,8 @@ export function createSoldierInstances(
   // The body mesh is created by the caller; its matrices are wrapped on the first update.
   let matrices: ReturnType<typeof dirtyAttribute> | null = null;
 
+  /** The color of the model's `tint.profession` cells (a Yeti's fur made earthy): white = none. */
+  const skin = soldier.skin ? new Color(soldier.skin) : NO_TINT;
   const walkRate = strideRate(baked.clips.walk, soldier, UNITS[kind].speed);
   // Peons have no attack: their "attack" clip is never played by the simulation.
   const attack = attackOf(kind) as AttackDefinition | undefined;
@@ -178,7 +180,7 @@ export function createSoldierInstances(
         else team.write(i, ownerColor(unit.ownerId).toArray(rgb));
         flag[0] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
         xray.write(i, flag);
-        tint.write(i, NO_TINT.toArray(rgb));
+        tint.write(i, skin.toArray(rgb));
         for (const prop of props) prop.write(matrix, animValues);
       }
       mesh.count = count;

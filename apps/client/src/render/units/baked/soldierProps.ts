@@ -5,10 +5,12 @@ import {
   Matrix4,
   MeshStandardMaterial,
   SphereGeometry,
+  Vector3,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { skinRigidly } from './attachedProps';
+import { ORC_GEAR } from './orcGear';
 import type { BakedCharacter } from './bakeCharacter';
 import type { PropSource, ToolModel } from './professionProps';
 import { paint, prepare } from './propGeometry';
@@ -52,6 +54,26 @@ export function createWeaponSources(
 ): PropSource[] {
   const sources: PropSource[] = [];
   for (const { weapon, bone: boneName } of soldier.weapons) {
+    // The Orcs' gear is built in code around the joint of its own bone.
+    const gear = ORC_GEAR[weapon];
+    if (gear) {
+      const joint = baked.boneIndex(gear.bone);
+      const frame = joint === null ? undefined : baked.boneBinds[joint];
+      if (joint === null || !frame) continue;
+      const where = new Vector3().setFromMatrixPosition(frame);
+      const geometry = gear
+        .build()
+        .translate(where.x + gear.at[0], where.y + gear.at[1], where.z + gear.at[2]);
+      sources.push({
+        geometry: skinRigidly(geometry, joint),
+        material: new MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.85,
+          flatShading: true,
+        }),
+      });
+      continue;
+    }
     const bone = baked.boneIndex(boneName);
     const bind = bone === null ? undefined : baked.boneBinds[bone];
     if (bone === null || !bind) continue;
