@@ -17,11 +17,12 @@ import {
   type CommandIssue,
 } from '@roe/sim';
 import { useState } from 'react';
+import { useLocalFaction } from '../../state/localFaction';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { IconTile } from '../tiles/IconTile';
 import { InfoCard } from '../tiles/InfoCard';
 import { TileQueue } from '../tiles/TileQueue';
-import { LIBRARY_SLOTS, slotState, techStatus, type LibrarySlot } from './librarySlots';
+import { librarySlotsOf, slotState, techStatus, type LibrarySlot } from './librarySlots';
 import { useResearched } from './useResearch';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
@@ -117,6 +118,7 @@ function TechTile(props: {
  */
 export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
   const dispatch = useGameStore((s) => s.dispatch);
+  const faction = useLocalFaction();
   const [techs = '', step = '0', left = '0'] = useQueueSummary().split(';');
   const queue = techs ? (techs.split('|') as TechId[]) : [];
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
@@ -150,11 +152,11 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
         <section key={branch} aria-label={title}>
           <p className="selection-meta">{title}</p>
           <div className="tile-row">
-            {LIBRARY_SLOTS.filter((slot) => TECHNOLOGIES[slot[0] as TechId].branch === branch).map(
-              (slot) => (
+            {librarySlotsOf(faction)
+              .filter((slot) => TECHNOLOGIES[slot[0] as TechId].branch === branch)
+              .map((slot) => (
                 <TechTile key={slot[0]} slot={slot} queue={queue} onResearch={research} />
-              ),
-            )}
+              ))}
           </div>
         </section>
       ))}

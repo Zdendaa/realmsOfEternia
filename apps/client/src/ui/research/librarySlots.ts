@@ -1,7 +1,9 @@
 import {
+  FACTIONS,
   prerequisitesOf,
   TECH_IDS,
   TECHNOLOGIES,
+  type FactionId,
   type TechId,
   type TechnologyDefinition,
 } from '@roe/game-data';
@@ -11,13 +13,18 @@ export type LibrarySlot = readonly TechId[];
 
 const definitionOf = (tech: TechId): TechnologyDefinition => TECHNOLOGIES[tech];
 
-/** The rows in table order; a series takes one, where its first tier stands. */
-export const LIBRARY_SLOTS: readonly LibrarySlot[] = TECH_IDS.flatMap((tech) => {
-  const series = definitionOf(tech).series;
-  if (!series) return [[tech]];
-  if (series.tier !== 1) return [];
-  return [TECH_IDS.filter((other) => definitionOf(other).series?.id === series.id)];
-});
+/** The rows in table order of the technologies `faction`'s Library offers; a series takes one, where its first tier stands. */
+export const librarySlotsOf = (faction: FactionId): readonly LibrarySlot[] => {
+  const offered = TECH_IDS.filter((tech) =>
+    (FACTIONS[faction].technologies as readonly string[]).includes(tech),
+  );
+  return offered.flatMap((tech) => {
+    const series = definitionOf(tech).series;
+    if (!series) return [[tech]];
+    if (series.tier !== 1) return [];
+    return [offered.filter((other) => definitionOf(other).series?.id === series.id)];
+  });
+};
 
 /**
  * What a row shows: its first technology that is neither researched nor queued, or when

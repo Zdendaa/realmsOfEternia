@@ -21,7 +21,7 @@ import {
   tuskArch,
   wallSpikes,
 } from './orcGeometry';
-import { ORC_LOOK_ON, orcLookFor } from './orcLook';
+import { isOrcOwner, type Factions } from './orcLook';
 
 /** One placed prop. */
 interface Spot {
@@ -58,11 +58,12 @@ const SET_NAMES = Object.keys(BUILDERS) as SetName[];
 const CAPACITY = 700;
 
 /** Buildings that count as the faction's war camps (they train soldiers). */
-const WARCAMPS: readonly BuildingId[] = ['barracks', 'archeryRange'];
+const WARCAMPS: readonly BuildingId[] = ['orcWarcamp'];
 
 /** The props of every orc-looking building and wall, by prop set. */
 function placeProps(
   buildings: readonly BuildingInstance[],
+  factions: Factions,
   heightAt: (x: number, z: number) => number,
 ): Record<SetName, Spot[]> {
   const out = Object.fromEntries(SET_NAMES.map((n) => [n, [] as Spot[]])) as Record<
@@ -70,9 +71,9 @@ function placeProps(
     Spot[]
   >;
   for (const b of buildings) {
-    if (!orcLookFor(b.ownerId) || b.status !== 'complete') continue;
+    if (!isOrcOwner(factions, b.ownerId) || b.status !== 'complete') continue;
     if (isWall(b.type)) {
-      const y = heightAt(b.x, b.z) + (b.type === 'stoneWall' || b.type === 'stoneGate' ? 2.6 : 1.9);
+      const y = heightAt(b.x, b.z) + 1.9;
       if (isGate(b.type)) {
         out.tuskArch.push({
           x: b.x,
@@ -110,7 +111,7 @@ function placeProps(
     ] as const) {
       put('stake', (sx * w) / 2, (sz * d) / 2, sx + sz);
     }
-    if (b.type === 'townHall') {
+    if (b.type === 'orcHall') {
       put('tuskArch', 0, d / 2 + 1.3, 0, 1.7);
       for (const side of [-1, 1]) {
         put('bannerPole', side * (w / 2 + 0.8), d / 2 + 0.6);
@@ -146,13 +147,14 @@ function fillInstances(mesh: InstancedMesh | null, spots: readonly Spot[], color
 const WHITE = new Color('#ffffff');
 
 /**
- * C.8a, the look spike (`?orcLook=1`, development only): stakes at the corners of every other
- * player's buildings, a tusk arch, banners and skull poles at the Town Hall, bone racks and
- * hides at the war camps, a tusk arch over each gate and spikes along every wall segment, to
- * see whether tint and props together read as an orc village. Cosmetic and temporary.
+ * The props of the Orcs' villages (see `orcLook.ts`): stakes at the corners of every
+ * building, a tusk arch, banners and skull poles at the Great Hall, bone racks and hides
+ * at the Warcamps, a tusk arch over each gate and spikes along every wall segment.
+ * Cosmetic.
  */
 export function OrcProps() {
   const buildings = useGameStore((s) => s.state.buildings);
+  const factions = useGameStore((s) => s.state.factions);
   const heights = useGameStore((s) => s.ctx.heights);
   const meshes = useRef<Partial<Record<SetName, InstancedMesh | null>>>({});
   const geometries = useMemo(
@@ -181,8 +183,8 @@ export function OrcProps() {
     [geometries, material],
   );
   const spots = useMemo(
-    () => placeProps(buildings, (x, z) => heights.getHeightAt(x, z)),
-    [buildings, heights],
+    () => placeProps(buildings, factions, (x, z) => heights.getHeightAt(x, z)),
+    [buildings, factions, heights],
   );
 
   useLayoutEffect(() => {
@@ -191,7 +193,6 @@ export function OrcProps() {
     }
   }, [spots]);
 
-  if (!ORC_LOOK_ON) return null;
   return (
     <>
       {SET_NAMES.map((name) => (

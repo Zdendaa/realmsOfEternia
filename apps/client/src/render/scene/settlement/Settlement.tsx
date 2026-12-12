@@ -10,8 +10,9 @@ import {
 import type { PlayerId } from '@roe/shared';
 import type { PlacedBuilding } from '@roe/sim';
 import { useMemo } from 'react';
+import { useGameStore } from '../../../state/gameStore';
 import { buildingProps } from '../../../world/buildingProps';
-import { ORC_TINT, orcLookFor } from '../../orc/orcLook';
+import { lookTint, type Factions } from '../../orc/orcLook';
 import { ModelInstances, type ModelInstance } from './ModelInstances';
 import { publicUrl } from './modelAssets';
 import { modelFilesOf } from './modelFiles';
@@ -46,11 +47,11 @@ interface SettlementProps {
 }
 
 /** The clutter beside a building, in its owner's colors. */
-function propModels(b: OwnedBuilding): DrawnModel[] {
+function propModels(b: OwnedBuilding, factions: Factions): DrawnModel[] {
   const modelPath = modelPathOf(b.definition, b.id);
   return buildingProps({ ...b, modelPath }).map(({ modelPath: prop, ...instance }) => ({
     modelPath: prop,
-    tint: orcLookFor(b.ownerId) ? ORC_TINT : undefined,
+    tint: lookTint(factions, b.ownerId),
     instance: { ...instance, owner: b.ownerId },
   }));
 }
@@ -59,7 +60,7 @@ function propModels(b: OwnedBuilding): DrawnModel[] {
  * One model instance per building, or one per tile for tiled buildings (fields).
  * Tile offsets are rotated with the building.
  */
-function buildingInstances(b: OwnedBuilding): DrawnModel[] {
+function buildingInstances(b: OwnedBuilding, factions: Factions): DrawnModel[] {
   const { definition } = b;
   const rotation = b.rotation + definition.rotationOffset;
   const cos = Math.cos(b.rotation);
@@ -73,7 +74,7 @@ function buildingInstances(b: OwnedBuilding): DrawnModel[] {
     return (definition.parts as readonly ModelPartPlacement[]).map((part) => ({
       modelPath: part.modelPath,
       node: part.node,
-      tint: orcLookFor(b.ownerId) ? ORC_TINT : undefined,
+      tint: lookTint(factions, b.ownerId),
       instance: {
         ...at(part.x, part.z),
         y: b.y + (part.y ?? 0),
@@ -86,7 +87,7 @@ function buildingInstances(b: OwnedBuilding): DrawnModel[] {
   const modelPath = modelPathOf(definition, b.id);
   return tileOffsets(definition).map((t) => ({
     modelPath,
-    tint: orcLookFor(b.ownerId) ? ORC_TINT : definition.tint,
+    tint: lookTint(factions, b.ownerId) ?? definition.tint,
     instance: { ...at(t.x, t.z), y: b.y, rotation, scale: definition.scale, owner: b.ownerId },
   }));
 }
@@ -115,9 +116,13 @@ function groupByModel(items: readonly DrawnModel[]) {
  * buildings, so they appear, disappear and hide in the fog together with them.
  */
 export function Settlement({ buildings }: SettlementProps) {
+  const factions = useGameStore((state) => state.state.factions);
   const groups = useMemo(
-    () => groupByModel(buildings.flatMap((b) => [...buildingInstances(b), ...propModels(b)])),
-    [buildings],
+    () =>
+      groupByModel(
+        buildings.flatMap((b) => [...buildingInstances(b, factions), ...propModels(b, factions)]),
+      ),
+    [buildings, factions],
   );
 
   return (

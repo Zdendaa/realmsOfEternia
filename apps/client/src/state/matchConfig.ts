@@ -1,5 +1,6 @@
 import {
   isAiDifficultyId,
+  isFactionId,
   skirmishMapById,
   isAiPersonalityId,
   PLAYER_COLOR_IDS,
@@ -70,7 +71,8 @@ const pick = (list: string | null, index: number) => {
  * `?map=skirmish&teams=1,2,2,1&colors=blue,red,green,yellow&difficulty=hard,normal&personality=defensive&seed=7`,
  * or the single-player map (`?map=prototype`). `map` is a skirmish map's id
  * (`SKIRMISH_MAPS`: `skirmish` is Four Corners, `shrine-isles` Shrine Isles). `teams` has one entry per seat (2–4;
- * default `1,2`): the first is you, the rest are computer players. `difficulty` and
+ * default `1,2`): the first is you, the rest are computer players. `factions` lists each
+ * seat's faction (`human`, `orc`; default: all Human). `difficulty` and
  * `personality` list them in order; a shorter list repeats its last value. Anything
  * unreadable falls back to the default. `bench` (the frame-time benchmark) hands your seat to
  * a Normal Balanced computer player too, so every seat plays; the view stays yours.
@@ -88,10 +90,16 @@ export function matchFromQuery(query: string): MatchConfig {
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
   const colors = colorsOf(params.get('colors'), teams.length);
   const benchAi = { kind: 'ai', difficulty: 'normal', personality: 'balanced' } as const;
+  const factions = (params.get('factions') ?? '').split(',');
+  /** The seat's faction when the address names a known one; absent: the default (Human). */
+  const factionOf = (i: number): Pick<SeatSetup, 'faction'> => {
+    const asked = factions[i];
+    return isFactionId(asked) ? { faction: asked } : {};
+  };
   const seats = teams.map((team, i): SeatSetup => {
     const color = colors[i] ?? 'blue';
     if (i === 0) {
-      const seat = { ...localSeat, team, color };
+      const seat = { ...localSeat, team, color, ...factionOf(i) };
       return params.has('bench') ? { ...seat, controller: benchAi } : seat;
     }
     const difficulty = pick(params.get('difficulty'), i - 1);
@@ -101,6 +109,7 @@ export function matchFromQuery(query: string): MatchConfig {
       slot: i,
       team,
       color,
+      ...factionOf(i),
       controller: {
         kind: 'ai',
         difficulty: isAiDifficultyId(difficulty) ? (difficulty as AiDifficultyId) : 'normal',

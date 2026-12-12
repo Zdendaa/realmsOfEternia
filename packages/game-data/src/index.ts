@@ -91,6 +91,7 @@ export {
   maxPerPlayerOf,
   isDemolishable,
   isAllowedInCave,
+  ORC_TINT,
   buildingRequirementOf,
   type BuildingId,
 } from './buildings/definitions.js';

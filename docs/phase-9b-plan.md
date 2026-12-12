@@ -85,6 +85,10 @@ The wild dragon already ends in `slain` and pays a bounty. The owned dragon buil
 - **Save:** a new resource and a new unit definition are data (no state shape change beyond the stock), but a save version bump (7) is the conservative choice; decided when it is built.
 - **Steps (each with the gate):** D.1 the egg as a bounty and resource; D.2 the Aerie/Roost and `drake` unit with tests; D.3 client (egg on the resource bar, hatch progress, a smaller dragon with tint); D.4 balance duels and a hatched-dragon tournament check. Sizes S, M, M, S. Not before the Orcs are playable.
 
+### Sounds the Orcs need (none is wired: no stand-ins)
+
+Selection and order voices (a few short grunts for the Peon, Grunt, Axethrower, Brute, and a deeper one each for the Warchief and the Shaman); a war horn when a war band marches out or an attack starts; the three Warchief spells (a roar for War Cry, a ground slam for Stomp, a rage howl for Bloodlust) and the three Shaman spells (a crack of lightning, a dark whisper for Hex, a soft chime for Spirit Heal); an axe throw for the Axethrower (also wanted for the wild orc thrower); building sounds for the Warcamp (drums), the Burrow and the Boar Pen (boar grunts); a Great Hall under construction and finished. The cave's list (a dragon roar, breath and death, a tremor rumble, a cave ambience loop, an orc grunt) comes on top of it, and one orc grunt can serve both.
+
 ## 9. Decisions I need from you (my recommendation first)
 
 1. **Roles** as the faction vocabulary (section 2): yes.

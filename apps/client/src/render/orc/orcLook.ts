@@ -1,20 +1,22 @@
-import { LOCAL_PLAYER } from '../../state/matchConfig';
+import { ORC_TINT } from '@roe/game-data';
+import type { PlayerId } from '@roe/shared';
 
 /**
- * C.8a, the look spike (development only): with `?orcLook=1` every other player's village
- * is drawn as an orc village would be, so the look can be judged on a real match before
- * any Orc data exists. Orc buildings will be Hexagon-pack models with a multiplying tint
- * (`BuildingDefinition.tint`) and props of their own; this tests whether that reads as
- * Orcs. The spike is not part of the game: production builds never switch it on.
+ * How the Orcs' villages look (Phase C.8a/b): every building an orc player owns, the
+ * economy and siege buildings it shares with the Humans too, is drawn with a multiplying
+ * tint (`ORC_TINT`; the team color stays), and the client adds orc props around them
+ * (`OrcProps`: stakes, tusk arches, banners, skull poles, bone racks, hides, spiked
+ * walls). Cosmetic: nothing here is read by the simulation.
  */
-export const ORC_LOOK_ON =
-  import.meta.env.DEV &&
-  typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).has('orcLook');
+export { ORC_TINT };
 
-/** What multiplies the model's colors (walls, stone, wood); the team color stays. */
-export const ORC_TINT = '#a9785a';
+/** Who plays which faction (`GameState.factions`; absent in an all-Human match). */
+export type Factions = Readonly<Record<PlayerId, string>> | undefined;
 
-/** Whether the look applies to a building of `owner`. */
-export const orcLookFor = (owner: string | null): boolean =>
-  ORC_LOOK_ON && owner !== null && owner !== LOCAL_PLAYER && owner !== 'monsters';
+/** Whether `owner` plays the Orcs. */
+export const isOrcOwner = (factions: Factions, owner: PlayerId | null): boolean =>
+  owner !== null && factions?.[owner] === 'orc';
+
+/** The tint of a building of `owner` that the look overrides, or undefined (its own). */
+export const lookTint = (factions: Factions, owner: PlayerId | null): string | undefined =>
+  isOrcOwner(factions, owner) ? ORC_TINT : undefined;

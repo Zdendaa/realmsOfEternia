@@ -11,22 +11,32 @@ import {
   type BuildingDefinition,
   type BuildingId,
   type ResourceAmounts,
+  FACTIONS,
+  type FactionId,
 } from '@roe/game-data';
 import { atLimit, EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
+import { useMemo } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { usePlacementStore } from '../state/placementStore';
 import { WallHint } from './WallHint';
 import { PLACEMENT_MESSAGES } from './placementMessages';
 import { missingTech, useResearched } from './research/useResearch';
+import { useLocalFaction } from '../state/localFaction';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
 
 const BUILDABLE = (Object.keys(BUILDINGS) as BuildingId[]).filter((id) => BUILDINGS[id].buildable);
 
-const GROUPS = (Object.keys(BUILDING_CATEGORIES) as BuildingCategory[]).map((category) => ({
-  category,
-  buildings: BUILDABLE.filter((id) => (BUILDINGS[id] as BuildingDefinition).category === category),
-}));
+/** The menu's groups: what `faction` may build, by category. */
+const groupsOf = (faction: FactionId) =>
+  (Object.keys(BUILDING_CATEGORIES) as BuildingCategory[]).map((category) => ({
+    category,
+    buildings: BUILDABLE.filter(
+      (id) =>
+        (BUILDINGS[id] as BuildingDefinition).category === category &&
+        (FACTIONS[faction].buildings as readonly string[]).includes(id),
+    ),
+  }));
 
 /** "Not enough wood and stone" for the resources the stock can't cover. */
 function shortageMessage(building: BuildingId, stock: Readonly<ResourceAmounts>) {
@@ -95,6 +105,8 @@ function BuildingTile({ id, full }: { id: BuildingId; full: boolean }) {
  * from the stock. Every building is in sight, grouped by what it is for.
  */
 export function ConstructionMenu() {
+  const faction = useLocalFaction();
+  const groups = useMemo(() => groupsOf(faction), [faction]);
   const selected = usePlacementStore((s) => s.selected);
   const feedback = usePlacementStore((s) => s.feedback);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
@@ -113,7 +125,7 @@ export function ConstructionMenu() {
         </p>
       )}
       <div className="construction-groups">
-        {GROUPS.map(({ category, buildings }) => (
+        {groups.map(({ category, buildings }) => (
           <section key={category} aria-label={BUILDING_CATEGORIES[category]}>
             <h2>{BUILDING_CATEGORIES[category]}</h2>
             <ul className="construction-list">
