@@ -194,6 +194,11 @@ export interface CaveDefinition {
   /** How much the floor undulates (± world units): still level enough to build on. */
   roughness: number;
   entrances: readonly CaveEntranceDefinition[];
+  /**
+   * Where the dragon sleeps (on the floor). Absent: the cave has no dragon, and the match
+   * has no cave state (noise, dragon) at all.
+   */
+  lair?: { x: number; z: number };
 }
 
 /** A hero a player starts the match with. */

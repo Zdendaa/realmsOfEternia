@@ -199,6 +199,11 @@ export interface UnitInstance {
   health: number;
   /** Combat state of units that fight; null for villagers. */
   combat: UnitCombat | null;
+  /**
+   * Asleep: it does nothing on its own (no target scan, no attack) until the cave wakes it.
+   * Set only on the dragon of a cave map; absent on every other unit.
+   */
+  asleep?: true;
   /** Tick the unit died on (it lies on the ground until removed), or null while alive. */
   diedAt: number | null;
 }

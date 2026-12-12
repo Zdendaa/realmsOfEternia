@@ -159,7 +159,7 @@ export function updateFighters(
   };
 
   for (const unit of units) {
-    if (!isFighter(unit)) continue;
+    if (!isFighter(unit) || unit.asleep) continue;
     // A hero on a cast is the ability system's business (`updateAbilities`).
     if (unit.task.kind === 'cast') continue;
     if (isStunned(unit, tick)) {

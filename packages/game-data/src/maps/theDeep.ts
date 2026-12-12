@@ -37,6 +37,7 @@ const cave = {
   wallBand: 4,
   rampLength: 36,
   roughness: 0.3,
+  lair: { x: -19, z: 19 },
   entrances: [
     { dx: -1, dz: -1, width: 12 },
     { dx: 1, dz: 1, width: 12 },

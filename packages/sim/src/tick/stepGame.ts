@@ -121,6 +121,7 @@ export function stepGame(
       current.buildings,
       hits,
       current.research,
+      current.tick,
     );
   }
   updateEffects(units, hits, current.tick);

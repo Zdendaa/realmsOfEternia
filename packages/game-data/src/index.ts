@@ -9,6 +9,7 @@ export {
   type SoldierModel,
   type WeaponId,
 } from './assets/characterPack.js';
+export { CAVE_RULES } from './cave/rules.js';
 export { MONSTER_PACK } from './assets/monsterPack.js';
 export {
   DECORATION_BODIES,

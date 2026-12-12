@@ -5,7 +5,7 @@ import {
   UNITS,
   type AttackDefinition,
 } from '@roe/game-data';
-import { distanceToFootprint, type Vec2 } from '@roe/shared';
+import { distanceToFootprint, SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { scaled } from '../heroes/status.js';
 import { isWalkable } from '../nav/navGrid.js';
@@ -130,6 +130,7 @@ export function applySplashImpacts(
   buildings: readonly BuildingInstance[],
   hits: Hits,
   research: ResearchState,
+  tick: number,
 ): void {
   for (const p of landed) {
     const attack =
@@ -150,6 +151,14 @@ export function applySplashImpacts(
         p.boost ?? 1,
       );
       hits.add(unit.id, damage, p.ammo, p.ownerId, p.attackerId);
+      // Burning ignores armor and doesn't stack: a new hit starts the fire over.
+      if (attack.burn) {
+        unit.burning = {
+          until: tick + Math.round(attack.burn.seconds * SIMULATION_TICK_RATE),
+          damage: attack.burn.damagePerSecond,
+          by: p.ownerId,
+        };
+      }
     }
     for (const building of buildings) {
       if (!areEnemies(teams, p.ownerId, building.ownerId)) continue;

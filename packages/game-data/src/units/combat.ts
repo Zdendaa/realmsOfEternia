@@ -46,6 +46,8 @@ export interface AttackDefinition {
    * building within `radius` of that spot, so units that move away dodge it.
    */
   splash?: { radius: number };
+  /** A splash shot sets the units it hits on fire (`damagePerSecond` for `seconds`, armor ignored). */
+  burn?: { seconds: number; damagePerSecond: number };
   /** Height above the ground the shot leaves from (rendering). */
   launchHeight?: number;
   /** How the shot looks, when it isn't an arrow (rendering). */

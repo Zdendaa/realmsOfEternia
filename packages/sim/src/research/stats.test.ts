@@ -303,6 +303,7 @@ describe('upgrades in play', () => {
         [],
         hits,
         research,
+        0,
       );
       return hits.of(target);
     };
