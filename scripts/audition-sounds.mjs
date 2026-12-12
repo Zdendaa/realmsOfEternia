@@ -11,6 +11,7 @@
  * the energy above 4 kHz, whether one tone rings), so "pingy" or clipped files are marked before you listen.
  * Nothing here ships: the picks you send are wired in step S2.1 and later.
  */
+/* global process, console, setTimeout, URL */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
