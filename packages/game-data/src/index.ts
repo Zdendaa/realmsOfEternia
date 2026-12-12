@@ -7,6 +7,7 @@ export {
   type CharacterModel,
   type SoldierAnimation,
   type SoldierModel,
+  type GearJob,
   type WeaponId,
 } from './assets/characterPack.js';
 export {

@@ -1,4 +1,4 @@
-import type { SoldierModel, WeaponId } from '@roe/game-data';
+import type { GearJob, SoldierModel, WeaponId } from '@roe/game-data';
 import {
   ConeGeometry,
   CylinderGeometry,
@@ -43,6 +43,11 @@ function spearShape(): BufferGeometry {
   return mergeGeometries([prepare(shaft), prepare(socket), prepare(blade), prepare(butt)]);
 }
 
+/** A piece of gear: drawn always, or only while its unit does `job`. */
+export interface GearSource extends PropSource {
+  job?: GearJob;
+}
+
 /**
  * The soldier's gear as attached props: each item in its bone's bind frame, rigidly
  * skinned to that bone. Items whose bone or model is missing are skipped.
@@ -51,9 +56,9 @@ export function createWeaponSources(
   baked: BakedCharacter<string>,
   soldier: SoldierModel,
   models: ReadonlyMap<WeaponId, ToolModel>,
-): PropSource[] {
-  const sources: PropSource[] = [];
-  for (const { weapon, bone: boneName } of soldier.weapons) {
+): GearSource[] {
+  const sources: GearSource[] = [];
+  for (const { weapon, bone: boneName, job } of soldier.weapons) {
     // The Orcs' gear is built in code around the joint of its own bone.
     const gear = ORC_GEAR[weapon];
     if (gear) {
@@ -71,6 +76,7 @@ export function createWeaponSources(
           roughness: 0.85,
           flatShading: true,
         }),
+        job,
       });
       continue;
     }

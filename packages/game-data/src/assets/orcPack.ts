@@ -29,9 +29,14 @@ const TRIBAL = 'monsters/Tribal.glb';
 const YETI = 'monsters/Yeti.glb';
 const MONKROOSE = 'monsters/Monkroose.glb';
 
+/** Skin colors the Peons and Workers vary between: browns, greys, red-brown and slate, few greens. */
+const PEON_SKINS = ['#8a6a4a', '#8d8a82', '#9a5a42', '#5f6c78', '#7a5a40', '#8f9a50'] as const;
+/** The Grunts': greys and slate, red-brown, a green now and then. */
+const GRUNT_SKINS = ['#6b7480', '#8a5240', '#7a7568', '#5a6470', '#8a6a4a', '#7d8a45'] as const;
+
 export const ORC_PACK = {
   units: {
-    // A hunched green Monkroose, big-eared: a worker with a sack and a hammer.
+    // A hunched Monkroose in varied skin, big-eared: a worker with a sack and a hammer.
     peon: {
       model: MONKROOSE,
       hiddenMeshes: [],
@@ -40,10 +45,16 @@ export const ORC_PACK = {
       animations: clips(MONKROOSE, 'Punch', 'Punch'),
       attackHitAt: 0.37,
       tint: { grid: GRID, team: [[4, 9]], profession: [[2, 9]] },
-      skin: '#9aa050',
+      skins: PEON_SKINS,
       weapons: [
-        { weapon: 'sack', bone: 'Torso' },
-        { weapon: 'hammer', bone: 'Middle1.R' },
+        { weapon: 'tunicBuild', bone: 'Torso', job: 'build' },
+        { weapon: 'tunicChop', bone: 'Torso', job: 'chop' },
+        { weapon: 'tunicMine', bone: 'Torso', job: 'mine' },
+        { weapon: 'tunicSack', bone: 'Torso', job: 'sack' },
+        { weapon: 'hammer', bone: 'Middle1.R', job: 'build' },
+        { weapon: 'orcAxe', bone: 'Middle1.R', job: 'chop' },
+        { weapon: 'orcPickaxe', bone: 'Middle1.R', job: 'mine' },
+        { weapon: 'sack', bone: 'Torso', job: 'sack' },
       ],
     },
     peonWorker: {
@@ -54,8 +65,17 @@ export const ORC_PACK = {
       animations: clips(MONKROOSE, 'Punch', 'Punch'),
       attackHitAt: 0.37,
       tint: { grid: GRID, team: [[4, 9]], profession: [[2, 9]] },
-      skin: '#9aa050',
-      weapons: [{ weapon: 'hammer', bone: 'Middle1.R' }],
+      skins: PEON_SKINS,
+      weapons: [
+        { weapon: 'tunicBuild', bone: 'Torso', job: 'build' },
+        { weapon: 'tunicChop', bone: 'Torso', job: 'chop' },
+        { weapon: 'tunicMine', bone: 'Torso', job: 'mine' },
+        { weapon: 'tunicSack', bone: 'Torso', job: 'sack' },
+        { weapon: 'hammer', bone: 'Middle1.R', job: 'build' },
+        { weapon: 'orcAxe', bone: 'Middle1.R', job: 'chop' },
+        { weapon: 'orcPickaxe', bone: 'Middle1.R', job: 'mine' },
+        { weapon: 'sack', bone: 'Torso', job: 'sack' },
+      ],
     },
     // The skull-masked orc with its club, an iron cap and a round shield.
     grunt: {
@@ -71,7 +91,9 @@ export const ORC_PACK = {
           [5, 12],
           [4, 12],
         ],
+        profession: [[2, 12]],
       },
+      skins: GRUNT_SKINS,
       weapons: [
         { weapon: 'orcHelmet', bone: 'Head' },
         { weapon: 'roundShield', bone: 'Torso' },
@@ -96,7 +118,7 @@ export const ORC_PACK = {
           [3, 12],
         ],
       },
-      skin: '#b08a5a',
+      skins: ['#b08a5a', '#8a6a4a', '#8d8a82', '#9a5a42'],
       weapons: [
         { weapon: 'headband', bone: 'Head' },
         { weapon: 'axeQuiver', bone: 'Torso' },
@@ -119,7 +141,7 @@ export const ORC_PACK = {
           [3, 14],
         ],
       },
-      skin: '#7d6a50',
+      skins: ['#7d6a50', '#6d6a66', '#85503b', '#58616b'],
       weapons: [{ weapon: 'bigClub', bone: 'Middle1.R' }],
     },
     // The Warchief: a Skull orc a good deal bigger than a Grunt, in a horned helm and cloak.
@@ -136,7 +158,9 @@ export const ORC_PACK = {
           [5, 12],
           [4, 12],
         ],
+        profession: [[2, 12]],
       },
+      skin: '#7a3f30',
       weapons: [
         { weapon: 'hornedHelm', bone: 'Head' },
         { weapon: 'warCape', bone: 'Torso' },
@@ -150,7 +174,8 @@ export const ORC_PACK = {
       height: 3.9,
       animations: clips(TRIBAL, 'Punch'),
       attackHitAt: 0.35,
-      tint: { grid: GRID, team: [[3, 13]] },
+      tint: { grid: GRID, team: [[3, 13]], profession: [[2, 13]] },
+      skins: ['#792b1d', '#5a4a6a', '#6a5a48'],
       weapons: [{ weapon: 'skullStaff', bone: 'Middle1.R' }],
     },
   } satisfies Record<

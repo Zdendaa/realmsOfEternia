@@ -162,6 +162,34 @@ function hammer(): BufferGeometry {
   return merge([haft, head]);
 }
 
+/** A woodcutter's axe: a long haft, a broad bearded blade. */
+function orcAxe(): BufferGeometry {
+  const haft = paint(new CylinderGeometry(0.06, 0.07, 1.5, 6), WOOD).translate(0, 0.5, 0);
+  const blade = paint(new BoxGeometry(0.1, 0.5, 0.5), IRON, '#9aa1a8').translate(0, 1.05, 0.25);
+  return merge([haft, blade]);
+}
+
+/** A miner's pickaxe: a haft with a double point across the top. */
+function orcPickaxe(): BufferGeometry {
+  const haft = paint(new CylinderGeometry(0.06, 0.07, 1.4, 6), WOOD).translate(0, 0.45, 0);
+  const bar = paint(new BoxGeometry(0.12, 0.12, 1.0), DARK_IRON).translate(0, 1.15, 0);
+  const tips = [-1, 1].map((side) =>
+    paint(new ConeGeometry(0.08, 0.3, 4), IRON)
+      .rotateX(side * (Math.PI / 2))
+      .translate(0, 1.15, side * 0.6),
+  );
+  return merge([haft, bar, ...tips]);
+}
+
+/** A worker's tunic around the torso, in the color of the job. */
+const tunic = (color: string) => (): BufferGeometry => {
+  const band = paint(new CylinderGeometry(0.62, 0.7, 0.6, 8, 1, true), color).scale(1, 1, 0.9);
+  const hem = paint(new CylinderGeometry(0.7, 0.72, 0.08, 8, 1, true), '#2e2218')
+    .scale(1, 1, 0.9)
+    .translate(0, -0.3, 0);
+  return merge([band, hem]);
+};
+
 /** A staff topped with a skull and feathers, for the Shaman. */
 function skullStaff(): BufferGeometry {
   const shaft = paint(new CylinderGeometry(0.06, 0.08, 2.6, 6), DARK_WOOD).translate(0, 0.9, 0);
@@ -191,5 +219,11 @@ export const ORC_GEAR: Partial<Record<WeaponId, GearShape>> = {
   headband: { bone: 'Head', build: headband, at: [0, 0.68, 0] },
   sack: { bone: 'Torso', build: sack, at: [0, 0.3, 0] },
   hammer: { bone: 'Middle1.R', build: hammer, at: [0, -0.1, 0] },
+  orcAxe: { bone: 'Middle1.R', build: orcAxe, at: [0, -0.1, 0] },
+  orcPickaxe: { bone: 'Middle1.R', build: orcPickaxe, at: [0, -0.1, 0] },
+  tunicBuild: { bone: 'Torso', build: tunic('#a8522f'), at: [0, 0.05, 0] },
+  tunicChop: { bone: 'Torso', build: tunic('#4f6b3a'), at: [0, 0.05, 0] },
+  tunicMine: { bone: 'Torso', build: tunic('#5d6670'), at: [0, 0.05, 0] },
+  tunicSack: { bone: 'Torso', build: tunic('#b8934a'), at: [0, 0.05, 0] },
   skullStaff: { bone: 'Middle1.R', build: skullStaff, at: [0, -0.3, 0] },
 };

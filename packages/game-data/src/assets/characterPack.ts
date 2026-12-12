@@ -125,6 +125,12 @@ export type SoldierAnimation =
   | 'ready'
   | 'death';
 
+/**
+ * The job a worker shows (Orc Peons and Workers): gear with a `job` is drawn only while the
+ * unit does that job. `sack` is carrying goods, sowing, reaping and the mill and bakery.
+ */
+export type GearJob = 'build' | 'chop' | 'mine' | 'sack';
+
 /** Weapons and gear soldiers hold or wear (files in `CHARACTER_PACK.weapons`; the spear is built in code). */
 export type WeaponId =
   | 'sword'
@@ -151,7 +157,14 @@ export type WeaponId =
   | 'headband'
   | 'sack'
   | 'hammer'
-  | 'skullStaff';
+  | 'skullStaff'
+  /** A worker's job gear: tools and the colored tunic of each job (see `GearJob`). */
+  | 'orcAxe'
+  | 'orcPickaxe'
+  | 'tunicBuild'
+  | 'tunicChop'
+  | 'tunicMine'
+  | 'tunicSack';
 
 export interface SoldierModel {
   /** Model file relative to `CHARACTER_PACK.dir`. */
@@ -182,8 +195,13 @@ export interface SoldierModel {
   };
   /** The color of the `tint.profession` cells (sRGB hex). */
   skin?: string;
-  /** Gear on bones: weapons in the hand slots (in that bone's frame), a quiver on the back. */
-  weapons: readonly { weapon: WeaponId; bone: string }[];
+  /** Skin colors to vary between units of this model (a unit takes one by its id); beats `skin`. */
+  skins?: readonly string[];
+  /**
+   * Gear on bones: weapons in the hand slots (in that bone's frame), a quiver on the back.
+   * With a `job` the item shows only while the unit does that job.
+   */
+  weapons: readonly { weapon: WeaponId; bone: string; job?: GearJob }[];
   /**
    * How a sleeping unit (`UnitInstance.asleep`, the dragon) looks: its idle slowed to `rate`
    * times its speed, or one frame of a clip held (`at` seconds into its death).

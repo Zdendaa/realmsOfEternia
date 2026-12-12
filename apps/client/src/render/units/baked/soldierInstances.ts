@@ -28,7 +28,8 @@ import {
   makeBakedSkinXrayMaterial,
   type BakedSkinUniforms,
 } from './bakedSkinMaterial';
-import type { PropSource } from './professionProps';
+import type { GearSource } from './soldierProps';
+import { gearJobOf } from './gearJob';
 import { atlasTint, bodyAttributes, onceAt, strideRate } from './villagerInstances';
 import { MONSTER_PLAYER } from '@roe/sim';
 import { isFriendly } from '../friendly';
@@ -73,7 +74,7 @@ export function createSoldierInstances(
   capacity: number,
   kind: UnitKind,
   soldier: SoldierModel,
-  gear: readonly PropSource[],
+  gear: readonly GearSource[],
 ): SoldierInstances {
   const fps = CHARACTER_PACK.bakeFps;
   const uniforms: BakedSkinUniforms = {
@@ -90,7 +91,9 @@ export function createSoldierInstances(
   let matrices: ReturnType<typeof dirtyAttribute> | null = null;
 
   /** The color of the model's `tint.profession` cells (a Yeti's fur made earthy): white = none. */
-  const skin = soldier.skin ? new Color(soldier.skin) : NO_TINT;
+  const skins = soldier.skins
+    ? soldier.skins.map((hex) => new Color(hex))
+    : [soldier.skin ? new Color(soldier.skin) : NO_TINT];
   const walkRate = strideRate(baked.clips.walk, soldier, UNITS[kind].speed);
   // Peons have no attack: their "attack" clip is never played by the simulation.
   const attack = attackOf(kind) as AttackDefinition | undefined;
@@ -110,6 +113,8 @@ export function createSoldierInstances(
   const props: AttachedProp[] = gear.map((source) =>
     createAttachedProp(source.geometry, source.material, uniforms, depthMaterial, capacity),
   );
+
+  const jobGear = gear.some((g) => g.job);
 
   /** Writes the clip values for `unit` into `animValues`. */
   function animate(unit: RenderedUnit) {
@@ -180,8 +185,13 @@ export function createSoldierInstances(
         else team.write(i, ownerColor(unit.ownerId).toArray(rgb));
         flag[0] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
         xray.write(i, flag);
-        tint.write(i, skin.toArray(rgb));
-        for (const prop of props) prop.write(matrix, animValues);
+        // Units of one model differ in skin (by id) and workers show the gear of their job.
+        tint.write(i, (skins[unit.id % skins.length] ?? NO_TINT).toArray(rgb));
+        const job = jobGear ? gearJobOf(unit) : null;
+        props.forEach((prop, p) => {
+          const wants = gear[p]?.job;
+          if (!wants || wants === job) prop.write(matrix, animValues);
+        });
       }
       mesh.count = count;
       matrices.flush();
