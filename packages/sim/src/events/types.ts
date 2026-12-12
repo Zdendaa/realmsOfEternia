@@ -70,6 +70,17 @@ export type SimEvent =
   | (BuildingAt & { kind: 'shrineTaken'; previous: PlayerId | null })
   /** A mission's monsters setting out (announced to everyone). */
   | { kind: 'wave'; triggerId: string }
+  /** The cave's noise reaching the tremble level (announced to everyone: the noise is public). */
+  | { kind: 'caveTremble' }
+  /**
+   * The dragon waking, at its lair (announced to everyone). `target`: whom it hunts; only
+   * its own side and their allies learn it (`eventsFor` blanks it for everyone else).
+   */
+  | (At & { kind: 'dragonWakes'; target: PlayerId | null })
+  /** The dragon back in its lair, asleep, the noise spent (announced to everyone). */
+  | { kind: 'dragonSleeps' }
+  /** The dragon dead (announced to everyone), and the owner of the killing blow. */
+  | { kind: 'dragonSlain'; by: PlayerId | null }
   /** The game being decided for one player. */
   | { kind: 'decided'; ownerId: PlayerId; result: Outcome['result'] };
 

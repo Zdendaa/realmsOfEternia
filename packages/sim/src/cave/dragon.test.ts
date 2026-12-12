@@ -9,7 +9,10 @@ import {
 import type { EntityId, PlayerId } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '../commands/types.js';
-import { createSimContext } from '../context/simContext.js';
+import { createSimContext, ensureVision } from '../context/simContext.js';
+import type { SimEvent } from '../events/types.js';
+import { eventsFor } from '../vision/events.js';
+import { viewOf } from '../vision/view.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
 import { stepGame } from '../tick/stepGame.js';
@@ -235,5 +238,71 @@ describe('the dragon', () => {
       return g.state;
     };
     expect(play()).toEqual(play());
+  });
+});
+
+describe('what the players hear and see of the cave', () => {
+  /** A cycle's events, and the contexts to look through the players' eyes. */
+  function cycle() {
+    const initial = createInitialState(world, { owner: 'alice', players: ['bob'] });
+    const ctx = createSimContext(world, initial, { dev: true });
+    let state: GameState = initial;
+    const all: SimEvent[] = [];
+    const heard: Record<PlayerId, SimEvent[]> = { alice: [], bob: [] };
+    const step = (...commands: { issuer: PlayerId; command: Command }[]) => {
+      const result = stepGame(ctx, state, commands);
+      state = result.state;
+      all.push(...result.events);
+      for (const player of ['alice', 'bob']) {
+        heard[player]?.push(...eventsFor(state, ensureVision(ctx, player, state), result.events));
+      }
+    };
+    return { ctx, step, all, heard, state: () => state };
+  }
+
+  it('announces the tremble, the waking and the sleep to everyone, the target only to its side', () => {
+    const c = cycle();
+    c.step({ issuer: 'alice', command: { type: 'debugNoise', amount: 20_000 } });
+    for (let i = 0; i < 700 && c.state().cave?.dragon.mode !== 'awake'; i++) c.step();
+    const kinds = (events: readonly SimEvent[]) => events.map((e) => e.kind);
+    expect(kinds(c.all)).toContain('caveTremble');
+    expect(kinds(c.all)).toContain('dragonWakes');
+    for (const player of ['alice', 'bob']) {
+      expect(kinds(c.heard[player] ?? [])).toEqual(
+        expect.arrayContaining(['caveTremble', 'dragonWakes']),
+      );
+    }
+    const wakes = (player: PlayerId) =>
+      (c.heard[player] ?? []).find((e) => e.kind === 'dragonWakes') as
+        Extract<SimEvent, { kind: 'dragonWakes' }> | undefined;
+    expect(wakes('alice')?.target).toBe('alice');
+    expect(wakes('bob')?.target).toBeNull();
+    // The lair's place is public (map knowledge).
+    expect(wakes('bob')).toMatchObject({ x: -19, z: 19 });
+    for (let i = 0; i < 4000 && c.state().cave?.dragon.mode !== 'asleep'; i++) c.step();
+    expect(kinds(c.heard.bob ?? [])).toContain('dragonSleeps');
+  });
+
+  it('shows the viewer the world noise and their own share, never another’s', () => {
+    const c = cycle();
+    c.step({ issuer: 'alice', command: { type: 'debugNoise', amount: 800 } });
+    c.step({ issuer: 'bob', command: { type: 'debugNoise', amount: 100 } });
+    const state = c.state();
+    const view = (player: PlayerId) => viewOf(world, state, ensureVision(c.ctx, player, state));
+    expect(view('alice').cave).toMatchObject({ dragon: 'asleep', stir: 0 });
+    expect(view('alice').cave?.noise).toBe(state.cave?.noise);
+    expect(view('alice').cave?.own).toBe(state.cave?.byPlayer.alice);
+    expect(view('bob').cave?.own).toBe(state.cave?.byPlayer.bob);
+    expect(view('bob').cave?.own).toBeLessThan(view('alice').cave?.own ?? 0);
+    const text = JSON.stringify(view('bob').cave);
+    expect(text).not.toContain('alice');
+    expect(Object.keys(view('bob').cave ?? {}).sort()).toEqual(['dragon', 'noise', 'own', 'stir']);
+    // A map with no lair has no cave in the view.
+    const open = createWorld(SKIRMISH_MAP, SKIRMISH_SETTLEMENT);
+    const openState = createInitialState(open, { owner: 'alice' });
+    const openCtx = createSimContext(open, openState);
+    expect('cave' in viewOf(open, openState, ensureVision(openCtx, 'alice', openState))).toBe(
+      false,
+    );
   });
 });

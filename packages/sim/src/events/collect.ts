@@ -182,6 +182,29 @@ function heroEvents({ before, after }: TickRecord, events: SimEvent[]): void {
   }
 }
 
+/** The cave's announcements: the ground trembling, the dragon waking, sleeping and dying. */
+function caveEvents(
+  world: SimWorld,
+  before: GameState['cave'],
+  after: GameState['cave'],
+  events: SimEvent[],
+): void {
+  if (!before || !after) return;
+  if (!before.trembling && after.trembling) events.push({ kind: 'caveTremble' });
+  const was = before.dragon.mode;
+  const now = after.dragon;
+  if (was === now.mode) return;
+  const lair = world.cave?.lair ?? { x: 0, z: 0 };
+  if (now.mode === 'awake') {
+    events.push({ kind: 'dragonWakes', x: lair.x, z: lair.z, target: now.target });
+  } else if (now.mode === 'asleep') events.push({ kind: 'dragonSleeps' });
+  else if (now.mode === 'slain') events.push({ kind: 'dragonSlain', by: now.by });
+  // A dragon woken with nobody to hunt goes straight home: it still woke.
+  else if (now.mode === 'returning' && was === 'asleep') {
+    events.push({ kind: 'dragonWakes', x: lair.x, z: lair.z, target: null });
+  }
+}
+
 function worldEvents(world: SimWorld, record: TickRecord, events: SimEvent[]): void {
   const { before, after } = record;
   if (after.resourceNodes !== before.resourceNodes) {
@@ -202,6 +225,7 @@ function worldEvents(world: SimWorld, record: TickRecord, events: SimEvent[]): v
       }
     }
   }
+  caveEvents(world, before.cave, after.cave, events);
   if (after.outcome !== before.outcome) {
     for (const [ownerId, outcome] of Object.entries(after.outcome)) {
       if (!before.outcome[ownerId]) {

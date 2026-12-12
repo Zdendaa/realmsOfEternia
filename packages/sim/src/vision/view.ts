@@ -50,6 +50,21 @@ export interface PlayerView {
   readonly mission: GameState['mission'];
   /** Who holds the shrines (public: taking one is announced to everyone). */
   readonly shrines: GameState['shrines'];
+  /**
+   * The cave's noise and its dragon, on a map with one: the cave's noise (public), the
+   * viewer's own share and the countdown to the dragon waking (from public noise), and what
+   * the dragon is doing. Never another player's share, and never whom it hunts.
+   */
+  readonly cave?: CaveView;
+}
+
+/** What a player may know of the cave (see `PlayerView.cave`). */
+export interface CaveView {
+  readonly noise: number;
+  readonly own: number;
+  /** Ticks the noise has stayed over the wake level (0 unless the dragon sleeps). */
+  readonly stir: number;
+  readonly dragon: 'asleep' | 'awake' | 'returning' | 'slain';
 }
 
 /**
@@ -135,5 +150,15 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
     casts: state.casts.filter((c) => allied(c.ownerId) || isVisible(vision, c.x, c.z)),
     mission: state.mission,
     shrines: state.shrines,
+    ...(state.cave
+      ? {
+          cave: {
+            noise: state.cave.noise,
+            own: state.cave.byPlayer[player] ?? 0,
+            stir: state.cave.dragon.mode === 'asleep' ? state.cave.dragon.stir : 0,
+            dragon: state.cave.dragon.mode,
+          },
+        }
+      : {}),
   };
 }

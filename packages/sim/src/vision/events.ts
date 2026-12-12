@@ -28,7 +28,7 @@ export function eventsFor(
     return building !== undefined && buildingSeen(vision, building as BuildingInstance);
   };
 
-  return events.filter((event) => {
+  const heard = events.filter((event) => {
     switch (event.kind) {
       // The target's side decides, never the attacker's: a splash shot of one's own
       // must not tell what it hit in the fog.
@@ -61,7 +61,17 @@ export function eventsFor(
       // Waves and shrines changing hands are announced to everyone.
       case 'wave':
       case 'shrineTaken':
+      case 'caveTremble':
+      case 'dragonWakes':
+      case 'dragonSleeps':
+      case 'dragonSlain':
         return true;
     }
   });
+  // Whom the dragon hunts is only for that side and its allies.
+  return heard.map((event) =>
+    event.kind === 'dragonWakes' && event.target !== null && !allied(event.target)
+      ? { ...event, target: null }
+      : event,
+  );
 }
