@@ -13,7 +13,7 @@ export const CAVE_RULES = {
   tremble: 600,
   trembleReset: 300,
   /** The noise at which the dragon starts to stir. */
-  wake: 1500,
+  wake: 1300,
   /** Ticks the noise must stay at `wake` or more before it wakes (the countdown). */
   stirTicks: 150,
   /** A rampage ends this many ticks after the dragon woke, wherever it is (3 minutes). */

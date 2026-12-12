@@ -32,8 +32,8 @@ interface CaveState {
 
 - **Source:** a worker whose task is `work` at a mine (a building with `depositOf`) standing on the cave floor, in any phase but `waiting`, adds `perMiner` (4) to the cave and to its owner. Read from the tick's unit copies after `updateWorkers`; no hook inside production code. Construction noise and other sources are later.
 - **Decay:** `x' = max(0, x + gain − ceil(x / 128))` for the cave and for every player separately (half-life about 9 s; one steady digger levels off near 500).
-- **Levels:** `tremble` 600 (event; re-arms below 300), `wake` 1500, held for `stirTicks` 150 (15 s). While noise is at or over `wake`, `stir` rises by 1 a tick, otherwise it falls by 1 to 0. At `stir ≥ stirTicks` the dragon wakes. A hit on the sleeping dragon wakes it at once (health below the tick's start).
-- **Calibration, by a test, not by feel:** one or two mines never wake it, three wake it in about a minute, four in about half a minute. The numbers above are the starting guess; the test measures the real equilibrium with a worker duty cycle and I adjust `perMiner` and `wake`. (So 2 mines each is safe, and the third mine is the contested decision.)
+- **Levels:** `tremble` 600 (event; re-arms below 300), `wake` 1300, held for `stirTicks` 150 (15 s). While noise is at or over `wake`, `stir` rises by 1 a tick, otherwise it falls by 1 to 0. At `stir ≥ stirTicks` the dragon wakes. A hit on the sleeping dragon wakes it at once (health below the tick's start).
+- **Calibration, by a test, not by feel:** one or two mines never wake it, three wake it in about a minute, four in about half a minute. Measured (`cave/noise.test.ts`): workers dig almost without a break, so one mine levels the noise off at 385, two at 897 (over the tremble level, under the wake level), three at 1409 and four at 1827; `wake` is therefore 1300, which wakes the dragon after about 47 s with three mines and 31 s with four. (So 2 mines each is safe, and the third mine is the contested decision.)
 
 ## 4. The dragon
 

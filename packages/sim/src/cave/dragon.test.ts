@@ -6,7 +6,7 @@ import {
   UNITS,
   type ResourceAmounts,
 } from '@roe/game-data';
-import type { EntityId, PlayerId } from '@roe/shared';
+import { toSlotPoint, type EntityId, type PlayerId } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '../commands/types.js';
 import { createSimContext, ensureVision } from '../context/simContext.js';
@@ -115,6 +115,16 @@ describe('noise', () => {
 });
 
 describe('the dragon', () => {
+  it('can walk from its chamber to every start’s Town Hall (the ramps are wide enough)', () => {
+    const g = deep();
+    const ctx = createSimContext(world, g.state);
+    for (const slot of THE_DEEP_MAP.startSlots) {
+      const square = toSlotPoint(slot, { x: 3, z: 0.5 });
+      const end = ctx.paths.findPath({ x: -19, z: 19 }, square).waypoints.at(-1);
+      expect(end && Math.hypot(end.x - square.x, end.z - square.z)).toBeLessThan(1);
+    }
+  });
+
   it('counts down while the noise stays high, then wakes for the loudest digger', () => {
     const g = deep();
     g.step('alice', { type: 'debugNoise', amount: 20_000 });
@@ -234,11 +244,11 @@ describe('the dragon', () => {
       const g = deep();
       g.step('alice', { type: 'debugNoise', amount: 20_000 });
       g.step('bob', { type: 'debugNoise', amount: 7000 });
-      g.run(1500);
+      g.run(4500); // the whole cycle: stir, out, rampage, home, asleep
       return g.state;
     };
     expect(play()).toEqual(play());
-  });
+  }, 60_000);
 });
 
 describe('what the players hear and see of the cave', () => {
