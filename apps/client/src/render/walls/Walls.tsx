@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo } from 'react';
 import { CylinderGeometry, Matrix4, MeshStandardMaterial } from 'three';
 import { useGameStore } from '../../state/gameStore';
 import { groupIntoChunks, packMatrices } from '../scene/instanceData';
+import { ORC_TINT, orcLookFor } from '../orc/orcLook';
 import { ModelInstances, type ModelInstance } from '../scene/settlement/ModelInstances';
 import { publicUrl } from '../scene/settlement/modelAssets';
 import { StaticInstances } from '../scene/StaticInstances';
@@ -215,6 +216,7 @@ export function Walls({
           key={group.key}
           modelPath={BUILDINGS[group.type].modelPath}
           instances={group.instances}
+          tint={orcLookFor(group.items[0]?.ownerId ?? null) ? ORC_TINT : undefined}
           skipMeshes={DOOR_NODES.get(group.type)}
         />
       ))}
