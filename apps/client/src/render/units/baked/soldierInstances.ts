@@ -30,6 +30,7 @@ import {
 } from './bakedSkinMaterial';
 import type { PropSource } from './professionProps';
 import { atlasTint, bodyAttributes, onceAt, strideRate } from './villagerInstances';
+import { MONSTER_PLAYER } from '@roe/sim';
 import { isFriendly } from '../friendly';
 
 const matrix = new Matrix4();
@@ -40,6 +41,8 @@ const scale = new Vector3();
 const animValues: [number, number, number, number] = [0, 0, 0, 0];
 const rgb: [number, number, number] = [0, 0, 0];
 const flag = [0];
+/** Team color of a unit with no owner to show: its own colors stay (see `TINT_FRAGMENT`). */
+const KEEP_COLORS: [number, number, number] = [-1, -1, -1];
 /** Soldiers have no profession tint; the attribute is still written (white = unused). */
 const NO_TINT = new Color(1, 1, 1);
 
@@ -160,7 +163,9 @@ export function createSoldierInstances(
         matrices.write(i, matrix.elements);
         animate(unit);
         anim.write(i, animValues);
-        team.write(i, ownerColor(unit.ownerId).toArray(rgb));
+        // Monsters keep the colors of their model: a negative team color means "as it is".
+        if (unit.ownerId === null || unit.ownerId === MONSTER_PLAYER) team.write(i, KEEP_COLORS);
+        else team.write(i, ownerColor(unit.ownerId).toArray(rgb));
         flag[0] = unit.activity !== 'dying' && isFriendly(unit.ownerId) ? 1 : 0;
         xray.write(i, flag);
         tint.write(i, NO_TINT.toArray(rgb));

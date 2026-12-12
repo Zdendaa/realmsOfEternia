@@ -2,7 +2,6 @@ import {
   CHARACTER_PACK,
   PROFESSIONS,
   UNITS,
-  type AtlasCell,
   type CharacterAnimation,
   type CharacterModel,
   type HatStyle,
@@ -20,7 +19,6 @@ import {
   type BufferGeometry,
   type InstancedMesh,
   type Material,
-  type Texture,
 } from 'three';
 import type { RenderedUnit } from '../renderedUnits';
 import { animationPhase } from '../unitWork';
@@ -32,13 +30,14 @@ import {
   makeBakedSkinDepthMaterial,
   makeBakedSkinMaterial,
   makeBakedSkinXrayMaterial,
-  measureCellLuma,
-  type AtlasTint,
   type BakedSkinUniforms,
 } from './bakedSkinMaterial';
 import { BUNDLE_FOR, BUNDLE_KINDS, createBundleGeometry, type BundleKind } from './carryBundles';
 import { TOOL_FOR_WORK, type PropSource, type ToolKind } from './professionProps';
 import { isFriendly } from '../friendly';
+import { atlasTint } from './atlasTint';
+
+export { atlasTint };
 
 /** Which clip shows which activity (working units pick theirs from `RenderedUnit.work`). */
 const CLIP_FOR: Record<UnitActivity, CharacterAnimation> = {
@@ -105,35 +104,6 @@ export function onceAt(clip: BakedClip, seconds: number, fps: number, out: numbe
   out[1] = clip.frames;
   out[2] = Math.min(Math.max(0, seconds), (clip.frames - 1) / fps);
   out[3] = 0;
-}
-
-/** Brightness gain where the atlas can't be measured (about right for mid-tone swatches). */
-const FALLBACK_GAIN = 2.2;
-
-/**
- * Atlas cell roles of a character (1 = team color, 2 = profession color) and per-cell
- * gains measured from its texture.
- */
-export function atlasTint(
-  character: {
-    tint: {
-      grid: readonly [number, number];
-      team: readonly AtlasCell[];
-      profession?: readonly AtlasCell[];
-    };
-  },
-  map: Texture | null,
-): AtlasTint {
-  const [columns, rows] = character.tint.grid;
-  const roles = new Array<number>(columns * rows).fill(0);
-  for (const [c, r] of character.tint.team) roles[r * columns + c] = 1;
-  for (const [c, r] of character.tint.profession ?? []) roles[r * columns + c] = 2;
-  const luma = measureCellLuma(map?.image as CanvasImageSource | undefined, character.tint.grid);
-  const gains = roles.map((_, i) => {
-    const l = luma?.[i] ?? 0;
-    return l > 0.01 ? 1 / l : FALLBACK_GAIN;
-  });
-  return { grid: character.tint.grid, roles, gains };
 }
 
 /** Per-instance attributes of the body: animation (row, frames, phase, rate) and colors. */

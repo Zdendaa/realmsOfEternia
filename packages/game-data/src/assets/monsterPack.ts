@@ -18,11 +18,22 @@ import type { SoldierModel } from './characterPack.js';
  */
 
 /**
- * No recoloring: the whole atlas is one cell with no role. (The Quaternius atlas is a palette
- * of 32 px swatches in a 1024 px image, 32 × 32 cells; the tint supports at most 64 cells,
- * so playable orcs would pick their team swatches another way: a later step.)
+ * The Quaternius atlas is a palette of 32 px swatches in a 1024 px image: 32 × 32 cells. A
+ * model uses a handful (found by measuring its UVs: `assets-incoming` scripts in the C.8a
+ * notes); the cells named in `tint.team` take the owner's color of a player's unit and keep
+ * their own colors for a monster (`bakedSkinMaterial`, the role texture).
  */
-const ATLAS_GRID = [1, 1] as const;
+const ATLAS_GRID = [32, 32] as const;
+
+/** The Orc's mohawk and belt; the Skull orc's mohawk and belt (palette cells [column, row]). */
+const ORC_TEAM = [
+  [8, 12],
+  [4, 12],
+] as const;
+const SKULL_TEAM = [
+  [5, 12],
+  [4, 12],
+] as const;
 
 /** An orc's height (model units, arms down): ~3.2, so 0.55 puts it at a Knight's 1.7. */
 const ORC_SCALE = 0.55;
@@ -58,7 +69,7 @@ export const MONSTER_PACK = {
       animations: orcClips('Weapon'),
       // The swing's arm speed peaks at 0.33–0.37 s of its 0.87 s.
       attackHitAt: 0.36,
-      tint: { grid: ATLAS_GRID, team: [] },
+      tint: { grid: ATLAS_GRID, team: ORC_TEAM },
       weapons: [],
     },
     // The same orc without the club: it throws rocks with the Punch clip, released at the
@@ -70,7 +81,7 @@ export const MONSTER_PACK = {
       height: 3.2,
       animations: orcClips('Punch'),
       attackHitAt: 0.37,
-      tint: { grid: ATLAS_GRID, team: [] },
+      tint: { grid: ATLAS_GRID, team: ORC_TEAM },
       weapons: [],
     },
     // The skull-masked orc, bigger, with its club.
@@ -81,7 +92,7 @@ export const MONSTER_PACK = {
       height: 3.25,
       animations: skullClips,
       attackHitAt: 0.36,
-      tint: { grid: ATLAS_GRID, team: [] },
+      tint: { grid: ATLAS_GRID, team: SKULL_TEAM },
       weapons: [],
     },
     // The evolved dragon (wingspan ~5.5 model units). It stands on the ground: its

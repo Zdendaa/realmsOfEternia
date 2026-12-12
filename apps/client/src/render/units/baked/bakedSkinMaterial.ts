@@ -7,7 +7,10 @@ import {
   NotEqualStencilFunc,
   ReplaceStencilOp,
   RGBADepthPacking,
-  type DataTexture,
+  DataTexture,
+  FloatType,
+  NearestFilter,
+  RGBAFormat,
   type Material,
   type MeshStandardMaterial,
   type WebGLProgramParametersWithUniforms,
@@ -67,9 +70,6 @@ mat4 bakedSkin =
   skinWeight.w * blendedBone(skinIndex.w, bakedR0, bakedR1, bakedT);
 `;
 
-/** Largest atlas grid the tint supports (cells = columns × rows). */
-const MAX_TINT_CELLS = 64;
-
 /**
  * Recolored swatches of a character's texture atlas: per cell (row-major, row 0 at the
  * top) 0 = keep, 1 = the owner's color, 2 = the instance's profession color. `gains`
@@ -80,6 +80,26 @@ export interface AtlasTint {
   grid: readonly [number, number];
   roles: readonly number[];
   gains: readonly number[];
+}
+
+/**
+ * The roles and gains of an atlas's cells as a texture, one texel per cell (red: role,
+ * green: gain), so an atlas of any size can be tinted: the Quaternius palette is 32 × 32
+ * cells, far more than a uniform array could hold.
+ */
+function tintTexture(tint: AtlasTint): DataTexture {
+  const [columns, rows] = tint.grid;
+  const data = new Float32Array(columns * rows * 4);
+  tint.roles.forEach((role, i) => {
+    data[i * 4] = role;
+    data[i * 4 + 1] = tint.gains[i] ?? 1;
+  });
+  const texture = new DataTexture(data, columns, rows, RGBAFormat, FloatType);
+  texture.minFilter = NearestFilter;
+  texture.magFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -131,10 +151,13 @@ const TINT_FRAGMENT = /* glsl */ `
 {
   ivec2 tintGrid = ivec2(uTintGrid);
   ivec2 tintCell = clamp(ivec2(floor(vMapUv * uTintGrid)), ivec2(0), tintGrid - 1);
-  int tintRole = uTintRoles[tintCell.y * tintGrid.x + tintCell.x];
+  vec4 tintCellData = texelFetch(uTintCells, tintCell, 0);
+  int tintRole = int(tintCellData.r + 0.5);
+  // A negative team color (the monsters' own) keeps the swatch as it is.
+  if (tintRole == 1 && vTeam.r < 0.0) tintRole = 0;
   if (tintRole > 0) {
     float tintLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    float tintGain = uTintGains[tintCell.y * tintGrid.x + tintCell.x];
+    float tintGain = tintCellData.g;
     vec3 tintColor = tintRole == 1 ? vTeam : vTint;
     diffuseColor.rgb = tintColor * clamp(tintLuma * tintGain, 0.0, 1.5);
   }
@@ -164,13 +187,8 @@ export function makeBakedSkinMaterial(
   uniforms: BakedSkinUniforms,
   tint: AtlasTint | null = null,
 ): MeshStandardMaterial {
-  const roles = new Int32Array(MAX_TINT_CELLS);
-  const gains = new Float32Array(MAX_TINT_CELLS);
-  if (tint) {
-    if (tint.roles.length > MAX_TINT_CELLS) throw new Error('Atlas tint grid too large');
-    roles.set(tint.roles);
-    gains.set(tint.gains);
-  }
+  const cells = tint ? tintTexture(tint) : null;
+  if (cells) material.addEventListener('dispose', () => cells.dispose());
   material.onBeforeCompile = (shader) => {
     patchVertex(shader, uniforms);
     shader.vertexShader = shader.vertexShader.replace(
@@ -179,8 +197,7 @@ export function makeBakedSkinMaterial(
     );
     if (!tint) return;
     shader.uniforms.uTintGrid = { value: [tint.grid[0], tint.grid[1]] };
-    shader.uniforms.uTintRoles = { value: roles };
-    shader.uniforms.uTintGains = { value: gains };
+    shader.uniforms.uTintCells = { value: cells };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -193,11 +210,11 @@ export function makeBakedSkinMaterial(
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform vec2 uTintGrid;\nuniform int uTintRoles[${MAX_TINT_CELLS}];\nuniform float uTintGains[${MAX_TINT_CELLS}];\nvarying vec3 vTeam;\nvarying vec3 vTint;`,
+        '#include <common>\nuniform vec2 uTintGrid;\nuniform sampler2D uTintCells;\nvarying vec3 vTeam;\nvarying vec3 vTint;',
       )
       .replace('#include <map_fragment>', `#include <map_fragment>\n${TINT_FRAGMENT}`);
   };
-  material.customProgramCacheKey = () => (tint ? 'baked-skin-tint-v2' : 'baked-skin-v2');
+  material.customProgramCacheKey = () => (tint ? 'baked-skin-tint-v3' : 'baked-skin-v2');
   return markUnitStencil(material);
 }
 

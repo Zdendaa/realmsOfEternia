@@ -11,6 +11,7 @@ import type { PlayerId } from '@roe/shared';
 import type { PlacedBuilding } from '@roe/sim';
 import { useMemo } from 'react';
 import { buildingProps } from '../../../world/buildingProps';
+import { ORC_TINT, orcLookFor } from '../../orc/orcLook';
 import { ModelInstances, type ModelInstance } from './ModelInstances';
 import { publicUrl } from './modelAssets';
 import { modelFilesOf } from './modelFiles';
@@ -49,6 +50,7 @@ function propModels(b: OwnedBuilding): DrawnModel[] {
   const modelPath = modelPathOf(b.definition, b.id);
   return buildingProps({ ...b, modelPath }).map(({ modelPath: prop, ...instance }) => ({
     modelPath: prop,
+    tint: orcLookFor(b.ownerId) ? ORC_TINT : undefined,
     instance: { ...instance, owner: b.ownerId },
   }));
 }
@@ -71,6 +73,7 @@ function buildingInstances(b: OwnedBuilding): DrawnModel[] {
     return (definition.parts as readonly ModelPartPlacement[]).map((part) => ({
       modelPath: part.modelPath,
       node: part.node,
+      tint: orcLookFor(b.ownerId) ? ORC_TINT : undefined,
       instance: {
         ...at(part.x, part.z),
         y: b.y + (part.y ?? 0),
@@ -83,7 +86,7 @@ function buildingInstances(b: OwnedBuilding): DrawnModel[] {
   const modelPath = modelPathOf(definition, b.id);
   return tileOffsets(definition).map((t) => ({
     modelPath,
-    tint: definition.tint,
+    tint: orcLookFor(b.ownerId) ? ORC_TINT : definition.tint,
     instance: { ...at(t.x, t.z), y: b.y, rotation, scale: definition.scale, owner: b.ownerId },
   }));
 }

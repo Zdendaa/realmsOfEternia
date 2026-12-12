@@ -12,6 +12,7 @@ import { RtsCameraControls } from './camera/RtsCameraControls';
 import { HealthBars } from './combat/HealthBars';
 import { FogPass } from './fog/FogPass';
 import { CaveCrystals } from './cave/CaveCrystals';
+import { OrcProps } from './orc/OrcProps';
 import { CaveDust } from './cave/CaveDust';
 import { CaveShake } from './cave/CaveShake';
 import { Projectiles } from './combat/Projectiles';
@@ -68,6 +69,7 @@ export function GameCanvas() {
         ruins={ruins}
       />
       <CaveCrystals />
+      <OrcProps />
       <CaveDust />
       <Units />
       <Suspense fallback={null}>
