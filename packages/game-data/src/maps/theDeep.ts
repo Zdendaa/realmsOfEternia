@@ -1,4 +1,4 @@
-import type { CaveDefinition, MapDefinition } from '@roe/shared';
+import type { CaveDefinition, DepositDefinition, MapDefinition } from '@roe/shared';
 import {
   CORNER_SLOTS,
   homeCamps,
@@ -45,9 +45,24 @@ const cave = {
 } as const satisfies CaveDefinition;
 
 /**
+ * The ore on the cave's floor, free for anyone who gets there (deposits stay infinite, so
+ * the noise of digging is the only brake). Four deposits mirrored across the line from the
+ * north-east to the south-west corner, like the starts: each of the two opposite starts has
+ * an iron and a gold deposit 25 from its ramp's foot, and the north-east start has the
+ * nearest of each pair at 29. They lie off the ramps' lines, and the south-west of the
+ * floor, where no ramp comes, is left for the dragon's chamber.
+ */
+const caveDeposits: DepositDefinition[] = [
+  { kind: 'iron', x: 26, z: 2, radius: 3, amount: 600 },
+  { kind: 'iron', x: -2, z: -26, radius: 3, amount: 600 },
+  { kind: 'gold', x: -26, z: -2, radius: 3, amount: 400 },
+  { kind: 'gold', x: 2, z: 26, radius: 3, amount: 400 },
+];
+
+/**
  * The cave map for 2–3 players: each start has its own ore, camps and quarries like on Four
  * Corners, and a mountain stands in the middle. No mission: the last side with a Town Hall
- * wins. (What lies inside the mountain is added in later steps of Phase 9c.)
+ * wins. The cave holds ore anyone may mine; camps, the dragon and the rest are later steps of Phase 9c.)
  */
 export const THE_DEEP_MAP = {
   id: 'the-deep',
@@ -60,7 +75,7 @@ export const THE_DEEP_MAP = {
   border: { width: 60, mountainHeight: 34 },
   startSlots: SLOTS,
   levelDeposits: true,
-  deposits: firstSlots(homeDeposits, 2),
+  deposits: [...firstSlots(homeDeposits, 2), ...caveDeposits],
   camps: firstSlots(homeCamps, 2),
   cave,
   groves: [...firstSlots(homeGroves, 3), ...firstSlots(outerQuarries, 2)],

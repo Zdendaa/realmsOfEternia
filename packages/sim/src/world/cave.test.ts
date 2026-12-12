@@ -1,4 +1,11 @@
-import { SKIRMISH_MAP, SKIRMISH_SETTLEMENT, THE_DEEP_MAP, type BuildingId } from '@roe/game-data';
+import {
+  SKIRMISH_MAP,
+  SKIRMISH_SETTLEMENT,
+  STARTING_RESOURCES,
+  THE_DEEP_MAP,
+  type BuildingId,
+  type ResourceAmounts,
+} from '@roe/game-data';
 import {
   carveCave,
   caveGloom,
@@ -10,6 +17,7 @@ import {
   type Vec2,
 } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
+import { aiKnowledge } from '../ai/knowledge.js';
 import { createSimContext } from '../context/simContext.js';
 import {
   cellCenter,
@@ -20,7 +28,8 @@ import {
 } from '../nav/navGrid.js';
 import { checkPlacement } from '../rules/placement.js';
 import { planWall } from '../rules/walls.js';
-import { createInitialState } from '../state/gameState.js';
+import { createInitialState, type BuildingInstance, type GameState } from '../state/gameState.js';
+import { stepGame } from '../tick/stepGame.js';
 import { worldFingerprint } from '../test/fingerprint.js';
 import { createWorld } from './createWorld.js';
 
@@ -68,7 +77,7 @@ describe('The Deep', () => {
       worldFingerprint(world),
     );
     // Pinned: a change of the map or of how caves are carved shows up here.
-    expect(worldFingerprint(world)).toMatchInlineSnapshot(`"2ff8fbca1efd7"`);
+    expect(worldFingerprint(world)).toMatchInlineSnapshot(`"143e53b5a5939f"`);
   });
 
   it('stops every road at the mountain: none crosses the cave', () => {
@@ -261,6 +270,106 @@ describe('The Deep', () => {
       const [x, z] = [-70, 70];
       expect(place('storehouse', x, z).issues).not.toContain('cave');
       expect(place('house', x, z).issues).not.toContain('cave');
+    });
+  });
+
+  describe('the ore in the cave', () => {
+    const ore = THE_DEEP_MAP.deposits.filter((d) => caveZoneAt(cave, d.x, d.z) === 'floor');
+    const mineOf = { iron: 'ironMine', gold: 'goldMine' } as const;
+
+    it('is four deposits, mirrored like the starts, on the floor and clear of the ramps', () => {
+      expect(ore.map((d) => d.kind).sort()).toEqual(['gold', 'gold', 'iron', 'iron']);
+      // Mirror across the line from the north-east to the south-west corner: (x, z) → (-z, -x).
+      for (const d of ore) {
+        expect(ore.some((o) => o.kind === d.kind && o.x === -d.z && o.z === -d.x)).toBe(true);
+        // Whole deposit on the floor, and off every ramp's line.
+        expect(Math.hypot(d.x, d.z) + d.radius).toBeLessThan(cave.radius - 4);
+        for (const way of cave.ways) {
+          expect(Math.abs(d.x * way.nx + d.z * way.nz)).toBeGreaterThan(
+            d.radius + way.width / 2 - 4,
+          );
+        }
+      }
+      // The map's other deposits are the starts' own (an iron and a gold each), outside the cave.
+      expect(THE_DEEP_MAP.deposits.length - ore.length).toBe(6);
+    });
+
+    it('lets anyone build a mine on each deposit and a storehouse beside it', () => {
+      for (const d of ore) {
+        const mine = checkPlacement(world, state, {
+          type: 'placeBuilding',
+          building: mineOf[d.kind as 'iron' | 'gold'],
+          x: Math.round(d.x),
+          z: Math.round(d.z),
+          quarterTurns: 0,
+        });
+        expect(mine.issues).toEqual([]);
+        const store = checkPlacement(world, state, {
+          type: 'placeBuilding',
+          building: 'storehouse',
+          x: Math.round(d.x * (1 - 8 / Math.hypot(d.x, d.z))),
+          z: Math.round(d.z * (1 - 8 / Math.hypot(d.x, d.z))),
+          quarterTurns: 0,
+        });
+        expect(store.issues).toEqual([]);
+      }
+    });
+
+    it('is within reach on foot of every start, by about the same walk for opposite starts', () => {
+      const walks = squares.map((square) => ore.map((d) => routeLength(square, d)));
+      for (const walk of walks) {
+        for (const length of walk) expect(Number.isFinite(length) && length < 400).toBe(true);
+      }
+      // Each of the two opposite starts' nearest iron and gold lie equally far (mirror image).
+      const nearest = (walk: readonly number[], kind: string) =>
+        Math.min(...walk.filter((_, i) => ore[i]?.kind === kind));
+      for (const kind of ['iron', 'gold']) {
+        const pair = [0, 1].map((s) => nearest(walks[s] as number[], kind));
+        expect(spread(pair)).toBeLessThan(0.03);
+      }
+    });
+
+    it('is mined with a storehouse beside it: short trips, not the long walk home', () => {
+      const deposit = ore.find((d) => d.kind === 'iron') as (typeof ore)[number];
+      const initial = createInitialState(world, {
+        owner: 'alice',
+        resources: { ...STARTING_RESOURCES, food: 6, iron: 0 },
+      });
+      const at = (id: number, type: BuildingId, x: number, z: number): BuildingInstance => ({
+        id,
+        type,
+        x,
+        z,
+        rotation: 0,
+        ownerId: 'alice',
+        status: 'complete',
+      });
+      const first = initial.nextEntityId;
+      const withMine = {
+        ...initial,
+        buildings: [
+          ...initial.buildings,
+          at(first, 'ironMine', deposit.x, deposit.z),
+          at(first + 1, 'storehouse', deposit.x - 8, deposit.z + 6),
+        ],
+        nextEntityId: first + 2,
+      };
+      const run = createSimContext(world, withMine);
+      let current: GameState = withMine;
+      for (let i = 0; i < 3000; i++) current = stepGame(run, current).state;
+      const stock = current.stocks.alice as ResourceAmounts;
+      expect(stock.iron).toBe(6);
+      expect(stock.food).toBe(0);
+    });
+
+    it('is unknown to computer players: they neither mine nor fight there', () => {
+      const knowledge = aiKnowledge(ctx, state, 'alice');
+      expect(knowledge.deposits.length).toBe(THE_DEEP_MAP.deposits.length - ore.length);
+      expect(knowledge.deposits.every((d) => caveZoneAt(cave, d.x, d.z) === null)).toBe(true);
+      // Maps without a cave keep the very same array.
+      const open = createWorld(SKIRMISH_MAP, SKIRMISH_SETTLEMENT);
+      const openCtx = createSimContext(open, createInitialState(open));
+      expect(aiKnowledge(openCtx, createInitialState(open), 'alice').deposits).toBe(open.deposits);
     });
   });
 

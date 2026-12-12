@@ -1,5 +1,6 @@
 import { AI_RULES, COMBAT_RULES, type AbilityId, type BuildingId } from '@roe/game-data';
 import {
+  caveZoneAt,
   startSlotsOf,
   type Decoration,
   type DecorationKind,
@@ -24,6 +25,7 @@ import { findCutOff } from '../rules/enclosure.js';
 import { planWall } from '../rules/walls.js';
 import { viewOf } from '../vision/view.js';
 import { marchLegs, seaMarchLegs } from './route.js';
+import type { SimWorld } from '../world/createWorld.js';
 import { buildingSeen, isVisible, updateVision } from '../vision/vision.js';
 
 /** The trees and rocks this close to its Town Hall are home ground: it gathers there first. */
@@ -140,6 +142,17 @@ const pickOwn = <T>(
  * the context has run, so a restarted match could decide differently. `ctx` must be
  * synced with `state`.
  */
+/**
+ * The deposits computer players know of: all of the map's, except the ore inside a cave
+ * (they don't mine or fight there yet: a later step). The array keeps the map's own order,
+ * so a map without a cave gets the very same array and its memory by index is unchanged.
+ */
+function aiDeposits(world: SimWorld): readonly DepositDefinition[] {
+  const { cave } = world;
+  if (!cave) return world.deposits;
+  return world.deposits.filter((d) => caveZoneAt(cave, d.x, d.z) === null);
+}
+
 export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId): AiKnowledge {
   const vision = ensureVision(ctx, player, state);
   updateVision(vision, state);
@@ -180,7 +193,7 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     townHall,
     construction: view.construction,
     buildingDamage: view.buildingDamage,
-    deposits: ctx.world.deposits,
+    deposits: aiDeposits(ctx.world),
     mapSize: ctx.world.map.size,
     startSlots: startSlotsOf(ctx.world.map),
     shrines: Object.entries(view.shrines).flatMap(([id, shrine]): AiShrine[] => {
