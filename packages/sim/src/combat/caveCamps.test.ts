@@ -14,6 +14,10 @@ import { APPROACHES, skirmish, type Army } from '../test/skirmish.js';
 import { report } from '../test/bench.js';
 import { createWorld } from '../world/createWorld.js';
 
+/** The orcs alone: the fights below are not about the dragon (it has its own balance tests). */
+const caveWithoutLair = { ...THE_DEEP_MAP.cave } as Partial<typeof THE_DEEP_MAP.cave>;
+delete caveWithoutLair.lair;
+const ORCS_ONLY = { ...THE_DEEP_MAP, cave: caveWithoutLair as typeof THE_DEEP_MAP.cave };
 const cave = resolveCave(THE_DEEP_MAP);
 if (!cave) throw new Error('The Deep has no cave');
 const square = toSlotPoint(THE_DEEP_MAP.startSlots[0] as never, { x: 3, z: 0.5 });
@@ -26,7 +30,7 @@ const CAMPS = {
 
 function wins(name: keyof typeof CAMPS, army: Army): number {
   const runs = APPROACHES.map((aside) =>
-    skirmish(THE_DEEP_MAP, { camp: CAMPS[name] }, army, aside, 300, 0, {
+    skirmish(ORCS_ONLY, { camp: CAMPS[name] }, army, aside, 300, 0, {
       settlement: SKIRMISH_SETTLEMENT,
       armyAt: square,
     }),
@@ -54,7 +58,9 @@ describe('the orc camps of The Deep', () => {
   });
 
   it('leave the starts’ own camps as they were', () => {
-    expect(orcs.length - insideCave.length).toBe(3 * (9 + 13));
+    // 66 skeletons guard the starts' ore, and the one sleeping dragon is not an orc.
+    expect(orcs.filter((u) => u.type.startsWith('skeleton')).length).toBe(3 * (9 + 13));
+    expect(orcs.filter((u) => u.type === 'dragon')).toHaveLength(1);
   });
 
   it('are too much for the heroes alone, and fall to them with about ten soldiers', () => {

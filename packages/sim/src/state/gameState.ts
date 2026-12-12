@@ -39,6 +39,7 @@ import { atFullHealth } from '../research/stats.js';
 import { hireWorkers } from '../units/workers.js';
 import { spawnPoint } from './spawn.js';
 import { spawnCamps } from '../combat/camps.js';
+import { spawnDragon, type CaveState } from '../cave/state.js';
 
 export type BuildingStatus = 'construction' | 'complete';
 
@@ -158,6 +159,8 @@ export interface GameState {
    * any is left, no new route searches start (`MOVEMENT_RULES.cellsPerTick`).
    */
   readonly pathDebt: number;
+  /** The noise of digging in the map's cave and its dragon; absent on maps with no lair. */
+  readonly cave?: CaveState;
   readonly nextEntityId: EntityId;
 }
 
@@ -235,6 +238,12 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   const camps = spawnCamps(world.map.camps ?? [], nextEntityId);
   units.push(...camps.units);
   nextEntityId = camps.nextEntityId;
+  // The dragon sleeps in its lair (a cave with one).
+  const dragon = spawnDragon(world, nextEntityId);
+  if (dragon) {
+    units.push(dragon.unit);
+    nextEntityId = dragon.nextEntityId;
+  }
 
   const resources = options.resources ?? STARTING_RESOURCES;
   const stocks = Object.fromEntries(stockHolders.map((player) => [player, { ...resources }]));
@@ -267,6 +276,7 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     casts: [],
     reveals: [],
     pathDebt: 0,
+    ...(dragon ? { cave: dragon.cave } : {}),
     nextEntityId,
   };
   // Each slot's heroes, for the player holding it.
