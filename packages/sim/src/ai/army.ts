@@ -1,4 +1,5 @@
 import { AI_RULES, attackOf, depositOf, isWall, towerOf, type AiRecallRule } from '@roe/game-data';
+import { isAnyHall, isUnitRole } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { UnitInstance } from '../state/units.js';
@@ -156,7 +157,7 @@ function stormTarget(input: ManagerInput, mission: AiMission, units: readonly Un
   if (!difficulty.storms && !isEndgame(knowledge.tick)) return null;
   const at = centroid(units);
   const halls = knowledge.otherBuildings.filter(
-    (b) => b.type === 'townHall' && knowledge.isEnemy(b.ownerId),
+    (b) => isAnyHall(b.type) && knowledge.isEnemy(b.ownerId),
   );
   const begun = halls.find((b) => b.id === mission.storm);
   if (begun) return begun;
@@ -440,7 +441,7 @@ function scouting(
   const spare = home.filter((u) => !u.hero && !attackOf(u.type)?.siege);
   if (home.length < SCOUT_SPARE) return idle;
   // Archers first: they see farthest.
-  const chosen = spare.find((u) => u.type === 'archer') ?? spare[0];
+  const chosen = spare.find((u) => isUnitRole(knowledge.faction, 'ranged', u.type)) ?? spare[0];
   const slot = unscouted(knowledge, memory.visited, rally);
   if (!chosen || !slot) return idle;
   const legs = knowledge.marchLegs(rally, slot);

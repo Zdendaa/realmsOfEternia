@@ -8,6 +8,7 @@ import {
   researchesAt,
   type BuildingId,
 } from '@roe/game-data';
+import { isUnitRole, roleBuilding } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { repairCost } from '../construction/repair.js';
 import { canAfford } from '../economy/stock.js';
@@ -40,7 +41,7 @@ function takeSerfs(input: ManagerInput, at: Vec2, count: number): EntityId[] {
   const rank = (u: UnitInstance) => (u.task.kind === 'idle' ? 0 : 1);
   const free = input.knowledge.units.filter(
     (u) =>
-      u.type === 'serf' &&
+      isUnitRole(input.knowledge.faction, 'serf', u.type) &&
       (u.task.kind === 'idle' || u.task.kind === 'gather') &&
       !input.claimed.has(u.id),
   );
@@ -82,7 +83,7 @@ function repairs(input: ManagerInput): AiProposal[] {
  */
 function builders(input: ManagerInput): AiProposal[] {
   const { knowledge, difficulty } = input;
-  const serfs = knowledge.units.filter((u) => u.type === 'serf');
+  const serfs = knowledge.units.filter((u) => isUnitRole(knowledge.faction, 'serf', u.type));
   const building = serfs.filter((u) => u.task.kind === 'build' || u.task.kind === 'deliver');
   let spare = Math.ceil(serfs.length * AI_RULES.builderShare) - building.length;
   // Buildings before wall segments; one serf is enough for a segment.
@@ -237,7 +238,9 @@ export function manageBase(input: ManagerInput, fallback: BuildingId | null = nu
   if (!knowledge.townHall) return idle;
 
   const house = needsHouse(input);
-  const building = house ? 'house' : (nextInBuildOrder(input) ?? fallback);
+  const building = house
+    ? roleBuilding(knowledge.faction, 'housing')
+    : (nextInBuildOrder(input) ?? fallback);
   if (!building) return idle;
 
   const sites = knowledge.buildings.filter(

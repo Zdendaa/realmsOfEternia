@@ -1,4 +1,5 @@
 import { AI_RULES, depositOf, productionOf, towerOf, type BuildingId } from '@roe/game-data';
+import { isBuildingRole } from './roles.js';
 import type { Decoration, DecorationKind, Vec2 } from '@roe/shared';
 import type { SpotOptions, SpotSearch } from './buildingSpot.js';
 import { depositAt, openDeposits } from './deposits.js';
@@ -105,10 +106,11 @@ export function siteFor(input: ManagerInput, building: BuildingId, from: number)
   }
   let near: Vec2 = hall;
   if (production?.kind === 'farm') {
-    near = knowledge.buildings.find((b) => b.type === 'mill') ?? hall;
-  } else if (building === 'storehouse') {
     near =
-      knowledge.buildings.find((b) => b.type === 'quarry') ??
+      knowledge.buildings.find((b) => isBuildingRole(knowledge.faction, 'mill', b.type)) ?? hall;
+  } else if (isBuildingRole(knowledge.faction, 'storage', building)) {
+    near =
+      knowledge.buildings.find((b) => isBuildingRole(knowledge.faction, 'quarry', b.type)) ??
       richest(safeNodes(input, 'rock')) ??
       hall;
   }

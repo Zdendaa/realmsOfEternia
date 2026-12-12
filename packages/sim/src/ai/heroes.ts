@@ -5,6 +5,7 @@ import {
   type AbilityDefinition,
   type AbilityId,
 } from '@roe/game-data';
+import { isAnyHall, isUnitRole } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { abilitiesOf, abilityIssue } from '../heroes/abilities.js';
 import { maxHealthOf } from '../heroes/heroes.js';
@@ -101,7 +102,7 @@ function worthCasting(
     const prizes = knowledge.otherBuildings.filter(
       (b) =>
         knowledge.isEnemy(b.ownerId) &&
-        (towerOf(b.type) || b.type === 'townHall') &&
+        (towerOf(b.type) || isAnyHall(b.type)) &&
         knowledge.castInRange(hero, ability, { id: b.id }),
     );
     const prize = prizes.find((b) => towerOf(b.type)) ?? prizes[0];
@@ -171,7 +172,7 @@ function revivers(input: ManagerInput, grave: Grave, nearHome: boolean): UnitIns
   if (nearHome) {
     const serfs = knowledge.units.filter(
       (u) =>
-        u.type === 'serf' &&
+        isUnitRole(knowledge.faction, 'serf', u.type) &&
         (u.task.kind === 'idle' || u.task.kind === 'gather') &&
         !claimed.has(u.id),
     );

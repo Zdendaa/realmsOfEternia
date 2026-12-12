@@ -1,4 +1,5 @@
 import type { PlayerId } from '@roe/shared';
+import { roleBuilding } from './roles.js';
 import type { CommandResult } from '../commands/applyCommand.js';
 import type { IssuedCommand } from '../commands/types.js';
 import type { SimContext } from '../context/simContext.js';
@@ -73,7 +74,8 @@ function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState
   const army = manageArmy({ ...input, memory: cared });
   // Stuck on ore it can't mine: a Market when nothing else is to be built, then trades.
   const stuck = stuckOn({ ...input, memory: cared });
-  const market = stuck && !hasMarket(input) ? 'market' : null;
+  const market =
+    stuck && !hasMarket(input) ? roleBuilding(input.knowledge.faction, 'market') : null;
   const base = isOff(ai, 'building')
     ? { proposals: [], memory: {} }
     : manageBase({ ...input, memory: cared }, market);

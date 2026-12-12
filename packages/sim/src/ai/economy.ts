@@ -6,6 +6,7 @@ import {
   type GatheredResource,
   type ResourceCost,
 } from '@roe/game-data';
+import { isUnitRole } from './roles.js';
 import { clamp, type Decoration, type DecorationKind, type EntityId } from '@roe/shared';
 import { hasFreeHousing } from '../economy/population.js';
 import type { UnitInstance } from '../state/units.js';
@@ -34,7 +35,7 @@ export const serfTarget = ({ personality, difficulty }: ManagerInput) =>
 function recruit(input: ManagerInput): AiProposal | null {
   const { townHall, units, population, buildings } = input.knowledge;
   if (!townHall) return null;
-  const serfs = units.filter((u) => u.type === 'serf').length;
+  const serfs = units.filter((u) => isUnitRole(input.knowledge.faction, 'serf', u.type)).length;
   const target = serfTarget(input);
   if (serfs >= target) return null;
   // Miners eat: with a mine, it keeps some food back for them.
@@ -81,7 +82,9 @@ function choicesFor(input: ManagerInput, resource: GatheredResource): Decoration
  */
 function gather(input: ManagerInput): AiProposal[] {
   const { knowledge, personality, rng, claimed } = input;
-  const serfs = knowledge.units.filter((u) => u.type === 'serf' && !claimed.has(u.id));
+  const serfs = knowledge.units.filter(
+    (u) => isUnitRole(knowledge.faction, 'serf', u.type) && !claimed.has(u.id),
+  );
   const working: Record<GatheredResource, UnitInstance[]> = { wood: [], stone: [] };
   for (const unit of serfs) {
     if (unit.task.kind !== 'gather') continue;

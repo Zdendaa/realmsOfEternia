@@ -1,4 +1,12 @@
-import { AI_RULES, COMBAT_RULES, type AbilityId, type BuildingId } from '@roe/game-data';
+import {
+  AI_RULES,
+  COMBAT_RULES,
+  type AbilityId,
+  type BuildingId,
+  type FactionId,
+} from '@roe/game-data';
+import { factionOf } from '../factions/seats.js';
+import { isBuildingRole } from './roles.js';
 import {
   caveZoneAt,
   startSlotsOf,
@@ -39,6 +47,8 @@ export const HOME_RADIUS = 45;
  */
 export interface AiKnowledge {
   readonly player: PlayerId;
+  /** The faction it plays: what its roles (the hall, the serf...) mean. */
+  readonly faction: FactionId;
   readonly tick: number;
   readonly stock: ReturnType<typeof stockOf>;
   /** Its own Market prices. */
@@ -167,7 +177,10 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     else enemyUnits.push(unit);
   }
   const buildings = view.buildings.filter((b) => b.ownerId === player);
-  const townHall = buildings.find((b) => b.type === 'townHall' && b.status === 'complete') ?? null;
+  const faction = factionOf(state, player);
+  const townHall =
+    buildings.find((b) => isBuildingRole(faction, 'hall', b.type) && b.status === 'complete') ??
+    null;
 
   /** Whether a serf can get close enough to `node` to work on it. */
   const reachable = (node: Decoration) => {
@@ -181,6 +194,7 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
 
   return {
     player,
+    faction,
     tick: state.tick,
     stock: stockOf(state, player),
     market: marketOf(state.market, player),

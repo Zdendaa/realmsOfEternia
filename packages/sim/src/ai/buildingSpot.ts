@@ -1,4 +1,6 @@
 import { BUILDINGS, depositOf, type BuildingId } from '@roe/game-data';
+import { factionOf } from '../factions/seats.js';
+import { isBuildingRole } from './roles.js';
 import {
   distanceToFootprint,
   entrancePoint,
@@ -110,7 +112,9 @@ export function searchBuildingSpot(
   from = 0,
   limit = Infinity,
 ): SpotSearch {
-  const hall = state.buildings.find((b) => b.type === 'townHall' && b.ownerId === player);
+  const hall = state.buildings.find(
+    (b) => isBuildingRole(factionOf(state, player), 'hall', b.type) && b.ownerId === player,
+  );
   const near = options.near ?? hall;
   if (!near) return { kind: 'none' };
   const radius = options.radius ?? SPOT_RULES.radius;

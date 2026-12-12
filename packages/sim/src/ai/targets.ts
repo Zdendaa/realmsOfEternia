@@ -1,4 +1,5 @@
 import { AI_RULES, isWall, productionOf, towerOf, trainsOf, UNITS } from '@roe/game-data';
+import { isAnyHall } from './roles.js';
 import type { Vec2 } from '@roe/shared';
 import { depositAt, lacksSource } from './deposits.js';
 import type { AiKnowledge } from './knowledge.js';
@@ -48,7 +49,7 @@ export function chooseTarget(input: ManagerInput, from: Vec2): AiSighting | null
     let score = way + cover * TOWER_COST;
     if (raiding) {
       if (productionOf(sighting.type)) score -= ECONOMY_PULL;
-    } else if (sighting.type === 'townHall') {
+    } else if (isAnyHall(sighting.type)) {
       score -= isEndgame(knowledge.tick) ? ENDGAME_HALL_PULL : TOWN_HALL_PULL;
     }
     if (knowledge.allyUnits.some((u) => within(u, sighting, radius))) score -= bonus;

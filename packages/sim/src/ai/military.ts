@@ -12,6 +12,7 @@ import {
   type SoldierKind,
   type UnitKind,
 } from '@roe/game-data';
+import { isUnitRole, roleBuilding } from './roles.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { affords, sparing, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
@@ -81,7 +82,7 @@ function training(input: ManagerInput): AiProposal[] {
       if (attackOf(kind)?.siege) {
         const towers = memory.sightings.filter((s) => towerOf(s.type)).length;
         const more =
-          kind === 'catapult' &&
+          isUnitRole(knowledge.faction, 'siegeRanged', kind) &&
           (difficulty.storms || isEndgame(knowledge.tick)) &&
           towers >= AI_RULES.fortifiedTowers
             ? AI_RULES.extraCatapults
@@ -136,7 +137,7 @@ export function towerUpgradeStep(
   const target = personality.towerUpgrade;
   if (!target) return null;
   // The types past the first (wooden) tower on the way: those are begun.
-  const begun = new Set(towerPath('woodenTower', target) ?? [target]);
+  const begun = new Set(towerPath(roleBuilding(knowledge.faction, 'tower1'), target) ?? [target]);
   const started = knowledge.buildings.filter(
     (b) => begun.has(b.type) || knowledge.upgrades[b.id],
   ).length;
