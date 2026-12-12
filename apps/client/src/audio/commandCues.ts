@@ -31,6 +31,7 @@ const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
   useAbility: null,
   debugSpawn: null,
   debugWave: null,
+  debugNoise: null,
   debugExperience: null,
   debugFort: null,
   debugResources: null,

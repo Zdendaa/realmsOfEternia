@@ -57,5 +57,13 @@ export function describeEvent(event: SimEvent): string {
       return event.triggerId;
     case 'decided':
       return event.result;
+    case 'caveTremble':
+      return 'the ground trembles';
+    case 'dragonWakes':
+      return `the dragon wakes, hunting ${event.target ?? 'someone'}`;
+    case 'dragonSleeps':
+      return 'the dragon sleeps again';
+    case 'dragonSlain':
+      return `the dragon is slain by ${event.by ?? 'no one'}`;
   }
 }

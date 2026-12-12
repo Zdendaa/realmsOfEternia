@@ -67,5 +67,11 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
     case 'wave':
     case 'decided':
       return null;
+    // The cave's omens and the dragon: alerts and sounds come with the client feel (C.6).
+    case 'caveTremble':
+    case 'dragonWakes':
+    case 'dragonSleeps':
+    case 'dragonSlain':
+      return null;
   }
 }
