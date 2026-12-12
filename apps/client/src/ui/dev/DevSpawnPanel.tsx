@@ -22,6 +22,11 @@ const SPAWNS: readonly { unit: UnitKind; count: number }[] = [
   // One of each per player: "Mine" is refused while you have the map's hero.
   { unit: 'commander', count: 1 },
   { unit: 'archmage', count: 1 },
+  // Neutral monsters from the second character pack: "Enemy" fights, "Mine" is a test aid.
+  { unit: 'orcGrunt', count: 10 },
+  { unit: 'orcThrower', count: 10 },
+  { unit: 'orcBrute', count: 5 },
+  { unit: 'dragon', count: 1 },
 ];
 /** Experience one press gives the selected heroes. */
 const EXPERIENCE = 150;

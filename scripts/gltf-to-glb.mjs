@@ -24,8 +24,13 @@ const gltf = JSON.parse(readFileSync(input, 'utf8'));
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 const pad4 = (n) => (n + 3) & ~3;
 
-/** Loads an external uri (relative file only: data: and remote uris are not expected). */
+/**
+ * Loads a uri: a relative file, or an embedded base64 `data:` uri (the Quaternius packs
+ * embed their buffer). Remote uris are not expected.
+ */
 function readUri(uri) {
+  const embedded = /^data:[^;,]*;base64,/i.exec(uri);
+  if (embedded) return Buffer.from(uri.slice(embedded[0].length), 'base64');
   if (/^[a-z]+:/i.test(uri)) throw new Error(`Unsupported uri "${uri}"`);
   const path = resolve(baseDir, decodeURIComponent(uri));
   if (!path.startsWith(baseDir)) throw new Error(`uri "${uri}" leaves the model folder`);

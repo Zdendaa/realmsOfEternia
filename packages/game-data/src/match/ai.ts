@@ -188,6 +188,10 @@ export const AI_UNIT_STRENGTH = {
   skeletonWarrior: 11,
   skeletonMinion: 5,
   skeletonArcher: 8,
+  orcGrunt: 14,
+  orcThrower: 9,
+  orcBrute: 32,
+  dragon: 150,
 } as const satisfies Record<UnitKind, number>;
 
 /**

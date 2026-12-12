@@ -172,8 +172,9 @@ function measureAttachment(
 }
 
 /**
- * Foot bones used to measure strides. GLTFLoader sanitizes node names ('.' is reserved
- * in property paths), so 'foot.l' is loaded as 'footl'.
+ * Foot bones used to measure strides, compared in lower case: KayKit's rig names them
+ * 'foot.l' and Quaternius' 'Foot.L'. GLTFLoader sanitizes node names ('.' is reserved in
+ * property paths), so these are loaded as 'footl' and 'FootL'.
  */
 const FOOT_BONES = ['foot.l', 'foot.r'].map((name) => PropertyBinding.sanitizeNodeName(name));
 /** Stride measurement samples the clip at this rate (finer than the bake). */
@@ -266,7 +267,7 @@ export function bakeCharacter<K extends string>(
   const data = new Float32Array(width * rows * 4);
   const boneInverses = first.skeleton.boneInverses;
   const skinMatrix = new Matrix4();
-  const feet = bones.filter((b) => FOOT_BONES.includes(b.name));
+  const feet = bones.filter((b) => FOOT_BONES.includes(b.name.toLowerCase()));
 
   const baked = {} as Record<K, BakedClip>;
   let row = 0;

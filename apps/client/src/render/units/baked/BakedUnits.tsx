@@ -2,6 +2,7 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import {
   CHARACTER_PACK,
+  MONSTER_PACK,
   RIG_MEDIUM,
   type AnimationClipRef,
   type CharacterAnimation,
@@ -39,7 +40,8 @@ type VillagerKind = Extract<UnitKind, 'serf' | 'worker'>;
 type SoldierKind =
   | keyof typeof CHARACTER_PACK.soldiers
   | keyof typeof CHARACTER_PACK.heroes
-  | keyof typeof CHARACTER_PACK.monsters;
+  | keyof typeof CHARACTER_PACK.monsters
+  | keyof typeof MONSTER_PACK.monsters;
 
 /** The character model of each villager kind. */
 const VILLAGERS: Record<VillagerKind, CharacterModel> = {
@@ -50,6 +52,7 @@ const SOLDIERS: Record<SoldierKind, SoldierModel> = {
   ...CHARACTER_PACK.soldiers,
   ...CHARACTER_PACK.heroes,
   ...CHARACTER_PACK.monsters,
+  ...MONSTER_PACK.monsters,
 };
 const SOLDIER_KINDS = Object.keys(SOLDIERS) as SoldierKind[];
 

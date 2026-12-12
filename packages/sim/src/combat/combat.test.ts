@@ -122,7 +122,7 @@ describe('dev spawn', () => {
     const base = { type: 'debugSpawn', unit: 'archer', count: 3, x: 1, z: 2 };
     expect(parseCommand(base)).toEqual(base);
     expect(parseCommand({ ...base, owner: null })).toEqual({ ...base, owner: null });
-    expect(parseCommand({ ...base, unit: 'dragon' })).toBeNull();
+    expect(parseCommand({ ...base, unit: 'wyvern' })).toBeNull();
     expect(parseCommand({ ...base, count: 0 })).toBeNull();
     expect(parseCommand({ ...base, count: 1000 })).toBeNull();
     expect(parseCommand({ ...base, owner: 5 })).toBeNull();

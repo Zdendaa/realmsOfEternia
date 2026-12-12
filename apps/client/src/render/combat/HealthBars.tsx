@@ -1,5 +1,12 @@
 import { useFrame } from '@react-three/fiber';
-import { CHARACTER_PACK, isWall, SIEGE_MODELS, SIEGE_SIZE, type UnitKind } from '@roe/game-data';
+import {
+  CHARACTER_PACK,
+  isWall,
+  MONSTER_PACK,
+  SIEGE_MODELS,
+  SIEGE_SIZE,
+  type UnitKind,
+} from '@roe/game-data';
 import {
   areAllies,
   buildingMaxHealth,
@@ -43,6 +50,7 @@ const FIGHTER_MODELS: Partial<Record<UnitKind, { height: number; scale: number }
   ...CHARACTER_PACK.soldiers,
   ...CHARACTER_PACK.heroes,
   ...CHARACTER_PACK.monsters,
+  ...MONSTER_PACK.monsters,
 };
 
 /** Standing height (world units) of each kind, for placing its bar above the head. */
