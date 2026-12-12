@@ -28,6 +28,8 @@ export interface RenderedUnit {
   attackElapsed: number | null;
   /** Seconds since the unit died, or null while alive. */
   deathElapsed: number | null;
+  /** Asleep (the cave's dragon): drawn in its sleep pose. */
+  asleep: boolean;
 }
 
 export type UnitWork = 'build' | 'chop' | 'mine' | 'sow' | 'reap';

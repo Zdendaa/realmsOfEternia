@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { attackOf, CHARACTER_PACK, towerOf } from '@roe/game-data';
+import { attackOf, CHARACTER_PACK, towerOf, type UnitKind } from '@roe/game-data';
 import type { Projectile } from '@roe/sim';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
@@ -97,7 +97,8 @@ export function Projectiles() {
     const live = new Set<string>();
     for (const p of state.projectiles) {
       if (count >= CAPACITY) break;
-      if (p.weapon) continue; // catapult rocks: `RockShots`
+      // Catapult rocks are drawn by `RockShots`; fire breath is an orb like the towers' fire.
+      if (p.weapon && attackOf(p.weapon)?.weapon !== 'fire') continue;
       // Arrows show when their shooter or their target is in sight.
       if (!shownAt(p.ownerId, p.fromX, p.fromZ) && !renderedUnits.has(p.targetId)) continue;
       const key = keyOf(p);
@@ -134,8 +135,8 @@ export function Projectiles() {
       const shot =
         p.source !== undefined
           ? towerOf(p.source)?.shot
-          : p.shooter !== undefined
-            ? attackOf(p.shooter)?.shot
+          : (p.shooter ?? p.weapon) !== undefined
+            ? attackOf((p.shooter ?? p.weapon) as UnitKind)?.shot
             : undefined;
       if (shot?.look === 'orb') {
         if (orbCount >= ORB_CAPACITY) continue;

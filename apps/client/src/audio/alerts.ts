@@ -99,7 +99,7 @@ export function alertsFor(
   for (const event of events) {
     if (event.kind === 'decided' && event.ownerId === scene.player) {
       alerts.push(event.result === 'won' ? 'stingerVictory' : 'stingerDefeat');
-    } else if (event.kind === 'wave') alerts.push('alertWave');
+    } else if (event.kind === 'wave' || event.kind === 'dragonWakes') alerts.push('alertWave');
     else if (event.kind === 'heroFell' && event.ownerId === scene.player) {
       alerts.push('alertHeroFell');
     }

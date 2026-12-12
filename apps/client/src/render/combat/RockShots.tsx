@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { SIEGE_MODELS, SIEGE_SIZE } from '@roe/game-data';
+import { attackOf, SIEGE_MODELS, SIEGE_SIZE } from '@roe/game-data';
 import type { Projectile } from '@roe/sim';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Euler, Matrix4, Quaternion, Vector3, type InstancedMesh } from 'three';
@@ -93,7 +93,8 @@ export function RockShots() {
     const live = new Set<string>();
     let count = 0;
     for (const p of state.projectiles) {
-      if (!p.weapon || !p.aim) continue;
+      // Fire breath is an orb (`Projectiles`), not a rock.
+      if (!p.weapon || !p.aim || attackOf(p.weapon)?.weapon === 'fire') continue;
       const key = `${p.attackerId}:${p.firedAt}`;
       live.add(key);
       // Seen when the engine or the spot it aims at is in sight.

@@ -101,6 +101,7 @@ export const MONSTER_PACK = {
       attackHitAt: 0.27,
       tint: { grid: ATLAS_GRID, team: [] },
       weapons: [],
+      sleep: { pose: 'death', at: 0.66 },
     },
   } satisfies Record<'orcGrunt' | 'orcThrower' | 'orcBrute' | 'dragon', SoldierModel>,
 } as const;

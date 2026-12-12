@@ -505,6 +505,7 @@ export const UNITS = {
         launchHeight: 2.2,
         splash: { radius: 2.5 },
         burn: { seconds: 4, damagePerSecond: 6 },
+        shot: { look: 'orb', color: '#ff7a1a', size: 0.6 },
         bonus: { siege: 1.5, building: 0.5 },
       },
     },

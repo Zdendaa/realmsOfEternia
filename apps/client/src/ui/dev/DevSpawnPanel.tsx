@@ -51,6 +51,12 @@ export function DevSpawnPanel() {
     setMessage(check.ok ? null : check.issues.join(', '));
   };
 
+  const hasCave = useGameStore((s) => s.state.cave !== undefined);
+  const noise = (amount: number) => {
+    const check = dispatch({ type: 'debugNoise', amount });
+    setMessage(check.ok ? null : check.issues.join(', '));
+  };
+
   const spawn = (unit: UnitKind, count: number, owner: PlayerId | undefined) => {
     const side = owner === undefined ? -1 : 1;
     const check = dispatch({
@@ -126,6 +132,17 @@ export function DevSpawnPanel() {
       >
         Add {DEBUG_RESOURCES} of every resource
       </button>
+      {hasCave && (
+        <div className="dev-row" title="Makes noise in the cave as if you were digging">
+          <span>Cave noise</span>
+          <button type="button" onClick={() => noise(1000)}>
+            +1000
+          </button>
+          <button type="button" onClick={() => noise(30_000)}>
+            Wake it
+          </button>
+        </div>
+      )}
       <label className="dev-reveal">
         <input type="checkbox" checked={revealMap} onChange={toggleRevealMap} />
         Reveal map (fog off)

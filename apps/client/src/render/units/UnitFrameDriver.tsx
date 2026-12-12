@@ -141,6 +141,7 @@ export function UnitFrameDriver() {
           ownerId: null,
           attackElapsed: null,
           deathElapsed: null,
+          asleep: false,
         };
         renderedUnits.set(unit.id, r);
       }
@@ -187,6 +188,7 @@ export function UnitFrameDriver() {
       r.deathElapsed =
         unit.diedAt === null ? null : Math.max(0, now - unit.diedAt) / SIMULATION_TICK_RATE;
       r.attackElapsed = attackElapsed(unit, now);
+      r.asleep = unit.asleep === true;
       const sink =
         r.deathElapsed === null ? 0 : Math.max(0, r.deathElapsed - SINK_START) * SINK_SPEED;
       r.y = ctx.heights.getHeightAt(x, z) - sink;

@@ -1309,3 +1309,66 @@ body,
   pointer-events: none;
   white-space: pre;
 }
+
+/* The cave's omen: a noise meter under the mission banner, and news banners. */
+.cave-omen {
+  top: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.cave-omen-label {
+  white-space: nowrap;
+}
+
+.cave-omen-bar {
+  position: relative;
+  width: 160px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 55%);
+  overflow: hidden;
+}
+
+.cave-omen-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #8a7a52, #e08a3a);
+  transition: width 0.4s ease-out;
+}
+
+.cave-omen-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #f4efdc;
+  opacity: 0.7;
+}
+
+.cave-omen.is-awake {
+  border-color: #e0483a;
+  color: #ffd2c8;
+  font-weight: 600;
+}
+
+.cave-omen.is-awake .cave-omen-fill {
+  background: #e0483a;
+}
+
+.cave-news {
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-color: #e08a3a;
+  color: #ffe2b8;
+}

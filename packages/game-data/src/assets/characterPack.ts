@@ -160,6 +160,11 @@ export interface SoldierModel {
   tint: { grid: readonly [number, number]; team: readonly AtlasCell[] };
   /** Gear on bones: weapons in the hand slots (in that bone's frame), a quiver on the back. */
   weapons: readonly { weapon: WeaponId; bone: string }[];
+  /**
+   * How a sleeping unit (`UnitInstance.asleep`, the dragon) looks: its idle slowed to `rate`
+   * times its speed, or one frame of a clip held (`at` seconds into its death).
+   */
+  sleep?: { pose: 'idle'; rate: number } | { pose: 'death'; at: number };
 }
 
 const MELEE = `${MEDIUM}Rig_Medium_CombatMelee.glb`;

@@ -11,6 +11,9 @@ import { decorateWorld } from '../world/decorateWorld';
 import { RtsCameraControls } from './camera/RtsCameraControls';
 import { HealthBars } from './combat/HealthBars';
 import { FogPass } from './fog/FogPass';
+import { CaveCrystals } from './cave/CaveCrystals';
+import { CaveDust } from './cave/CaveDust';
+import { CaveShake } from './cave/CaveShake';
 import { Projectiles } from './combat/Projectiles';
 import { RockShots } from './combat/RockShots';
 import { AbilityAimPreview } from './combat/AbilityAimPreview';
@@ -64,6 +67,8 @@ export function GameCanvas() {
         resourceNodes={resourceNodes}
         ruins={ruins}
       />
+      <CaveCrystals />
+      <CaveDust />
       <Units />
       <Suspense fallback={null}>
         <SiegeUnits />
@@ -84,6 +89,7 @@ export function GameCanvas() {
       <PlacementPreview />
       <RtsCameraControls bounds={world.map.size / 2} start={HOME} heights={heights} />
       {/* Rebuilt when the dev inspector switches whose fog is drawn. */}
+      <CaveShake />
       <FogPass key={watchSeat ?? 'local'} />
       {showStats && <Stats className="fps-stats" />}
     </>

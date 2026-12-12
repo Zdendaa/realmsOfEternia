@@ -71,6 +71,10 @@ Put every download in the repo's `assets-incoming/` (macOS blocks `~/Downloads` 
 
 Known gaps to check in C.0: only two orc models (units differ by tint, scale and weapon); a dragon **sleep** clip may not exist (fallback: slowed idle or a lying pose); a flight clip is not needed, since the first dragon walks.
 
+### Sounds C.6 still needs (none is wired: no stand-ins)
+
+One natural sound per action, as agreed. Needed: a **dragon roar** (waking), a **dragon breath** (the fire shot), a **dragon death**, a deep **tremor rumble** (the ground trembling; a quiet loop under the countdown would do), a **cave ambience loop**, an **orc grunt or shout** (camps noticing you), a **rock throw** for the orc thrower (it uses the bolt sound in the sim data only; nothing plays for it that fits). The dragon waking raises the existing wave alert for now. For the look: **torches and bones** (KayKit Dungeon Remastered, CC0, or tell me another source); the crystals are code-built.
+
 ## 7. Decisions (approved 2026-12-11)
 
 The owner approved the cave-as-basin design and the stop after C.7, chose **a cave map for 2–3 players first** (decision 5) and **a dragon that returns to sleep after a quiet period** (decision 3), and took the recommendation for the rest. Pauses for review: after C.2 and after C.6 (and C.7). C.1 waits for the Quaternius download; C.2 needs no new assets, so it was done first (2026-12-11).

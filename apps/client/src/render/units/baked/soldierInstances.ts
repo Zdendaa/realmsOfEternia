@@ -109,6 +109,18 @@ export function createSoldierInstances(
       onceAt(baked.clips.death, unit.deathElapsed ?? 0, fps, animValues);
       return;
     }
+    if (unit.asleep && soldier.sleep) {
+      if (soldier.sleep.pose === 'death') {
+        onceAt(baked.clips.death, soldier.sleep.at, fps, animValues);
+      } else {
+        const idle = baked.clips.idle;
+        animValues[0] = idle.start;
+        animValues[1] = idle.frames;
+        animValues[2] = 0;
+        animValues[3] = soldier.sleep.rate;
+      }
+      return;
+    }
     const strikes = unit.activity === 'attacking' || unit.activity === 'casting';
     if (strikes && unit.attackElapsed !== null) {
       const clipTime = unit.attackElapsed * attackSpeed;

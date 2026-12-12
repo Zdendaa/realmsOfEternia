@@ -17,6 +17,7 @@ import { ResourceBar } from './ui/ResourceBar';
 import { SelectionBox } from './ui/SelectionBox';
 import { SelectionPanel } from './ui/SelectionPanel';
 import { OutcomeOverlay } from './ui/OutcomeOverlay';
+import { CaveOmen } from './ui/cave/CaveOmen';
 import { MissionAlert } from './ui/MissionAlert';
 import { ShrineAlert } from './ui/shrine/ShrineAlert';
 import { GameMenu } from './ui/menu/GameMenu';
@@ -41,6 +42,7 @@ export default function Game() {
       <AimHint />
       <MissionAlert />
       <ShrineAlert />
+      <CaveOmen />
       <ResearchToast />
       <OutcomeOverlay />
       <GameMenu />

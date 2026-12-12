@@ -53,6 +53,7 @@ function showUnit(id: IconId) {
     ownerId: LOCAL_PLAYER,
     attackElapsed: null,
     deathElapsed: null,
+    asleep: false,
   });
 }
 

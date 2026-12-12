@@ -1,4 +1,4 @@
-import { toPlacedFootprint, VISION_CELL } from '@roe/sim';
+import { isExplored, toPlacedFootprint, VISION_CELL } from '@roe/sim';
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { activeFights } from '../../combat/fightWatch';
 import { orderToGround } from '../../input/groundOrders';
@@ -22,6 +22,7 @@ import {
   offscreen,
   paintFog,
 } from './layers';
+import { drawCaveMarks, mouthsOf } from './caveMarks';
 import { minimapTransform } from './transform';
 import { viewRectangle } from './viewRect';
 import { withShrineHolders } from '../../state/shrines';
@@ -39,6 +40,8 @@ function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
   let fogVersion = -1;
   /** The vision painted last: the dev inspector can switch to another player's. */
   let fogOf: unknown = null;
+
+  const mouths = world.cave ? mouthsOf(world.cave) : [];
 
   return () => {
     const { state } = useGameStore.getState();
@@ -71,6 +74,27 @@ function createPainter(canvas: HTMLCanvasElement, pixelRatio: number) {
     drawUnits(context, state.units, (u) => shownAt(u.ownerId, u.x, u.z), transform, pixelRatio);
     const graves = state.graves.filter((g) => shownAt(g.ownerId, g.x, g.z));
     drawGraves(context, graves, transform, pixelRatio);
+    const cave = world.cave;
+    if (cave) {
+      const dragon =
+        state.cave?.dragon.mode === 'awake' || state.cave?.dragon.mode === 'returning'
+          ? state.units.find((u) => u.id === state.cave?.dragonId)
+          : undefined;
+      drawCaveMarks(
+        context,
+        {
+          mouths,
+          lair:
+            cave.lair && (!vision || isExplored(vision, cave.lair.x, cave.lair.z))
+              ? cave.lair
+              : null,
+          dragon: dragon && shownAt(null, dragon.x, dragon.z) ? { x: dragon.x, z: dragon.z } : null,
+        },
+        transform,
+        pixelRatio,
+        performance.now(),
+      );
+    }
     const rig = cameraRig.current;
     if (rig) drawView(context, viewRectangle(rig.viewCorners()), transform, pixelRatio);
     // On top: a fight in view must not be crossed out by the view's outline.
