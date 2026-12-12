@@ -1,4 +1,4 @@
-import { BUILDINGS } from '@roe/game-data';
+import { BUILDINGS, isSerfKind } from '@roe/game-data';
 import {
   EMPTY_STOCK,
   isAlive,
@@ -14,7 +14,7 @@ import { CostList } from './CostList';
 /** The player's serfs with nothing to do. */
 const idleSerfs = (state: GameState) =>
   state.units.filter(
-    (u) => u.type === 'serf' && u.ownerId === LOCAL_PLAYER && u.task.kind === 'idle' && isAlive(u),
+    (u) => isSerfKind(u.type) && u.ownerId === LOCAL_PLAYER && u.task.kind === 'idle' && isAlive(u),
   );
 
 /**

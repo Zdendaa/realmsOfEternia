@@ -149,7 +149,10 @@ export interface SoldierModel {
   scale: number;
   /** Standing height in model units. */
   height: number;
-  animations: Readonly<Record<SoldierAnimation, AnimationClipRef>>;
+  animations: Readonly<Record<SoldierAnimation, AnimationClipRef>> & {
+    /** Looped while the unit works (a Peon building, chopping or mining); absent: it stands. */
+    work?: AnimationClipRef;
+  };
   /**
    * Seconds into the `attack` clip where the blow lands or the arrow leaves. The renderer
    * plays the clip so that this moment meets the simulation's strike (the attack's

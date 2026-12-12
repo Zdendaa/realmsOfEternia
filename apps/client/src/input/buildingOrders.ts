@@ -1,4 +1,4 @@
-import { isDemolishable } from '@roe/game-data';
+import { isDemolishable, isSerfKind } from '@roe/game-data';
 import type { EntityId } from '@roe/shared';
 import {
   isAlive,
@@ -20,7 +20,7 @@ export function selectedBuilders(): { builderIds?: EntityId[] } {
   const serfs = useGameStore
     .getState()
     .state.units.filter(
-      (u) => selected.has(u.id) && u.ownerId === LOCAL_PLAYER && u.type === 'serf' && isAlive(u),
+      (u) => selected.has(u.id) && u.ownerId === LOCAL_PLAYER && isSerfKind(u.type) && isAlive(u),
     )
     .map((u) => u.id);
   return serfs.length > 0 ? { builderIds: serfs } : {};

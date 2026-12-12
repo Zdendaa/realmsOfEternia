@@ -1,7 +1,9 @@
 import {
+  DEFAULT_FACTION,
   PLAYER_COLOR_IDS,
   type AiDifficultyId,
   type AiPersonalityId,
+  type FactionId,
   type PlayerColorId,
 } from '@roe/game-data';
 import { MAX_PLAYERS } from '@roe/shared';
@@ -9,6 +11,7 @@ import { MAX_PLAYERS } from '@roe/shared';
 /** One seat of the skirmish setup screen. The first is the human player. */
 export interface SeatForm {
   open: boolean;
+  faction: FactionId;
   difficulty: AiDifficultyId;
   personality: AiPersonalityId;
   team: number;
@@ -19,6 +22,7 @@ export interface SeatForm {
 export const defaultSeats = (): SeatForm[] =>
   Array.from({ length: MAX_PLAYERS }, (_, i) => ({
     open: i < 2,
+    faction: DEFAULT_FACTION,
     difficulty: 'normal',
     personality: 'balanced',
     team: i + 1,
@@ -72,6 +76,10 @@ export function skirmishQuery(
     `map=${encodeURIComponent(mapId)}`,
     `teams=${list(open.map((s) => s.team))}`,
     `colors=${list(open.map((s) => s.color))}`,
+    // Left out while everyone is Human (the address stays what it was).
+    ...(open.every((s) => s.faction === DEFAULT_FACTION)
+      ? []
+      : [`factions=${list(open.map((s) => s.faction))}`]),
     `difficulty=${list(opponents.map((s) => s.difficulty))}`,
     `personality=${list(opponents.map((s) => s.personality))}`,
     `seed=${seed}`,

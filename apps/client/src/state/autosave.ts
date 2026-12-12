@@ -1,3 +1,4 @@
+import { DEFAULT_FACTION } from '@roe/game-data';
 import { SIMULATION_TICK_RATE } from '@roe/shared';
 import { encodeSave, type SaveInfo } from '@roe/sim';
 import { create } from 'zustand';
@@ -90,8 +91,9 @@ export function loadFromMatch(id: string): void {
 /** The address of this match from its start (a loaded one's address names the save). */
 function matchQuery(): string {
   if (MATCH.map.id === PROTOTYPE.map.id) return '?map=prototype';
-  const seats = MATCH.setup.seats.map(({ team, color, controller }) => ({
+  const seats = MATCH.setup.seats.map(({ team, color, controller, faction }) => ({
     open: true,
+    faction: faction ?? DEFAULT_FACTION,
     team,
     color,
     difficulty: controller.kind === 'ai' ? controller.difficulty : ('normal' as const),

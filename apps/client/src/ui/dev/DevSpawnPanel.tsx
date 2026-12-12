@@ -22,6 +22,13 @@ const SPAWNS: readonly { unit: UnitKind; count: number }[] = [
   // One of each per player: "Mine" is refused while you have the map's hero.
   { unit: 'commander', count: 1 },
   { unit: 'archmage', count: 1 },
+  // The Orcs (Quaternius models).
+  { unit: 'peon', count: 5 },
+  { unit: 'grunt', count: 5 },
+  { unit: 'axethrower', count: 5 },
+  { unit: 'brute', count: 3 },
+  { unit: 'warchief', count: 1 },
+  { unit: 'shaman', count: 1 },
   // Neutral monsters from the second character pack: "Enemy" fights, "Mine" is a test aid.
   { unit: 'orcGrunt', count: 10 },
   { unit: 'orcThrower', count: 10 },

@@ -1,12 +1,15 @@
 import {
   AI_DIFFICULTIES,
   AI_PERSONALITIES,
+  FACTION_IDS,
+  FACTIONS,
   PLAYER_COLOR_IDS,
   PLAYER_COLORS,
   SKIRMISH_MAP,
   skirmishMapById,
   type AiDifficultyId,
   type AiPersonalityId,
+  type FactionId,
   type PlayerColorId,
 } from '@roe/game-data';
 import { startSlotsOf } from '@roe/shared';
@@ -56,6 +59,11 @@ function Select<T extends string>({ label, value, options, disabled, onChange }:
 const named = <T extends string>(catalog: Readonly<Record<T, { name: string }>>) =>
   (Object.keys(catalog) as T[]).map((id) => [id, catalog[id].name] as const);
 
+/** The factions that can be played (the interface leaves out those that are data only). */
+const FACTION_OPTIONS = FACTION_IDS.filter((id) => FACTIONS[id].playable).map(
+  (id) => [id, FACTIONS[id].name] as const,
+);
+
 const TEAMS = ['1', '2', '3', '4'].map((t) => [t, `Team ${t}`] as const);
 
 interface SeatRowProps {
@@ -87,6 +95,15 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           {who}
         </label>
       </th>
+      <td>
+        <Select<FactionId>
+          label={`${who}: faction`}
+          value={seat.faction}
+          options={FACTION_OPTIONS}
+          disabled={off}
+          onChange={(faction) => onChange({ faction })}
+        />
+      </td>
       <td>
         {human ? (
           <span className="setup-muted">Human</span>
@@ -161,6 +178,7 @@ export function SkirmishSetup({ onStart }: { onStart: (query: string) => void })
         <thead>
           <tr>
             <th scope="col">Player</th>
+            <th scope="col">People</th>
             <th scope="col">Difficulty</th>
             <th scope="col">Personality</th>
             <th scope="col">Team</th>

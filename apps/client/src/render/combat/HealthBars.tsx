@@ -3,6 +3,7 @@ import {
   CHARACTER_PACK,
   isWall,
   MONSTER_PACK,
+  ORC_PACK,
   SIEGE_MODELS,
   SIEGE_SIZE,
   type UnitKind,
@@ -51,6 +52,7 @@ const FIGHTER_MODELS: Partial<Record<UnitKind, { height: number; scale: number }
   ...CHARACTER_PACK.heroes,
   ...CHARACTER_PACK.monsters,
   ...MONSTER_PACK.monsters,
+  ...ORC_PACK.units,
 };
 
 /** Standing height (world units) of each kind, for placing its bar above the head. */

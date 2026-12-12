@@ -13,6 +13,9 @@ import {
 /** Buildings with a door in the middle of their front. */
 const WITH_DOORSTEP: readonly BuildingId[] = [
   'townHall',
+  'orcHall',
+  'orcBurrow',
+  'orcWarcamp',
   'house',
   'mill',
   'bakery',

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import {
   CHARACTER_PACK,
   MONSTER_PACK,
+  ORC_PACK,
   RIG_MEDIUM,
   type AnimationClipRef,
   type CharacterAnimation,
@@ -41,7 +42,8 @@ type SoldierKind =
   | keyof typeof CHARACTER_PACK.soldiers
   | keyof typeof CHARACTER_PACK.heroes
   | keyof typeof CHARACTER_PACK.monsters
-  | keyof typeof MONSTER_PACK.monsters;
+  | keyof typeof MONSTER_PACK.monsters
+  | keyof typeof ORC_PACK.units;
 
 /** The character model of each villager kind. */
 const VILLAGERS: Record<VillagerKind, CharacterModel> = {
@@ -53,20 +55,21 @@ const SOLDIERS: Record<SoldierKind, SoldierModel> = {
   ...CHARACTER_PACK.heroes,
   ...CHARACTER_PACK.monsters,
   ...MONSTER_PACK.monsters,
+  ...ORC_PACK.units,
 };
 const SOLDIER_KINDS = Object.keys(SOLDIERS) as SoldierKind[];
 
 /** What every baked character has: a model and named clips. */
 interface Animated<K extends string> {
   model: string;
-  animations: Readonly<Record<K, AnimationClipRef>>;
+  animations: Readonly<Partial<Record<K, AnimationClipRef>>>;
 }
 
 const url = (file: string) => publicUrl(`${CHARACTER_PACK.dir}${file}`);
 
 /** Model and animation library URLs of a character (the clip files are shared). */
 function characterUrls(character: Animated<string>) {
-  const files = Object.values<AnimationClipRef>(character.animations).flatMap((a) => [
+  const files = (Object.values(character.animations) as AnimationClipRef[]).flatMap((a) => [
     a.file,
     ...(a.upperBody ? [a.upperBody.file] : []),
     ...(a.then ? [a.then.file] : []),
@@ -201,11 +204,11 @@ function useVillagerInstances(kind: VillagerKind) {
 /** Loads one soldier character, its clips and gear (suspends), then bakes them once. */
 function useSoldierInstances(kind: SoldierKind) {
   const soldier = SOLDIERS[kind];
-  const { scene, clips } = useCharacterClips<SoldierAnimation>(soldier);
+  const { scene, clips } = useCharacterClips<SoldierAnimation | 'work'>(soldier);
   const weapons = useWeaponModels();
   return useMemo(() => {
     if (!scene) throw new Error(`${kind} model missing`);
-    const baked = bakeCharacter<SoldierAnimation>(scene, clips, {
+    const baked = bakeCharacter<SoldierAnimation | 'work'>(scene, clips, {
       hiddenMeshes: soldier.hiddenMeshes,
       fps: CHARACTER_PACK.bakeFps,
     });

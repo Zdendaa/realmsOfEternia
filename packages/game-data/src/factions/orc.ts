@@ -11,8 +11,8 @@ import type { FactionDefinition } from './types.js';
 export const ORC_FACTION = {
   id: 'orc',
   name: 'Orcs',
-  // Data only until the client has their menus, icons and voices (C.8c).
-  playable: false,
+  // Playable since C.8c (menus, icons, units); the voices wait for sound files.
+  playable: true,
   buildings: [
     'orcHall',
     'orcBurrow',

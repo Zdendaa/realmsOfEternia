@@ -51,6 +51,7 @@ export {
 } from './factions/types.js';
 export { CAVE_RULES } from './cave/rules.js';
 export { MONSTER_PACK } from './assets/monsterPack.js';
+export { ORC_PACK } from './assets/orcPack.js';
 export {
   DECORATION_BODIES,
   FOREST_PACK,

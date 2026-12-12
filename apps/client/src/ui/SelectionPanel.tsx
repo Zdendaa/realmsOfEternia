@@ -12,6 +12,13 @@ import {
   UNITS,
   type ProductionDefinition,
   type ResourceId,
+  buildingOfRole,
+  isHallBuilding,
+  isSerfKind,
+  unitOfRole,
+  type BuildingId,
+  type FactionId,
+  type UnitKind,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE } from '@roe/shared';
 import {
@@ -37,6 +44,7 @@ import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
 import { MarketPanel } from './market/MarketPanel';
 import { LibraryPanel } from './research/LibraryPanel';
+import { useLocalFaction } from '../state/localFaction';
 import { Upgraded } from './research/Upgraded';
 import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
@@ -49,17 +57,28 @@ const GATE_MESSAGES: Partial<Record<CommandIssue, string>> = {
   gameOver: 'The game is over.',
 };
 
-const ISSUE_MESSAGES: Partial<Record<CommandIssue, string>> = {
-  unitLimit: `You already have ${UNITS.serf.maxPerPlayer} serfs.`,
-  underConstruction: 'The Town Hall is not finished yet.',
+/** What the recruit panel says, in the faction's words (its hall, its serf, its housing). */
+const issueMessages = (faction: FactionId): Partial<Record<CommandIssue, string>> => ({
+  unitLimit: `You already have ${UNITS[serfOf(faction)].maxPerPlayer} ${UNITS[serfOf(faction)].name.toLowerCase()}s.`,
+  underConstruction: `The ${BUILDINGS[hallOf(faction)].name} is not finished yet.`,
   notOwner: 'This building belongs to someone else.',
-  noHousing: 'No free housing: build a house first.',
+  noHousing: `No free housing: build a ${BUILDINGS[housingOf(faction)].name.toLowerCase()} first.`,
   notEnoughResources: 'Not enough food.',
-};
+});
+
+const serfOf = (faction: FactionId) => unitOfRole(faction, 'serf') as UnitKind;
+const hallOf = (faction: FactionId) => buildingOfRole(faction, 'hall') as BuildingId;
+const housingOf = (faction: FactionId) => buildingOfRole(faction, 'housing') as BuildingId;
 
 /** Why recruiting is not possible right now (checked live, so the button can be disabled). */
-function recruitBlocker(serfs: number, used: number, capacity: number, foodShort: boolean) {
-  if (serfs >= UNITS.serf.maxPerPlayer) return 'unitLimit';
+function recruitBlocker(
+  faction: FactionId,
+  serfs: number,
+  used: number,
+  capacity: number,
+  foodShort: boolean,
+) {
+  if (serfs >= UNITS[serfOf(faction)].maxPerPlayer) return 'unitLimit';
   if (used >= capacity) return 'noHousing';
   if (foodShort) return 'notEnoughResources';
   return null;
@@ -75,14 +94,22 @@ function TownHallActions({ buildingId }: { buildingId: number }) {
   const summary = useGameStore((s) => {
     const { used, capacity } = populationOf(s.state, LOCAL_PLAYER);
     let serfs = 0;
-    for (const u of s.state.units) if (u.type === 'serf' && u.ownerId === LOCAL_PLAYER) serfs++;
+    for (const u of s.state.units) if (isSerfKind(u.type) && u.ownerId === LOCAL_PLAYER) serfs++;
     return `${serfs},${used},${capacity}`;
   });
   const [serfs = 0, used = 0, capacity = 0] = summary.split(',').map(Number);
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
 
-  const cost = UNITS.serf.cost;
-  const blocker = recruitBlocker(serfs, used, capacity, missingResources(stock, cost).length > 0);
+  const faction = useLocalFaction();
+  const unit = UNITS[serfOf(faction)];
+  const cost = unit.cost;
+  const blocker = recruitBlocker(
+    faction,
+    serfs,
+    used,
+    capacity,
+    missingResources(stock, cost).length > 0,
+  );
   const issue = blocker ?? rejected;
 
   const recruit = () => {
@@ -93,7 +120,7 @@ function TownHallActions({ buildingId }: { buildingId: number }) {
   return (
     <>
       <p className="selection-meta">
-        Serfs: {serfs} · population {used} / {capacity}
+        {unit.name}s: {serfs} · population {used} / {capacity}
       </p>
       <div className="selection-action-row">
         <button
@@ -102,11 +129,11 @@ function TownHallActions({ buildingId }: { buildingId: number }) {
           onClick={recruit}
           disabled={blocker !== null}
         >
-          Recruit serf
+          Recruit {unit.name.toLowerCase()}
         </button>
         <CostList cost={cost} stock={stock} />
       </div>
-      {issue && <p className="selection-issue">{ISSUE_MESSAGES[issue] ?? issue}</p>}
+      {issue && <p className="selection-issue">{issueMessages(faction)[issue] ?? issue}</p>}
     </>
   );
 }
@@ -420,7 +447,7 @@ function BuildingSelection() {
         <UpgradePanel buildingId={building.id} type={building.type} />
       )}
       {own && gateFor(building.type) && <GateAction building={building} />}
-      {own && building.type === 'townHall' && building.status === 'complete' && (
+      {own && isHallBuilding(building.type) && building.status === 'complete' && (
         <TownHallActions buildingId={building.id} />
       )}
       {own && building.status === 'complete' && trainsOf(building.type).length > 0 && (

@@ -69,7 +69,7 @@ export interface SoldierInstances {
  * - the soldier's gear is always shown.
  */
 export function createSoldierInstances(
-  baked: BakedCharacter<SoldierAnimation>,
+  baked: BakedCharacter<SoldierAnimation | 'work'>,
   capacity: number,
   kind: UnitKind,
   soldier: SoldierModel,
@@ -90,10 +90,13 @@ export function createSoldierInstances(
   let matrices: ReturnType<typeof dirtyAttribute> | null = null;
 
   const walkRate = strideRate(baked.clips.walk, soldier, UNITS[kind].speed);
-  const attack = attackOf(kind) as AttackDefinition;
+  // Peons have no attack: their "attack" clip is never played by the simulation.
+  const attack = attackOf(kind) as AttackDefinition | undefined;
   // Clip seconds per real second during an attack: the hit frame lands on the strike.
-  const attackSpeed = soldier.attackHitAt / attack.windup;
+  const attackSpeed = attack ? soldier.attackHitAt / attack.windup : 1;
   const attackClip = baked.clips.attack;
+  /** Looped while the unit works (a Peon); only some models have it. */
+  const workClip = (baked.clips as Partial<typeof baked.clips>).work;
 
   const material = makeBakedSkinMaterial(
     baked.material,
@@ -131,6 +134,13 @@ export function createSoldierInstances(
         onceAt(attackClip, clipTime, fps, animValues);
         return;
       }
+    }
+    if (workClip && unit.activity === 'working') {
+      animValues[0] = workClip.start;
+      animValues[1] = workClip.frames;
+      animValues[2] = (unit.id * 0.37) % workClip.duration;
+      animValues[3] = 1;
+      return;
     }
     const name: SoldierAnimation =
       unit.activity === 'attacking' ? 'ready' : unit.activity === 'walking' ? 'walk' : 'idle';

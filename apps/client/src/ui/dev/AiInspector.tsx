@@ -6,6 +6,8 @@ import {
   PLAYER_COLORS,
   TECHNOLOGIES,
   UNITS,
+  isHallBuilding,
+  isSerfKind,
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId } from '@roe/shared';
 import {
@@ -143,7 +145,7 @@ function serfLine(state: GameState, player: PlayerId): string {
   const { world } = useGameStore.getState();
   const count = { wood: 0, stone: 0, building: 0, idle: 0, other: 0 };
   for (const unit of state.units) {
-    if (unit.ownerId !== player || unit.type !== 'serf') continue;
+    if (unit.ownerId !== player || !isSerfKind(unit.type)) continue;
     if (unit.task.kind === 'gather') {
       const kind = world.decorations[unit.task.nodeId]?.kind;
       count[kind === 'rock' ? 'stone' : 'wood']++;
@@ -165,7 +167,7 @@ function AiEntry({ player, ai }: { player: PlayerId; ai: AiState }) {
 
   const toggle = () => {
     watch(watching ? null : player);
-    const hall = state.buildings.find((b) => b.type === 'townHall' && b.ownerId === player);
+    const hall = state.buildings.find((b) => isHallBuilding(b.type) && b.ownerId === player);
     if (!watching && hall) cameraRig.current?.lookAt(hall.x, hall.z);
   };
 

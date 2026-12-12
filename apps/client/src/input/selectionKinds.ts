@@ -1,4 +1,4 @@
-import { attackOf } from '@roe/game-data';
+import { attackOf, isSerfKind } from '@roe/game-data';
 import type { EntityId } from '@roe/shared';
 import { isAlive } from '@roe/sim';
 import { useGameStore } from '../state/gameStore';
@@ -21,7 +21,7 @@ export function selectionKinds(ids: readonly EntityId[] = useSelectionStore.getS
       kinds.fighters = true;
       if (!attackOf(unit.type)?.buildingsOnly) kinds.hitsUnits = true;
     }
-    if (unit.type === 'serf') kinds.serfs = true;
+    if (isSerfKind(unit.type)) kinds.serfs = true;
     if (kinds.hitsUnits && kinds.serfs) break;
   }
   return kinds;
