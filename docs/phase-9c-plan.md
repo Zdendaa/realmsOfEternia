@@ -86,7 +86,7 @@ The owner approved the cave-as-basin design and the stop after C.7, chose **a ca
 5. **Players on the cave map.** With 3 entrances and 4 starts it can't be symmetric. Recommended: plan it for 2–3 players first (two opposite corners symmetric, or three starts with one entrance each), and allow 4 only if the route check shows start-to-entrance distances within the same tolerance Shrine Isles had (3–9 %).
 6. **Where to stop.** Recommended: C.0–C.7 first, then play it before deciding on 9b and the playable Orcs (the part with the most risk and the least visible change for the cave itself).
 
-C.5 has its own design for review: [phase-9c-c5-design.md](phase-9c-c5-design.md).
+The rows 9b, C.8 and C.9 above are superseded by [phase-9b-plan.md](phase-9b-plan.md) (2026-12-12). C.5 has its own design for review: [phase-9c-c5-design.md](phase-9c-c5-design.md).
 
 ## 8. Not in this slice
 

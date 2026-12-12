@@ -262,7 +262,7 @@ Three upgrade levels with visual architectural changes, the research system, unl
 
 ### Phase 9b – AI ready for more factions
 
-Audit the computer players (and whatever else needs it) for hardcoding of the human faction: building and unit ids in the managers, build orders, army shares, strength values. What differs by faction becomes data, before a second faction exists.
+Audit the computer players (and whatever else needs it) for hardcoding of the human faction: building and unit ids in the managers, build orders, army shares, strength values. What differs by faction becomes data, before a second faction exists. Planned in [phase-9b-plan.md](phase-9b-plan.md) together with the playable Orcs and, after them, a dragon the player owns (2026-12-12, awaiting approval).
 
 ### Phase 9c – Second faction and dragons
 
