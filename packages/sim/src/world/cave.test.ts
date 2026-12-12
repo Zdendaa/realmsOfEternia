@@ -18,6 +18,7 @@ import {
 } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { aiKnowledge } from '../ai/knowledge.js';
+import { MONSTER_PLAYER } from '../combat/hostility.js';
 import { createSimContext } from '../context/simContext.js';
 import {
   cellCenter,
@@ -347,6 +348,8 @@ describe('The Deep', () => {
       const first = initial.nextEntityId;
       const withMine = {
         ...initial,
+        // The orcs that guard the ore are beaten already (this is about the walk, not the fight).
+        units: initial.units.filter((u) => u.ownerId !== MONSTER_PLAYER),
         buildings: [
           ...initial.buildings,
           at(first, 'ironMine', deposit.x, deposit.z),

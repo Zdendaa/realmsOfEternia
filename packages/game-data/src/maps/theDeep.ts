@@ -1,4 +1,4 @@
-import type { CaveDefinition, DepositDefinition, MapDefinition } from '@roe/shared';
+import type { CaveDefinition, CampDefinition, DepositDefinition, MapDefinition } from '@roe/shared';
 import {
   CORNER_SLOTS,
   homeCamps,
@@ -60,9 +60,54 @@ const caveDeposits: DepositDefinition[] = [
 ];
 
 /**
+ * The orcs that guard the ore and the dragon's chamber, in the cave's coordinates. Worth (by
+ * the computer players' reckoning: grunt 14, thrower 9, brute 32) a little less than the
+ * skeletons guarding the starts' own ore, and the lair's guard a good deal more: heroes with
+ * eight to ten soldiers should take a deposit's guard, and a bigger army the lair's. The
+ * dragon itself comes in a later step and sleeps in the chamber's middle, the south-west
+ * of the floor, where no ramp comes.
+ */
+const caveCamps: CampDefinition[] = [
+  ...[
+    { x: 26, z: 2 },
+    { x: -2, z: -26 },
+  ].map(({ x, z }) => ({
+    x,
+    z,
+    units: [
+      { unit: 'orcGrunt', count: 5 },
+      { unit: 'orcThrower', count: 3 },
+      { unit: 'orcBrute', count: 2 },
+    ],
+  })),
+  ...[
+    { x: -26, z: -2 },
+    { x: 2, z: 26 },
+  ].map(({ x, z }) => ({
+    x,
+    z,
+    units: [
+      { unit: 'orcGrunt', count: 6 },
+      { unit: 'orcThrower', count: 4 },
+      { unit: 'orcBrute', count: 2 },
+    ],
+  })),
+  {
+    x: -19,
+    z: 19,
+    ring: 7,
+    units: [
+      { unit: 'orcGrunt', count: 4 },
+      { unit: 'orcThrower', count: 3 },
+      { unit: 'orcBrute', count: 2 },
+    ],
+  },
+];
+
+/**
  * The cave map for 2–3 players: each start has its own ore, camps and quarries like on Four
  * Corners, and a mountain stands in the middle. No mission: the last side with a Town Hall
- * wins. The cave holds ore anyone may mine; camps, the dragon and the rest are later steps of Phase 9c.)
+ * wins. The cave holds ore anyone may mine, guarded by orcs; the dragon and the rest are later steps of Phase 9c.)
  */
 export const THE_DEEP_MAP = {
   id: 'the-deep',
@@ -76,7 +121,7 @@ export const THE_DEEP_MAP = {
   startSlots: SLOTS,
   levelDeposits: true,
   deposits: [...firstSlots(homeDeposits, 2), ...caveDeposits],
-  camps: firstSlots(homeCamps, 2),
+  camps: [...firstSlots(homeCamps, 2), ...caveCamps],
   cave,
   groves: [...firstSlots(homeGroves, 3), ...firstSlots(outerQuarries, 2)],
   decorations: [

@@ -7,6 +7,7 @@ import {
   abilityOf,
   PROTOTYPE_SETTLEMENT,
   UNITS,
+  type SettlementLayout,
   type AbilityId,
   type UnitKind,
 } from '@roe/game-data';
@@ -103,10 +104,16 @@ export function skirmish(
   limitSeconds = 240,
   /** The heroes' experience at the start. */
   experience = 0,
+  where: {
+    /** The village layout (the prototype's by default). */
+    settlement?: SettlementLayout;
+    /** Where the soldiers appear (beside the prototype's Town Hall by default). */
+    armyAt?: Vec2;
+  } = {},
 ): SkirmishResult {
   // A fight at a camp has no wave marching into it.
   const mission = 'wave' in fight ? map.mission : { ...map.mission, triggers: [] };
-  const world = createWorld({ ...map, mission }, PROTOTYPE_SETTLEMENT);
+  const world = createWorld({ ...map, mission }, where.settlement ?? PROTOTYPE_SETTLEMENT);
   let state = createInitialState(world, { owner: 'alice' });
   const ctx = createSimContext(world, state, { dev: true });
   const step = (...commands: Command[]) => {
@@ -117,7 +124,15 @@ export function skirmish(
     ).state;
   };
   for (const [unit, count] of Object.entries(army) as [UnitKind, number][]) {
-    if (count > 0) step({ type: 'debugSpawn', unit, count, x: 5, z: 4, owner: 'alice' });
+    if (count > 0)
+      step({
+        type: 'debugSpawn',
+        unit,
+        count,
+        x: where.armyAt?.x ?? 5,
+        z: where.armyAt?.z ?? 4,
+        owner: 'alice',
+      });
   }
   if (experience > 0) {
     const unitIds = state.units.filter((u) => u.hero).map((u) => u.id);
