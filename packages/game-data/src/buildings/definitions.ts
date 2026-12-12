@@ -797,6 +797,8 @@ export const BUILDINGS = {
         windup: 0,
         range: 12,
         projectileSpeed: 18,
+        // Magic finds fliers: the tower that counters them best.
+        bonus: { air: 1.5 },
       },
       launchHeight: 6.4,
       slow: { factor: 0.5, seconds: 2.5 },
@@ -832,6 +834,8 @@ export const BUILDINGS = {
         windup: 0,
         range: 11,
         projectileSpeed: 16,
+        // Its burst falls on the ground.
+        air: false,
       },
       launchHeight: 6.4,
       splash: { radius: 1.7 },

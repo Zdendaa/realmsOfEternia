@@ -24,6 +24,7 @@ function limits(attack: AttackDefinition) {
   return [
     attack.buildingsOnly && 'Hits buildings only, never units.',
     attack.minRange !== undefined && `Can’t hit anything closer than ${attack.minRange}.`,
+    attack.air === false && 'Can’t hit fliers.',
     attack.splash && 'Hits everything around where its shot lands; moving units dodge.',
   ].filter((line): line is string => typeof line === 'string');
 }
@@ -36,6 +37,7 @@ const CLASS_NAMES: Record<ArmorClass, string> = {
   monster: 'monsters',
   cavalry: 'cavalry',
   siege: 'siege engines',
+  air: 'fliers',
 };
 
 /** "Strong against infantry (×1.5)" lines from an attack's bonuses. */

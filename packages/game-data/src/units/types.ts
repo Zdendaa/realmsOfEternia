@@ -25,6 +25,12 @@ export interface UnitDefinition {
   maxPerPlayer: number;
   /** The technology that unlocks it; absent: available from the start. */
   requires?: TechId;
+  /**
+   * A flier: it moves in a straight line over walls, water and buildings, ground units
+   * can't hit it with melee or ground-only attacks, and it keeps out of caves. Height is
+   * cosmetic (client): the simulation stays two-dimensional.
+   */
+  flying?: true;
   /** The player can select it and give it orders (workers run on their own). */
   controllable: boolean;
   /** Health, armor and (for fighting units) the attack. */

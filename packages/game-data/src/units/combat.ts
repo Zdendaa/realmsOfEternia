@@ -4,7 +4,15 @@
  * siege engines. `cavalry` is reserved for 6b.7.
  */
 export type ArmorClass =
-  'villager' | 'infantry' | 'ranged' | 'building' | 'monster' | 'cavalry' | 'siege';
+  | 'villager'
+  | 'infantry'
+  | 'ranged'
+  | 'building'
+  | 'monster'
+  | 'cavalry'
+  | 'siege'
+  /** Fliers (`UnitDefinition.flying`): bonuses against `air` are the counters to them. */
+  | 'air';
 
 /** What an attack hits with: how a blow or shot is told apart (sound, effects). */
 export type Weapon = 'blade' | 'spear' | 'ram' | 'arrow' | 'bolt' | 'rock' | 'magic' | 'fire';
@@ -39,6 +47,11 @@ export interface AttackDefinition {
   siege?: boolean;
   /** It can't hit units at all, and never fights back against them. */
   buildingsOnly?: boolean;
+  /**
+   * Whether it can hit fliers. Absent: ranged attacks can, melee attacks can't. Ground-only
+   * ranged ones (a catapult's rock, a fire tower's splash) say `false`.
+   */
+  air?: boolean;
   /** Nothing closer than this (edge to edge) can be hit. */
   minRange?: number;
   /**
@@ -65,6 +78,10 @@ export interface CombatStats {
   /** Distance (world units, center to center) within which idle units engage enemies. */
   sightRange?: number;
 }
+
+/** Whether `attack` can hit fliers (see `AttackDefinition.air`). */
+export const hitsAir = (attack: Pick<AttackDefinition, 'air' | 'kind'>): boolean =>
+  attack.air ?? attack.kind === 'ranged';
 
 /** What every building counts as when hit: some armor, and the building class. */
 export const BUILDING_COMBAT = { armor: 2, armorClass: 'building' } as const satisfies Pick<

@@ -46,6 +46,8 @@ export interface AbilityDefinition {
   radius: number;
   /** A point may be chosen out of sight (scouting); every other target must be seen. */
   blind?: boolean;
+  /** Its area is on the ground: fliers in it are not affected (enemy effects only). */
+  groundOnly?: boolean;
   effects: readonly AbilityEffect[];
   /** Color of the burst drawn when it takes effect (client). */
   color: string;
@@ -79,6 +81,7 @@ export const ABILITIES = {
     target: 'self',
     range: 0,
     radius: 4.5,
+    groundOnly: true,
     effects: [
       { kind: 'damage', amount: 45 },
       { kind: 'slow', factor: 0.5, seconds: 6 },

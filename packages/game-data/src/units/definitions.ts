@@ -123,7 +123,7 @@ export const UNITS = {
         windup: 0.7,
         range: 9,
         projectileSpeed: 18,
-        bonus: { building: 0.5 },
+        bonus: { building: 0.5, air: 1.5 },
       },
     },
   },
@@ -194,6 +194,8 @@ export const UNITS = {
         projectileSpeed: 9,
         launchHeight: 2 * SIEGE_SIZE.modelScale,
         splash: { radius: 1.5 },
+        // Rocks fall on the ground: they miss anything flying.
+        air: false,
         bonus: { building: 10 },
         siege: true,
       },
@@ -374,7 +376,7 @@ export const UNITS = {
         windup: 0.5,
         range: 8,
         projectileSpeed: 16,
-        bonus: { building: 0.4 },
+        bonus: { building: 0.4, air: 1.3 },
         launchHeight: 1.5,
         shot: { look: 'orb', color: '#8a7a68', size: 0.2 },
       },
@@ -698,6 +700,10 @@ export function isUnitKind(value: unknown): value is UnitKind {
 }
 
 /** Health, armor and attack of a unit kind (widened from the catalog's literal types). */
+/** Whether units of this kind fly (see `UnitDefinition.flying`). */
+export const isFlying = (kind: UnitKind): boolean =>
+  (UNITS[kind] as UnitDefinition).flying === true;
+
 export const combatOf = (kind: UnitKind): CombatStats => UNITS[kind].combat;
 
 /** The attack of a unit kind, or undefined for units that don't fight (villagers). */

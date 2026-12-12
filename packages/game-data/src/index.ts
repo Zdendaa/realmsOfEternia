@@ -213,13 +213,21 @@ export {
   type HeroDefinition,
   type HeroId,
 } from './heroes/definitions.js';
-export { attackOf, combatOf, isUnitKind, UNITS, type UnitKind } from './units/definitions.js';
+export {
+  attackOf,
+  combatOf,
+  isFlying,
+  isUnitKind,
+  UNITS,
+  type UnitKind,
+} from './units/definitions.js';
 export type { UnitDefinition } from './units/types.js';
 export {
   BUILDING_COMBAT,
   BREACH_RULES,
   COMBAT_RULES,
   damageAgainst,
+  hitsAir,
   type ArmorClass,
   type AttackDefinition,
   type CombatStats,
