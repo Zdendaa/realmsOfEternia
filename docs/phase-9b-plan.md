@@ -73,7 +73,7 @@ Same as the cave work, plus two: (1) **Human is identity** (section 2), re-prove
 | **C.8c** | The Orc client: menu, panels, icons, tooltips, faction picker, `?factions=`, dev tools. Playable by hand against a human.                                           | L    | Medium                                                                          | **Yes**: play it                                                              |
 | **C.9**  | Orc AI: build orders, shares, personalities; tournaments human–orc and orc–orc on all three maps; tuning in data. Human-only gate identical.                        | M–L  | Medium: balance; matches getting longer (13 of 24 already reach the limit)      | **Yes**: results and the decision on the dragon                               |
 
-## 8. A dragon of your own (after C.9)
+## 8. A dragon of your own (after C.9) — superseded by [air-units-plan.md](air-units-plan.md) (2026-12-13: a trained flying unit per faction, no egg, the wild dragon stays wild)
 
 The wild dragon already ends in `slain` and pays a bounty. The owned dragon builds on that, mostly with mechanisms that exist:
 
