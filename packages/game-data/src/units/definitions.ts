@@ -573,7 +573,7 @@ export const UNITS = {
     name: 'Wyvern',
     description:
       'A fast flying raider that dives on archers and workers; only ranged fighters can hit it.',
-    cost: { food: 5, iron: 8, gold: 8 },
+    cost: { wood: 6, iron: 8, gold: 10 },
     trainTime: 60,
     speed: 4,
     radius: 0.9,
@@ -581,14 +581,14 @@ export const UNITS = {
     controllable: true,
     flying: true,
     combat: {
-      health: 320,
+      health: 420,
       armor: 2,
       armorClass: 'air',
       sightRange: 13,
       attack: {
         weapon: 'blade',
         kind: 'melee',
-        damage: 34,
+        damage: 40,
         cooldown: 1.8,
         windup: 0.5,
         range: 0.8,

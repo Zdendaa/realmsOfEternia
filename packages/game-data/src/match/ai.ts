@@ -372,7 +372,7 @@ export const AI_PERSONALITIES = {
     reserve: { wood: 10, stone: 6 },
     army: { frontline: 3, pike: 5, ranged: 3 },
     siege: { siegeRam: 2, siegeRanged: 0 },
-    air: 3,
+    air: 1,
     armyScale: 1.25,
     extraQueue: 1,
     attackTimeScale: 0.7,
@@ -531,7 +531,7 @@ export const AI_RULES = {
   /** Seeing an enemy flier (or the building that trains them), it makes sure it has at least this many towers... */
   airTowers: 2,
   /** ...and this many archery ranges (the Orcs' one Warcamp trains everything, so a second Warcamp). */
-  airRanges: 2,
+  airRanges: 1,
   /**
    * Knowing of this many enemy towers, a computer player (Easy excepted) builds this many
    * more catapults than its personality's: they outrange every tower.

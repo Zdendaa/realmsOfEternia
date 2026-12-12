@@ -33,10 +33,10 @@ describe('the personalities and the flier', () => {
     expect(at('balanced')).toBeLessThan(at('defensive'));
   });
 
-  it('want one to three fliers: aggressive most, defensive and balanced two', () => {
-    expect(AI_PERSONALITIES.aggressive.air).toBe(3);
+  it('keep one or two fliers (tuned by tournament: more starved the ground army)', () => {
+    expect(AI_PERSONALITIES.aggressive.air).toBe(1);
     expect(AI_PERSONALITIES.balanced.air).toBe(2);
-    expect(AI_PERSONALITIES.defensive.air).toBeGreaterThan(0);
+    expect(AI_PERSONALITIES.defensive.air).toBe(2);
   });
 
   it('leave the Humans exactly as they were: no flier building in their order', () => {
@@ -127,17 +127,12 @@ describe('a Human computer player that sees air', () => {
     };
   }
 
-  it('makes sure it has two towers and two archery ranges', () => {
-    // (The aggressive one builds no towers, the balanced one a single archery range.)
-    const calmTowers = built(false, 'aggressive');
-    const alarmedTowers = built(true, 'aggressive');
-    expect(calmTowers.towers).toBe(0);
-    expect(alarmedTowers.towers).toBe(2);
-    const calmRanges = built(false, 'balanced');
-    const alarmedRanges = built(true, 'balanced');
-    expect(alarmedRanges.ranges).toBe(calmRanges.ranges + 1);
-    expect(alarmedTowers.refused).toEqual([]);
-    expect(alarmedRanges.refused).toEqual([]);
+  it('makes sure it has two towers (the aggressive one builds none otherwise)', () => {
+    const calm = built(false, 'aggressive');
+    const alarmed = built(true, 'aggressive');
+    expect(calm.towers).toBe(0);
+    expect(alarmed.towers).toBe(2);
+    expect(alarmed.refused).toEqual([]);
   });
 
   it('does nothing of the kind on Easy, which does not answer air', () => {

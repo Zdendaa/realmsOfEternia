@@ -404,7 +404,7 @@ export const TECHNOLOGIES = {
     icon: 'units/wyvern',
     cost: { wood: 8, iron: 6, gold: 6 },
     researchTime: 60,
-    requires: ['clubs2', 'warDrums'],
+    requires: ['clubs2'],
   },
   boarBreeding: {
     id: 'boarBreeding',
