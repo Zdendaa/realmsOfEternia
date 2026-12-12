@@ -15,9 +15,10 @@ import { report } from '../test/bench.js';
 import { createWorld } from '../world/createWorld.js';
 
 /** The orcs alone: the fights below are not about the dragon (it has its own balance tests). */
-const caveWithoutLair = { ...THE_DEEP_MAP.cave } as Partial<typeof THE_DEEP_MAP.cave>;
-delete caveWithoutLair.lair;
-const ORCS_ONLY = { ...THE_DEEP_MAP, cave: caveWithoutLair as typeof THE_DEEP_MAP.cave };
+const caveWithoutLair = Object.fromEntries(
+  Object.entries(THE_DEEP_MAP.cave).filter(([key]) => key !== 'lair'),
+) as unknown as typeof THE_DEEP_MAP.cave;
+const ORCS_ONLY = { ...THE_DEEP_MAP, cave: caveWithoutLair };
 const cave = resolveCave(THE_DEEP_MAP);
 if (!cave) throw new Error('The Deep has no cave');
 const square = toSlotPoint(THE_DEEP_MAP.startSlots[0] as never, { x: 3, z: 0.5 });
