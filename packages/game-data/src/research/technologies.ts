@@ -395,6 +395,17 @@ export const TECHNOLOGIES = {
       },
     ],
   },
+  wyvernTaming: {
+    id: 'wyvernTaming',
+    faction: 'orc',
+    name: 'Wyvern Taming',
+    description: 'The Wyvern Roost, where the horde trains fast flying raiders.',
+    branch: 'military',
+    icon: 'units/wyvern',
+    cost: { wood: 8, iron: 6, gold: 6 },
+    researchTime: 60,
+    requires: ['clubs2', 'warDrums'],
+  },
   boarBreeding: {
     id: 'boarBreeding',
     faction: 'orc',

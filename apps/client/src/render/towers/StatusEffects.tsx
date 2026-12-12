@@ -34,7 +34,7 @@ function emittersOf(effect: 'burning' | 'slowed', lift: number): SmokeEmitter[] 
     if (!unit[effect]) continue;
     // Only units that are drawn (the fog of war hides the others).
     const drawn = renderedUnits.get(unit.id);
-    if (drawn) out.push({ id: unit.id, x: drawn.x, y: drawn.y + lift, z: drawn.z });
+    if (drawn) out.push({ id: unit.id, x: drawn.x, y: drawn.y + drawn.lift + lift, z: drawn.z });
   }
   return out;
 }

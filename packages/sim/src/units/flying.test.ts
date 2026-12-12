@@ -19,42 +19,7 @@ import { FLAT_MAP, TOWN } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
 
-/**
- * No flier exists in the game data yet (the Sky Dragon is step A.3), so the rules are tested
- * with a stand-in registered here: a fast flier with a breath that can hit air, and a
- * dummy with a melee blow that cannot.
- */
-const STAND_IN = {
-  id: 'testFlier',
-  name: 'Test flier',
-  description: 'A stand-in.',
-  material: 'flesh',
-  sight: 12,
-  speed: 3,
-  radius: 0.8,
-  cost: {},
-  maxPerPlayer: 10,
-  controllable: true,
-  experience: 0,
-  flying: true,
-  combat: {
-    health: 200,
-    armor: 0,
-    armorClass: 'air',
-    sightRange: 10,
-    attack: {
-      weapon: 'fire',
-      kind: 'ranged',
-      damage: 10,
-      cooldown: 1,
-      windup: 0.3,
-      range: 6,
-      projectileSpeed: 20,
-    },
-  },
-} as const;
-(UNITS as Record<string, unknown>).testFlier = STAND_IN;
-const FLIER = 'testFlier' as UnitKind;
+import { FLIER, STAND_IN_FLIER as STAND_IN } from '../test/standInFlier.js';
 
 const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 500])) as ResourceAmounts;
 const LAYOUT: SettlementLayout = { ...TOWN, startingSerfs: 0 };

@@ -28,6 +28,7 @@ const SKULL = 'monsters/Orc_Skull.glb';
 const TRIBAL = 'monsters/Tribal.glb';
 const YETI = 'monsters/Yeti.glb';
 const MONKROOSE = 'monsters/Monkroose.glb';
+const DRAGON = 'monsters/Dragon.glb';
 
 /** Skin colors the Peons and Workers vary between: browns, greys, red-brown and slate, few greens. */
 const PEON_SKINS = ['#8a6a4a', '#8d8a82', '#9a5a42', '#5f6c78', '#7a5a40', '#8f9a50'] as const;
@@ -178,8 +179,27 @@ export const ORC_PACK = {
       skins: ['#792b1d', '#5a4a6a', '#6a5a48'],
       weapons: [{ weapon: 'skullStaff', bone: 'Middle1.R' }],
     },
+    // The Wyvern: the younger Quaternius dragon (the cave's wild one is the Evolved model),
+    // smaller, in dark ash and slate skins, with a fast flying walk and a head-first dive.
+    wyvern: {
+      model: DRAGON,
+      hiddenMeshes: [],
+      scale: 0.62,
+      height: 3.2,
+      animations: {
+        idle: { file: DRAGON, clip: 'Flying_Idle' },
+        walk: { file: DRAGON, clip: 'Fast_Flying' },
+        attack: { file: DRAGON, clip: 'Headbutt' },
+        ready: { file: DRAGON, clip: 'Flying_Idle' },
+        death: { file: DRAGON, clip: 'Death' },
+      },
+      attackHitAt: 0.27,
+      tint: { grid: GRID, team: [[4, 24]], profession: [[2, 24]] },
+      skins: ['#5a4a3c', '#4a525c', '#6b3a2c', '#7a7468'],
+      weapons: [],
+    },
   } satisfies Record<
-    'peon' | 'peonWorker' | 'grunt' | 'axethrower' | 'brute' | 'warchief' | 'shaman',
+    'peon' | 'peonWorker' | 'grunt' | 'axethrower' | 'brute' | 'warchief' | 'shaman' | 'wyvern',
     SoldierModel
   >,
 } as const;

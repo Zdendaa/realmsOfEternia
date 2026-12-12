@@ -27,7 +27,7 @@ function unitOnScreen(id: EntityId, camera: Camera, rect: ScreenRect) {
   const unit = renderedUnits.get(id);
   if (!unit) return null;
   const height = isLarge(unit.type) ? LARGE_CENTER_HEIGHT : UNIT_CENTER_HEIGHT;
-  point.set(unit.x, unit.y + height, unit.z).project(camera);
+  point.set(unit.x, unit.y + unit.lift + height, unit.z).project(camera);
   if (point.z > 1 || point.z < -1) return null;
   return {
     reach: isLarge(unit.type) ? LARGE_CLICK_RADIUS : CLICK_RADIUS,

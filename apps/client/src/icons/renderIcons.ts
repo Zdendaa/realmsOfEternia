@@ -43,6 +43,7 @@ function showUnit(id: IconId) {
     type: name as UnitKind,
     x: 0,
     y: 0,
+    lift: 0,
     z: 0,
     heading: 0.15,
     activity: 'idle',

@@ -8,6 +8,8 @@ export interface RenderedUnit {
   x: number;
   /** Ground height under the unit (without animation). */
   y: number;
+  /** Height above the ground of a flier (cosmetic: the simulation is two-dimensional); 0 for the rest. */
+  lift: number;
   z: number;
   /** Facing (Y rotation, radians; 0 = +Z), smoothed toward the walking direction. */
   heading: number;

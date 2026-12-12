@@ -123,6 +123,14 @@ function placeProps(
       put('hideFrame', w / 4 + 0.8, d / 2 + 1.5, -0.25);
       put('bannerPole', -w / 2 - 0.6, d / 2 + 0.4);
       put('bannerCloth', -w / 2 - 0.6, d / 2 + 0.4);
+    } else if (b.type === 'orcRoost') {
+      // The roost: skull poles and a bone rack at its foot, a banner on each side.
+      for (const side of [-1, 1]) {
+        put('skullPole', side * (w / 2 + 1.2), d / 2 + 1.2, side * 0.4);
+        put('bannerPole', side * (w / 2 + 0.6), d / 2 + 0.2);
+        put('bannerCloth', side * (w / 2 + 0.6), d / 2 + 0.2);
+      }
+      put('boneRack', 0, d / 2 + 1.5);
     } else if (b.type === 'library' || b.type === 'siegeWorkshop') {
       put('hideFrame', w / 2 + 1, d / 2 + 0.6, -0.4);
     }

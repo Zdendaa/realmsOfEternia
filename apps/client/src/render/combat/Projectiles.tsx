@@ -108,7 +108,7 @@ export function Projectiles() {
       let end = lastTarget.get(key);
       if (target) {
         end ??= new Vector3();
-        end.set(target.x, target.y + IMPACT_HEIGHT, target.z);
+        end.set(target.x, target.y + target.lift + IMPACT_HEIGHT, target.z);
         lastTarget.set(key, end);
       } else if (!end) {
         // A building: the arrow lands in its wall, at mid height.

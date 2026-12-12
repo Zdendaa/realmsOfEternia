@@ -177,7 +177,7 @@ function createHealthBars() {
       if (unit.deathElapsed !== null || unit.inside) continue;
       const [left, max] = health.get(unit.id) ?? [1, 1];
       if (!all && left >= max && !selected.has(unit.id)) continue;
-      matrix.makeTranslation(unit.x, unit.y + heightOf(unit.type) + BAR_GAP, unit.z);
+      matrix.makeTranslation(unit.x, unit.y + unit.lift + heightOf(unit.type) + BAR_GAP, unit.z);
       if (!write(left / max, friendly(unit.ownerId) ? 1 : 0)) return;
     }
   }

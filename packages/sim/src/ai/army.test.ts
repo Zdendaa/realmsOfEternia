@@ -27,6 +27,7 @@ import { totalStrength } from './strength.js';
 import { army, play, setupOf, type Play } from '../test/aiMatch.js';
 import { UNLOCKS } from '../test/fixtures.js';
 import { rallyPoint } from './targets.js';
+import { FLIER } from '../test/standInFlier.js';
 
 // Whole matches are played headless here.
 vi.setConfig({ testTimeout: 120_000 });
@@ -496,5 +497,38 @@ describe('against a player who does nothing', () => {
     expect(match.state.outcome.human?.result).toBe('lost');
     expect(match.state.outcome['ai-1']?.result).toBe('won');
     expect(match.refused).toEqual([]);
+  });
+});
+
+describe('against fliers', () => {
+  it('never orders melee units to focus a flier, and focuses only with those that can hit it', () => {
+    const { match, at, ids } = expedition('hard');
+    const archers = match.add('ai-1', 'archer', 4, { x: at.x + 2, z: at.z });
+    const mission = match.state.ai['ai-1']?.army.mission as AiMission;
+    const ai = match.state.ai['ai-1'] as AiState;
+    match.remember('ai-1', {
+      army: { ...ai.army, mission: { ...mission, units: [...ids, ...archers] } },
+    });
+    const fliers = match.add('human', FLIER, 3, { x: at.x - 6, z: at.z });
+    match.add('human', 'swordsman', 3, { x: at.x - 9, z: at.z });
+    match.run(seconds(12));
+    expect(match.refused).toEqual([]);
+    for (const given of match.given) {
+      const command = given.command;
+      if (command.type !== 'attack') continue;
+      if (fliers.includes(command.targetId)) {
+        // Only archers may be sent at a flier.
+        expect(command.unitIds.every((id) => archers.includes(id))).toBe(true);
+      }
+    }
+  });
+
+  it('never focuses a flier with an army of melee units, and is not refused', () => {
+    const { match, at } = expedition('hard');
+    const fliers = match.add('human', FLIER, 3, { x: at.x - 6, z: at.z });
+    match.run(seconds(12));
+    expect(match.refused).toEqual([]);
+    const aimed = match.given.flatMap((g) => (g.command.type === 'attack' ? [g.command] : []));
+    expect(aimed.some((c) => fliers.includes(c.targetId))).toBe(false);
   });
 });

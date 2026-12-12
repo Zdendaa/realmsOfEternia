@@ -205,6 +205,7 @@ export const AI_UNIT_STRENGTH = {
   orcGrunt: 14,
   orcThrower: 9,
   orcBrute: 32,
+  wyvern: 28,
   dragon: 150,
 } as const satisfies Record<UnitKind, number>;
 

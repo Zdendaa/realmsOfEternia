@@ -27,6 +27,8 @@ export const BUILDING_ROLES = [
   'meleeTraining',
   'rangedTraining',
   'siegeTraining',
+  /** Where its flying unit is trained (the Humans have none). */
+  'airTraining',
   'library',
   'wall1',
   'wall2',
@@ -53,6 +55,8 @@ export const UNIT_ROLES = [
   'ranged',
   'siegeRam',
   'siegeRanged',
+  /** Its flying unit (the Humans have none). */
+  'air',
   /** The heroes a map hands out, in the order its start slots name them. */
   'heroA',
   'heroB',

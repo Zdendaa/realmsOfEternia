@@ -28,7 +28,7 @@ const CAMP_MAP: MapDefinition = {
         { unit: 'skeletonWarrior', count: 1 },
         { unit: 'skeletonMinion', count: 2 },
         { unit: 'skeletonArcher', count: 1 },
-        { unit: 'wyvern', count: 3 },
+        { unit: 'unicorn', count: 3 },
       ],
     },
   ],

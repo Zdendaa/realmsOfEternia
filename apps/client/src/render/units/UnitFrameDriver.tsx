@@ -10,6 +10,7 @@ import {
 } from '@roe/sim';
 import { useRef } from 'react';
 import { useGameStore } from '../../state/gameStore';
+import { flightLift } from './flight';
 import { simClock } from '../simulation/simClock';
 import { shownAt } from '../fog/knowledge';
 import { renderedUnitList, renderedUnits, type RenderedUnit } from './renderedUnits';
@@ -131,6 +132,7 @@ export function UnitFrameDriver() {
           type: unit.type,
           x,
           y: 0,
+          lift: 0,
           z,
           heading: 0,
           activity: unit.activity,
@@ -192,6 +194,7 @@ export function UnitFrameDriver() {
       const sink =
         r.deathElapsed === null ? 0 : Math.max(0, r.deathElapsed - SINK_START) * SINK_SPEED;
       r.y = ctx.heights.getHeightAt(x, z) - sink;
+      r.lift = flightLift(unit, simClock.time, r.deathElapsed);
       r.activity = unit.activity;
       r.work = workOf(unit, world.decorations);
       r.profession = professionOf(unit, look.buildings);

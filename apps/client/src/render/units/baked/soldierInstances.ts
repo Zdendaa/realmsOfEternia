@@ -174,7 +174,7 @@ export function createSoldierInstances(
         if (unit.type !== kind) continue;
         if (count >= capacity) break;
         const i = count++;
-        position.set(unit.x, unit.y, unit.z);
+        position.set(unit.x, unit.y + unit.lift, unit.z);
         quaternion.setFromAxisAngle(up, unit.heading);
         matrix.compose(position, quaternion, scale);
         matrices.write(i, matrix.elements);

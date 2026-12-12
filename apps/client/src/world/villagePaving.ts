@@ -16,6 +16,7 @@ const WITH_DOORSTEP: readonly BuildingId[] = [
   'orcHall',
   'orcBurrow',
   'orcWarcamp',
+  'orcRoost',
   'house',
   'mill',
   'bakery',

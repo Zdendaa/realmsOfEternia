@@ -563,6 +563,39 @@ export const UNITS = {
       },
     },
   },
+  // The Orcs' flier (Phase A.4): a fast raider that dives on archers and workers. Numbers are
+  // first guesses (docs/air-units-plan.md); duels and tournaments tune them.
+  wyvern: {
+    id: 'wyvern',
+    material: 'flesh',
+    experience: 40,
+    sight: 13,
+    name: 'Wyvern',
+    description:
+      'A fast flying raider that dives on archers and workers; only ranged fighters can hit it.',
+    cost: { food: 5, iron: 8, gold: 8 },
+    trainTime: 60,
+    speed: 4,
+    radius: 0.9,
+    maxPerPlayer: 4,
+    controllable: true,
+    flying: true,
+    combat: {
+      health: 320,
+      armor: 2,
+      armorClass: 'air',
+      sightRange: 13,
+      attack: {
+        weapon: 'blade',
+        kind: 'melee',
+        damage: 34,
+        cooldown: 1.8,
+        windup: 0.5,
+        range: 0.8,
+        bonus: { ranged: 1.5, villager: 1.5, building: 0.5 },
+      },
+    },
+  },
   // Orcs and the dragon (Quaternius Ultimate Monsters): neutral monsters for the cave, never
   // trained. Numbers are first guesses; C.4 (camps) and C.5 (the dragon) tune them.
   orcGrunt: {

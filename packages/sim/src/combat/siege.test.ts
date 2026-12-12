@@ -24,6 +24,7 @@ import { report } from '../test/bench.js';
 import { FLAT_MAP, place, TOWN, UNLOCKS } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createWorld } from '../world/createWorld.js';
+import { FLIER } from '../test/standInFlier.js';
 
 const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 900])) as ResourceAmounts;
 const seconds = (s: number) => Math.round(s * SIMULATION_TICK_RATE);
@@ -282,6 +283,17 @@ describe('catapult', () => {
     expect(g.damage(must(g.at(3, 20)).id)).toBe(g.damage(target.id));
     expect(g.damage(must(g.at(-5, 20)).id)).toBe(0);
     expect(g.unit(own)?.health).toBe(combatOf('ram').health);
+  });
+
+  it('lands on the ground: a flier above the target is not hit by the rock', () => {
+    const g = game();
+    const [victim = 0] = g.spawn('alice', 'swordsman', 0, 20);
+    const [flier = 0] = g.spawn('alice', FLIER, 0.5, 20);
+    const [catapult = 0] = g.spawn('bob', 'catapult', 0, 34);
+    g.order('bob', { type: 'attack', unitIds: [catapult], targetId: victim });
+    g.run(seconds(20), () => (g.unit(victim)?.health ?? 0) < combatOf('swordsman').health);
+    expect(g.unit(victim)?.health).toBeLessThan(combatOf('swordsman').health);
+    expect(g.unit(flier)?.health).toBe(combatOf(FLIER).health);
   });
 
   it('misses a unit that walks away before the rock lands', () => {

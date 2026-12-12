@@ -3,6 +3,7 @@ import { isAnyHall, isUnitRole } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { UnitInstance } from '../state/units.js';
+import { canHit } from '../units/flying.js';
 import type { AiKnowledge } from './knowledge.js';
 import type { AiProposal, ManagerInput } from './manager.js';
 import { buildingStats } from '../research/stats.js';
@@ -184,7 +185,15 @@ function storm(units: readonly UnitInstance[], hall: EntityId): AiProposal[] {
 /** Turns the army on the weakest of several enemies in its fight, one at a time. */
 function focus(input: ManagerInput, mission: AiMission, units: readonly UnitInstance[]) {
   const { knowledge } = input;
-  const foes = knowledge.enemyUnits.filter((u) => within(u, centroid(units), AI_RULES.fightRadius));
+  /** Whether some of the army can hit `foe`: a flier is out of reach of a melee army. */
+  const reachable = (foe: { type: UnitInstance['type'] }) =>
+    units.some((u) => {
+      const attack = attackOf(u.type);
+      return attack && !attack.siege && canHit(attack, foe);
+    });
+  const foes = knowledge.enemyUnits
+    .filter((u) => within(u, centroid(units), AI_RULES.fightRadius))
+    .filter(reachable);
   if (mission.focus !== null && foes.some((u) => u.id === mission.focus)) {
     return { focus: mission.focus, proposals: [] };
   }
@@ -192,6 +201,8 @@ function focus(input: ManagerInput, mission: AiMission, units: readonly UnitInst
   const weakest = foes.reduce((a, b) => (b.health < a.health ? b : a));
   const unitIds = units
     .filter((u) => !attackOf(u.type)?.siege && u.combat?.targetId !== null)
+    // (Only those that can hit it: a melee unit's order against a flier would be refused.)
+    .filter((u) => canHit(attackOf(u.type) as NonNullable<ReturnType<typeof attackOf>>, weakest))
     .filter((u) => u.combat?.targetId !== weakest.id && u.task.kind !== 'cast')
     .map((u) => u.id);
   if (unitIds.length === 0) return { focus: null, proposals: [] };

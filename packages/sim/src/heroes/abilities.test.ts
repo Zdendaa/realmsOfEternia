@@ -24,6 +24,7 @@ import { viewOf } from '../vision/view.js';
 import { createVision, isExplored, isVisible, updateVision } from '../vision/vision.js';
 import { createWorld } from '../world/createWorld.js';
 import { maxHealthOf } from './heroes.js';
+import { FLIER } from '../test/standInFlier.js';
 
 const seconds = (s: number) => Math.round(s * SIMULATION_TICK_RATE);
 
@@ -256,6 +257,16 @@ describe('the Commander', () => {
       return full - health(g, target);
     };
     expect(blow(true)).toBe(Math.round(blow(false) * effect('rally', 'boost').factor));
+  });
+
+  it('Stomp: shakes the ground, so enemy fliers above it are spared', () => {
+    const g = game('warchief', 5);
+    const foe = g.spawn('bob', 'swordsman', 2, 20);
+    const flier = g.spawn('bob', FLIER, 2.5, 20);
+    g.pacify(foe, flier);
+    g.cast('stomp');
+    expect(health(g, foe)).toBeLessThan(combatOf('swordsman').health);
+    expect(health(g, flier)).toBe(combatOf(FLIER).health);
   });
 
   it('Shockwave: hurts and stuns enemies around, sparing its own side', () => {

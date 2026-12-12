@@ -192,7 +192,7 @@ describe('training', () => {
       buildingId: 2,
       unit: 'archer',
     });
-    expect(parseCommand({ type: 'trainUnit', buildingId: 2, unit: 'wyvern' })).toBeNull();
+    expect(parseCommand({ type: 'trainUnit', buildingId: 2, unit: 'unicorn' })).toBeNull();
     expect(parseCommand({ type: 'trainUnit', buildingId: -1, unit: 'archer' })).toBeNull();
     expect(parseCommand({ type: 'cancelTraining', buildingId: 2, index: 0 })).toEqual({
       type: 'cancelTraining',
