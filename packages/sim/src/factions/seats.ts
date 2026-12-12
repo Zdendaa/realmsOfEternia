@@ -3,10 +3,10 @@ import type { PlayerId } from '@roe/shared';
 import type { GameState } from '../state/gameState.js';
 
 /**
- * The faction `player` plays. Every seat is Human until a seat can name its faction (Phase
- * 9b.3, which makes this read the match setup that the state will carry); the computer
- * players already ask through here, so that step changes one function.
+ * The faction `player` plays: the one the match setup gave its seat (`GameState.factions`,
+ * absent in an all-Human match), the Humans otherwise, and for anyone not in the match
+ * (the monsters, a neutral) the Humans too, the faction every rule falls back on.
  */
-export function factionOf(_state: Pick<GameState, 'teams'>, _player: PlayerId): FactionId {
-  return DEFAULT_FACTION;
+export function factionOf(state: Pick<GameState, 'factions'>, player: PlayerId): FactionId {
+  return state.factions?.[player] ?? DEFAULT_FACTION;
 }

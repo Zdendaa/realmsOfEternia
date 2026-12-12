@@ -1,8 +1,11 @@
 import {
   BUILDINGS,
+  buildingForFaction,
   DECORATION_BODIES,
+  DEFAULT_FACTION,
   type BuildingDefinition,
   type BuildingId,
+  type FactionId,
   type SettlementLayout,
 } from '@roe/game-data';
 import {
@@ -130,6 +133,8 @@ export function createWorld(
   map: MapDefinition,
   settlement: SettlementLayout,
   occupied?: readonly number[],
+  /** The faction of a start slot (default: the Humans): it gets its own buildings. */
+  factionOfSlot: (slot: number) => FactionId = () => DEFAULT_FACTION,
 ): SimWorld {
   const issue = missionIssue(map);
   if (issue) throw new Error(`Bad mission on map "${map.id}": ${issue}`);
@@ -137,8 +142,11 @@ export function createWorld(
     .map((slot, index) => ({ ...slot, index }))
     .filter((slot) => occupied?.includes(slot.index) ?? true);
   const settlements = slots.flatMap((slot) =>
-    settlement.buildings.map((placement) => {
-      const definition = BUILDINGS[placement.building];
+    settlement.buildings.flatMap((placement) => {
+      // The village is written in the Humans' buildings; another faction has its own.
+      const building = buildingForFaction(placement.building, factionOfSlot(slot.index));
+      if (building === null) return [];
+      const definition = BUILDINGS[building];
       return {
         definition,
         ...toSlotPoint(slot, placement),

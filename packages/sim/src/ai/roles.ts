@@ -1,6 +1,6 @@
 import {
   buildingOfRole,
-  FACTION_IDS,
+  isHallBuilding,
   unitOfRole,
   type BuildingId,
   type BuildingRole,
@@ -39,5 +39,4 @@ export const isUnitRole = (faction: FactionId, role: UnitRole, type: string): bo
  * may differ from the computer player's own (an enemy Town Hall is the one that decides the
  * game, whatever it is called).
  */
-export const isAnyHall = (type: string): boolean =>
-  FACTION_IDS.some((faction) => buildingOfRole(faction, 'hall') === type);
+export const isAnyHall = isHallBuilding;

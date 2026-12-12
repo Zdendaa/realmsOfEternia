@@ -21,6 +21,6 @@ describe('roles for the computer players', () => {
   });
 
   it('play Human until a seat can say otherwise', () => {
-    expect(factionOf({ teams: {} }, 'anyone')).toBe('human');
+    expect(factionOf({}, 'anyone')).toBe('human');
   });
 });

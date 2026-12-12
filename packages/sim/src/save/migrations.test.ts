@@ -11,6 +11,7 @@ import {
   V5_HASH_AT_SAVE,
   V5_SAVE,
 } from './fixtures/v5TheDeep.js';
+import { V6_HASH_300_LATER, V6_HASH_AT_SAVE, V6_SAVE } from './fixtures/v6TheDeep.js';
 import { hashState } from './hash.js';
 import { canMigrate, MIGRATIONS, OLDEST_SAVE_VERSION } from './migrations.js';
 import { decodeSave, readSaveHead, SAVE_VERSION } from './save.js';
@@ -102,5 +103,38 @@ describe('save migrations', () => {
     const loaded = decodeSave(V4_SAVE, CONTENTS);
     if (!loaded.ok) throw new Error(loaded.issue);
     expect('cave' in loaded.save.state).toBe(false);
+  });
+
+  // A match saved by the code of version 6 (The Deep, both seats naming their faction).
+  describe('a golden save of version 6', () => {
+    it('is really version 6, and every seat names its faction', () => {
+      expect(readSaveHead(V6_SAVE)?.version).toBe(6);
+      const loaded = decodeSave(V6_SAVE, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      expect(loaded.save.setup.seats.map((seat) => seat.faction)).toEqual(['human', 'human']);
+    });
+
+    it('loads with the state as saved, and goes on exactly as the match did', () => {
+      const loaded = decodeSave(V6_SAVE, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      expect(hashState(loaded.save.state)).toBe(V6_HASH_AT_SAVE);
+      const { world } = createMatch(THE_DEEP_MAP, SKIRMISH_SETTLEMENT, loaded.save.setup);
+      let state = loaded.save.state;
+      const ctx = createSimContext(world, state, { visions: ['local'] });
+      for (let i = 0; i < 300; i++) state = stepGame(ctx, state).state;
+      expect(hashState(state)).toBe(V6_HASH_300_LATER);
+    }, 60_000);
+  });
+
+  it('brings older saves to version 6: every seat is Human, nothing else changes', () => {
+    for (const text of [V4_SAVE, V5_SAVE]) {
+      const loaded = decodeSave(text, CONTENTS);
+      if (!loaded.ok) throw new Error(loaded.issue);
+      expect(loaded.save.setup.seats.every((seat) => seat.faction === 'human')).toBe(true);
+      expect('factions' in loaded.save.state).toBe(false);
+    }
+    // The version 5 state is exactly the version 6 one of the same match (the golden hashes agree).
+    expect(V5_HASH_AT_SAVE).toBe(V6_HASH_AT_SAVE);
+    expect(V5_HASH_300_LATER).toBe(V6_HASH_300_LATER);
   });
 });

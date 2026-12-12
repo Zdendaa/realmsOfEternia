@@ -17,11 +17,24 @@ export {
   factionOfBuilding,
   factionOfUnit,
   isFactionId,
+  isHallBuilding,
+  isSerfKind,
+  isWorkerKind,
   NEUTRAL_BUILDINGS,
   NEUTRAL_UNITS,
   unitOfRole,
+  workerKindOf,
   type FactionId,
 } from './factions/factions.js';
+export {
+  buildingForFaction,
+  CANONICAL_FACTION,
+  roleOfBuilding,
+  roleOfUnit,
+  translateBuildingBetween,
+  translateUnitBetween,
+  unitForFaction,
+} from './factions/translate.js';
 export {
   BUILDING_ROLES,
   UNIT_ROLES,

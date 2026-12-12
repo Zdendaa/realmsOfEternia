@@ -1,4 +1,4 @@
-import { productionOf } from '@roe/game-data';
+import { isWorkerKind, productionOf, workerKindOf } from '@roe/game-data';
 import type { EntityId, PlayerId } from '@roe/shared';
 import type { EconomyDraft } from '../economy/draft.js';
 import { housingCapacity, populationUsed } from '../economy/population.js';
@@ -16,13 +16,19 @@ export { WORKER_RULES } from './production/common.js';
 
 /** A new worker for a just-completed production building, at its door. */
 export function createWorker(building: BuildingInstance, id: EntityId): UnitInstance {
-  return createUnit(id, 'worker', building.ownerId, workerDoor(building), {
-    kind: 'work',
-    buildingId: building.id,
-    phase: 'waiting',
-    target: -1,
-    progress: 0,
-  });
+  return createUnit(
+    id,
+    workerKindOf(building.type) ?? 'worker',
+    building.ownerId,
+    workerDoor(building),
+    {
+      kind: 'work',
+      buildingId: building.id,
+      phase: 'waiting',
+      target: -1,
+      progress: 0,
+    },
+  );
 }
 
 /** True for complete, owned production buildings, which get one worker each. */
@@ -49,7 +55,7 @@ export function hireWorkers(
   if (employing === 0) return nextEntityId;
   const staffed = new Set<EntityId>();
   for (const u of units) {
-    if (u.type === 'worker' && u.task.kind === 'work') staffed.add(u.task.buildingId);
+    if (isWorkerKind(u.type) && u.task.kind === 'work') staffed.add(u.task.buildingId);
   }
   // The usual tick: every production building already has its worker.
   if (staffed.size >= employing) return nextEntityId;
@@ -98,7 +104,7 @@ function enemiesNear(
 export const awaitsWorker = (building: BuildingInstance, units: readonly UnitInstance[]) =>
   employsWorker(building) &&
   !units.some(
-    (u) => u.type === 'worker' && u.task.kind === 'work' && u.task.buildingId === building.id,
+    (u) => isWorkerKind(u.type) && u.task.kind === 'work' && u.task.buildingId === building.id,
   );
 
 /** Phases in which a worker is visibly at work (animation and separation weight). */
@@ -124,7 +130,7 @@ export function updateWorkers(
   const byId = new Map(buildings.map((b) => [b.id, b]));
   for (const unit of units) {
     const task = unit.task;
-    if (unit.type !== 'worker' || task.kind !== 'work') continue;
+    if (!isWorkerKind(unit.type) || task.kind !== 'work') continue;
     const building = byId.get(task.buildingId);
     const production =
       building && employsWorker(building) ? productionOf(building.type) : undefined;

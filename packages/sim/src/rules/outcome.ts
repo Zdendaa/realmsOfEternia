@@ -1,4 +1,5 @@
 import type { PlayerId } from '@roe/shared';
+import { isHallBuilding } from '@roe/game-data';
 import { objectivesMet } from '../mission/mission.js';
 import type { GameState } from '../state/gameState.js';
 import type { SimWorld } from '../world/createWorld.js';
@@ -80,7 +81,7 @@ export function decideOutcomes(
   };
   const hasTownHall = (state: GameState, side: readonly PlayerId[]) =>
     state.buildings.some(
-      (b) => b.type === 'townHall' && b.ownerId !== null && side.includes(b.ownerId),
+      (b) => isHallBuilding(b.type) && b.ownerId !== null && side.includes(b.ownerId),
     );
   const sides = sidesOf(next);
   for (const side of sides) {

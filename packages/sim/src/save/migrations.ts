@@ -19,6 +19,15 @@ export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   // 4 → 5: the cave's noise and dragon (`GameState.cave`). Optional, and only maps whose cave
   // has a lair get it, so a version 4 save needs no data changed: just the new stamp.
   4: (save) => save,
+  // 5 → 6: every seat names its faction. Older matches were all Human, and the state of an
+  // all-Human match carries no faction at all, so only the setup gains a field.
+  5: (save) => ({
+    ...save,
+    setup: {
+      ...save.setup,
+      seats: save.setup.seats.map((seat) => ({ ...seat, faction: seat.faction ?? 'human' })),
+    },
+  }),
 };
 
 /** True when a save of this version can be brought to `target`. */

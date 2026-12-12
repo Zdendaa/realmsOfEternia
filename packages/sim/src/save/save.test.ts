@@ -306,7 +306,7 @@ describe('saving a match', () => {
           "x",
           "z",
         ],
-        "version": 5,
+        "version": 6,
       }
     `);
   });

@@ -1,4 +1,4 @@
-import { BUILDINGS } from '@roe/game-data';
+import { BUILDINGS, isSerfKind } from '@roe/game-data';
 import { distanceToFootprint, type EntityId } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import type { EconomyDraft } from '../economy/draft.js';
@@ -38,7 +38,7 @@ export function updateSerfs(
   const byId = new Map<EntityId, BuildingInstance>(buildings.map((b) => [b.id, b]));
   const transit = materialsInTransit(units);
   for (const unit of units) {
-    if (unit.type !== 'serf' || !isAlive(unit)) continue;
+    if (!isSerfKind(unit.type) || !isAlive(unit)) continue;
     const task = unit.task;
     if (task.kind === 'build') {
       updateBuilder(unit, byId.get(task.siteId), buildings, economy, transit);
@@ -119,7 +119,7 @@ function staffEmptySites(buildings: readonly BuildingInstance[], units: UnitInst
     let nearest: UnitInstance | null = null;
     let nearestDistance = Infinity;
     for (const unit of units) {
-      if (unit.type !== 'serf' || unit.ownerId !== site.ownerId || !isAlive(unit)) continue;
+      if (!isSerfKind(unit.type) || unit.ownerId !== site.ownerId || !isAlive(unit)) continue;
       if (unit.task.kind !== 'idle' || unit.movement) continue;
       const distance = distanceToFootprint(footprint, unit.x, unit.z);
       if (distance < nearestDistance) {

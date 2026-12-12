@@ -1,6 +1,10 @@
 import {
   BUILDINGS,
+  FACTIONS,
   GATHER_RULES,
+  isHallBuilding,
+  isSerfKind,
+  unitOfRole,
   gateFor,
   RESOURCE_IDS,
   isBuildingId,
@@ -8,7 +12,9 @@ import {
   UNITS,
   upgradesOf,
   type BuildingId,
+  type FactionDefinition,
   type ResourceAmounts,
+  type UnitKind,
   attackOf,
   isHeroId,
   abilityOf,
@@ -21,6 +27,7 @@ import {
   MARKET_RESOURCES,
   tradesAt,
 } from '@roe/game-data';
+import { factionOf } from '../factions/seats.js';
 import { workRequiredFor } from '../construction/construction.js';
 import { areEnemies } from '../combat/hostility.js';
 import { fireTrigger, nextWaveTrigger, triggersOf } from '../mission/mission.js';
@@ -172,6 +179,8 @@ export type CommandIssue =
   /** The map's mission sends no waves. */
   | 'noWave'
   | 'noCave'
+  /** The building, unit or technology belongs to another faction than the issuer's. */
+  | 'notYourFaction'
   /** The attack target isn't in the issuer's sight (fog of war). */
   | 'notVisible'
   /** Resources are traded only at a Market. */
@@ -221,16 +230,21 @@ const freshCombat = (unit: UnitInstance): UnitInstance['combat'] =>
     anchor: null,
   };
 
+/** The serf of the issuer's faction. */
+const serfOf = (state: GameState, issuer: PlayerId): UnitKind =>
+  unitOfRole(factionOf(state, issuer), 'serf') ?? 'serf';
+
 const findBuilding = (state: GameState, id: EntityId) => state.buildings.find((b) => b.id === id);
 
 function checkRecruit(state: GameState, issuer: PlayerId, command: RecruitSerfCommand) {
   const building = findBuilding(state, command.buildingId);
   if (!building) return fail('noBuilding');
   if (building.ownerId !== issuer) return fail('notOwner');
-  if (building.type !== 'townHall') return fail('notTownHall');
+  if (!isHallBuilding(building.type)) return fail('notTownHall');
   if (building.status !== 'complete') return fail('underConstruction');
-  const serfs = state.units.filter((u) => u.type === 'serf' && u.ownerId === issuer).length;
-  if (serfs >= UNITS.serf.maxPerPlayer) return fail('unitLimit');
+  const serf = serfOf(state, issuer);
+  const serfs = state.units.filter((u) => u.type === serf && u.ownerId === issuer).length;
+  if (serfs >= UNITS[serf].maxPerPlayer) return fail('unitLimit');
   const issues: CommandIssue[] = [];
   if (!hasFreeHousing(populationOf(state, issuer))) issues.push('noHousing');
   if (!canAfford(stockOf(state, issuer), UNITS.serf.cost)) issues.push('notEnoughResources');
@@ -249,7 +263,7 @@ function checkAssign(state: GameState, issuer: PlayerId, command: AssignBuilders
   if (!site) return fail('noBuilding');
   if (site.ownerId !== issuer) return fail('notOwner');
   if (site.status !== 'construction') return fail('notConstructionSite');
-  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => u.type === 'serf');
+  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => isSerfKind(u.type));
   return serfs.length === 0 ? fail('noUnits') : OK;
 }
 
@@ -257,7 +271,7 @@ function checkRepair(state: GameState, issuer: PlayerId, command: RepairCommand)
   const base = checkOwnComplete(state, issuer, command.buildingId);
   if (!base.ok) return base;
   if ((state.buildingDamage[command.buildingId] ?? 0) === 0) return fail('notDamaged');
-  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => u.type === 'serf');
+  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => isSerfKind(u.type));
   return serfs.length === 0 ? fail('noUnits') : OK;
 }
 
@@ -265,7 +279,7 @@ function checkGather(ctx: SimContext, state: GameState, issuer: PlayerId, comman
   if (remainingAmount(ctx.world, state.resourceNodes, command.nodeId) <= 0) {
     return fail('noResource');
   }
-  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => u.type === 'serf');
+  const serfs = ownUnits(state, issuer, command.unitIds).filter((u) => isSerfKind(u.type));
   return serfs.length === 0 ? fail('noUnits') : OK;
 }
 
@@ -566,6 +580,29 @@ function trade(state: GameState, issuer: PlayerId, command: TradeCommand): GameS
   };
 }
 
+/**
+ * Whether what the command asks for is in the issuer's faction: the building it places, the
+ * tower it upgrades to, the unit it trains, the technology it researches. (The Humans' own
+ * list is everything the game had, so an all-Human match never refuses.)
+ */
+function inRoster(state: GameState, issuer: PlayerId, command: Command): boolean {
+  const roster = FACTIONS[factionOf(state, issuer)] as FactionDefinition;
+  switch (command.type) {
+    case 'placeBuilding':
+    case 'placeWall':
+    case 'upgradeTower':
+      return roster.buildings.includes(
+        command.type === 'upgradeTower' ? command.to : command.building,
+      );
+    case 'trainUnit':
+      return roster.units.includes(command.unit);
+    case 'startResearch':
+      return roster.technologies.includes(command.tech);
+    default:
+      return true;
+  }
+}
+
 /** Checks whether `issuer` may execute `command` in `state`. `ctx` must be synced to `state`. */
 export function validateCommand(
   ctx: SimContext,
@@ -577,6 +614,7 @@ export function validateCommand(
   if (state.outcome[issuer] && !command.type.startsWith('debug')) {
     return fail('gameOver');
   }
+  if (!inRoster(state, issuer, command)) return fail('notYourFaction');
   switch (command.type) {
     case 'placeBuilding':
       return checkPlace(ctx, state, issuer, command);
@@ -737,8 +775,9 @@ function placeWall(
 function recruitSerf(state: GameState, issuer: PlayerId, command: RecruitSerfCommand): GameState {
   const townHall = findBuilding(state, command.buildingId) as BuildingInstance;
   const at = spawnPoint(townHall, state.nextEntityId);
-  const serf = atFullHealth(state.research, createUnit(state.nextEntityId, 'serf', issuer, at));
-  const paid = withStock(state, issuer, pay(stockOf(state, issuer), UNITS.serf.cost));
+  const kind = serfOf(state, issuer);
+  const serf = atFullHealth(state.research, createUnit(state.nextEntityId, kind, issuer, at));
+  const paid = withStock(state, issuer, pay(stockOf(state, issuer), UNITS[kind].cost));
   return { ...paid, units: [...state.units, serf], nextEntityId: state.nextEntityId + 1 };
 }
 
@@ -988,7 +1027,7 @@ function sendToWorkSlots(
   site: BuildingInstance,
   assign: (serf: UnitInstance, slot: number) => UnitInstance,
 ): GameState {
-  const serfs = ownUnits(state, issuer, unitIds).filter((u) => u.type === 'serf');
+  const serfs = ownUnits(state, issuer, unitIds).filter((u) => isSerfKind(u.type));
   // Selected serfs already on this building give up their slots first, to be re-sorted.
   const selected = new Set(serfs.map((u) => u.id));
   const others = state.units.filter((u) => !selected.has(u.id));
@@ -1033,7 +1072,7 @@ function gather(ctx: SimContext, state: GameState, issuer: PlayerId, command: Ga
   const node = nodeById(ctx.world, command.nodeId);
   if (!node) return state;
   const serfs = byDistanceTo(
-    ownUnits(state, issuer, command.unitIds).filter((u) => u.type === 'serf'),
+    ownUnits(state, issuer, command.unitIds).filter((u) => isSerfKind(u.type)),
     node,
   );
   const nearby = nodesNear(

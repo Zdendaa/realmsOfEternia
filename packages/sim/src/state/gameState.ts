@@ -1,14 +1,20 @@
 import {
   BUILDINGS,
+  buildingOfRole,
+  DEFAULT_FACTION,
   isBuildingId,
   isTechId,
   isWall,
   productionOf,
   STARTING_RESOURCES,
+  unitForFaction,
+  unitOfRole,
   type BuildingId,
+  type FactionId,
   type ResourceAmounts,
   type ResourceId,
   type TechId,
+  type UnitKind,
 } from '@roe/game-data';
 import {
   toSlotPoint,
@@ -18,7 +24,13 @@ import {
   type PlayerId,
 } from '@roe/shared';
 import type { Teams } from '../combat/hostility.js';
-import { aiPlayersOf, teamsOf, type MatchSetup } from '../match/setup.js';
+import {
+  aiPlayersOf,
+  factionsBySlot,
+  factionsOf,
+  teamsOf,
+  type MatchSetup,
+} from '../match/setup.js';
 import type { AiPlayers } from '../ai/state.js';
 import type { Projectile } from '../combat/projectiles.js';
 import type { TowerCooldowns } from '../combat/towers.js';
@@ -161,6 +173,11 @@ export interface GameState {
   readonly pathDebt: number;
   /** The noise of digging in the map's cave and its dragon; absent on maps with no lair. */
   readonly cave?: CaveState;
+  /**
+   * The faction each player plays, when any is not the Humans; absent in an all-Human match
+   * (so such a state is exactly what it was before factions). Read through `factionOf`.
+   */
+  readonly factions?: Readonly<Record<PlayerId, FactionId>>;
   readonly nextEntityId: EntityId;
 }
 
@@ -219,14 +236,19 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   );
   let nextEntityId = buildings.length + 1;
   const units: UnitInstance[] = [];
+  const slotFactions = setup ? factionsBySlot(setup) : {};
+  const factionOfSlot = (slot: number): FactionId => slotFactions[slot] ?? DEFAULT_FACTION;
   for (const slot of world.slots) {
+    const faction = factionOfSlot(slot.index);
+    const hall = buildingOfRole(faction, 'hall');
+    const serf = unitOfRole(faction, 'serf');
     const townHall = buildings.find(
-      (b, i) => b.type === 'townHall' && world.buildings[i]?.slot === slot.index,
+      (b, i) => b.type === hall && world.buildings[i]?.slot === slot.index,
     );
-    if (!townHall) continue;
+    if (!townHall || serf === null) continue;
     for (let i = 0; i < world.startingSerfs; i++) {
       const at = spawnPoint(townHall, i);
-      units.push(atFullHealth(research, createUnit(nextEntityId++, 'serf', townHall.ownerId, at)));
+      units.push(atFullHealth(research, createUnit(nextEntityId++, serf, townHall.ownerId, at)));
     }
   }
   const teams = setup ? teamsOf(setup) : {};
@@ -277,16 +299,18 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
     reveals: [],
     pathDebt: 0,
     ...(dragon ? { cave: dragon.cave } : {}),
+    ...(setup && factionsOf(setup) ? { factions: factionsOf(setup) } : {}),
     nextEntityId,
   };
   // Each slot's heroes, for the player holding it.
   return world.slots.reduce((withHeroes, slot) => {
     const player = holders[slot.index];
     if (!player) return withHeroes;
-    return (slot.heroes ?? []).reduce(
-      (state, start) => spawnHero(state, start.hero, player, toSlotPoint(slot, start)).state,
-      withHeroes,
-    );
+    return (slot.heroes ?? []).reduce((state, start) => {
+      // The map names the Humans' heroes; another faction has the hero of the same role.
+      const hero = unitForFaction(start.hero as UnitKind, factionOfSlot(slot.index));
+      return hero === null ? state : spawnHero(state, hero, player, toSlotPoint(slot, start)).state;
+    }, withHeroes);
   }, initial);
 }
 

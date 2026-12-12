@@ -1,4 +1,4 @@
-import { isUnitKind } from '@roe/game-data';
+import { isHallBuilding, isUnitKind } from '@roe/game-data';
 import type { EntityId, TriggerAction, Vec2 } from '@roe/shared';
 import type { BuildingInstance } from '../state/gameState.js';
 import { createUnit, type UnitInstance } from '../state/units.js';
@@ -12,7 +12,7 @@ function waveTarget(wave: Wave, buildings: readonly BuildingInstance[]): Vec2 {
   let best: BuildingInstance | null = null;
   let bestSq = Infinity;
   for (const b of buildings) {
-    if (b.type !== 'townHall' || b.ownerId === null || b.ownerId === MONSTER_PLAYER) continue;
+    if (!isHallBuilding(b.type) || b.ownerId === null || b.ownerId === MONSTER_PLAYER) continue;
     const sq = (b.x - wave.x) ** 2 + (b.z - wave.z) ** 2;
     // Buildings are in id order, so the first of equally near ones wins.
     if (sq < bestSq) {

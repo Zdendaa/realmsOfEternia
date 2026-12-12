@@ -15,7 +15,7 @@ import { canMigrate, migrateSave } from './migrations.js';
  * save would no longer fit, and add a step to `MIGRATIONS` (`migrations.ts`) that brings
  * saves of the previous version along, so they keep loading. `save.test.ts` notices.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** What a match is played on. */
 export interface MatchContent {

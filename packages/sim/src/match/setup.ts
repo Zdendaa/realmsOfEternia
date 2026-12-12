@@ -2,13 +2,16 @@ import {
   AI_BEHAVIORS,
   AI_DIFFICULTIES,
   AI_PERSONALITIES,
+  DEFAULT_FACTION,
   isAiDifficultyId,
   isAiPersonalityId,
+  isFactionId,
   isTechId,
   PLAYER_COLORS,
   type AiDifficultyId,
   type AiOverrides,
   type AiPersonalityId,
+  type FactionId,
   type PlayerColorId,
   type SettlementLayout,
   type TechId,
@@ -33,6 +36,8 @@ export type SeatController =
 
 export interface SeatSetup {
   player: PlayerId;
+  /** The faction it plays; absent: the Humans (what every match played before factions). */
+  faction?: FactionId;
   /** Index into the map's start slots. */
   slot: number;
   /** Seats with the same number are allies. */
@@ -102,6 +107,9 @@ export function matchSetupIssue(map: MapDefinition, setup: MatchSetup): string |
     if (!Number.isInteger(seat.slot) || seat.slot < 0 || seat.slot >= slots) {
       return `The map has no start slot ${seat.slot}`;
     }
+    if (seat.faction !== undefined && !isFactionId(seat.faction)) {
+      return `Unknown faction "${String(seat.faction)}"`;
+    }
     if (!Number.isInteger(seat.team) || seat.team < 0) return `Bad team ${seat.team}`;
     if (!Object.hasOwn(PLAYER_COLORS, seat.color)) return `Unknown color "${seat.color}"`;
     const unknownTech = seat.research?.find((tech) => !isTechId(tech));
@@ -115,6 +123,24 @@ export function matchSetupIssue(map: MapDefinition, setup: MatchSetup): string |
     }
   }
   return null;
+}
+
+/** The faction of each seat's start slot; slots nobody holds are not listed. */
+export const factionsBySlot = (setup: MatchSetup): Readonly<Record<number, FactionId>> =>
+  Object.fromEntries(setup.seats.map((seat) => [seat.slot, seat.faction ?? DEFAULT_FACTION]));
+
+/**
+ * The factions that are not the default, by player (absent: the whole match is Human, and
+ * its state carries no `factions` at all, so it is what it was before factions).
+ */
+export function factionsOf(setup: MatchSetup): Readonly<Record<PlayerId, FactionId>> | undefined {
+  const others = setup.seats.filter(
+    (seat) => (seat.faction ?? DEFAULT_FACTION) !== DEFAULT_FACTION,
+  );
+  if (others.length === 0) return undefined;
+  return Object.fromEntries(
+    setup.seats.map((seat) => [seat.player, seat.faction ?? DEFAULT_FACTION]),
+  );
 }
 
 export const teamsOf = (setup: MatchSetup): Teams =>
@@ -152,6 +178,7 @@ export function createMatch(
     map,
     settlement,
     setup.seats.map((seat) => seat.slot),
+    (slot) => factionsBySlot(setup)[slot] ?? DEFAULT_FACTION,
   );
   return { world, state: createInitialState(world, { setup, research: options.research }) };
 }

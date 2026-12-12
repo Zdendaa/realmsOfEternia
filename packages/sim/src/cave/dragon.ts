@@ -1,4 +1,4 @@
-import { CAVE_RULES, combatOf } from '@roe/game-data';
+import { CAVE_RULES, combatOf, isHallBuilding } from '@roe/game-data';
 import type { PlayerId, Vec2 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { Hits } from '../combat/damage.js';
@@ -13,7 +13,7 @@ const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** The Town Hall of `player` the dragon goes for: the first (lowest id) they have. */
 const hallOf = (buildings: readonly BuildingInstance[], player: PlayerId) =>
-  buildings.find((b) => b.type === 'townHall' && b.ownerId === player) ?? null;
+  buildings.find((b) => isHallBuilding(b.type) && b.ownerId === player) ?? null;
 
 /**
  * Whom the dragon hunts: the loudest digger that still has a Town Hall (ties: the first in
@@ -31,7 +31,7 @@ function chooseTarget(
   const players = [
     ...new Set(
       buildings
-        .filter((b) => b.type === 'townHall' && b.ownerId !== null && b.ownerId !== not)
+        .filter((b) => isHallBuilding(b.type) && b.ownerId !== null && b.ownerId !== not)
         .map((b) => b.ownerId as PlayerId),
     ),
   ].sort();

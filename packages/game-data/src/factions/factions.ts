@@ -53,3 +53,21 @@ export function factionOfBuilding(building: BuildingId): FactionId | null {
 export function factionOfUnit(unit: UnitKind): FactionId | null {
   return FACTION_IDS.find((id) => (FACTIONS[id].units as readonly string[]).includes(unit)) ?? null;
 }
+
+/** Whether `type` is the hall of any faction (the Town Hall that decides a game). */
+export const isHallBuilding = (type: string): boolean =>
+  FACTION_IDS.some((faction) => buildingOfRole(faction, 'hall') === type);
+
+/** Whether `kind` is some faction's serf, the unit that builds and gathers. */
+export const isSerfKind = (kind: string): boolean =>
+  FACTION_IDS.some((faction) => unitOfRole(faction, 'serf') === kind);
+
+/** Whether `kind` is some faction's production-building worker. */
+export const isWorkerKind = (kind: string): boolean =>
+  FACTION_IDS.some((faction) => unitOfRole(faction, 'worker') === kind);
+
+/** The worker unit that works in `building`: the one of the faction that owns the building. */
+export function workerKindOf(building: BuildingId): UnitKind | null {
+  const faction = factionOfBuilding(building);
+  return faction === null ? null : unitOfRole(faction, 'worker');
+}
