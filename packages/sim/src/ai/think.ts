@@ -53,7 +53,7 @@ const unchangedOr = (before: AiState, after: AiState) =>
 /** One computer player's decision: what it learns, plans and orders. */
 function decide(ctx: SimContext, state: GameState, player: PlayerId, ai: AiState) {
   const knowledge = aiKnowledge(ctx, state, player);
-  const { difficulty, personality } = playStyle(ai, state.tick);
+  const { difficulty, personality } = playStyle(ai, state.tick, knowledge.faction);
   const input: ManagerInput = {
     knowledge,
     memory: observe(ai, knowledge),

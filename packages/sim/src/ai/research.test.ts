@@ -2,6 +2,7 @@ import {
   AI_PERSONALITIES,
   AI_RULES,
   BUILDINGS,
+  FACTIONS,
   RESOURCE_IDS,
   SKIRMISH_MAP,
   TECH_IDS,
@@ -13,6 +14,7 @@ import {
   type ResourceAmounts,
   type TechId,
 } from '@roe/game-data';
+import { resolvePersonality } from './style.js';
 import { SIMULATION_TICK_RATE, type PlayerId } from '@roe/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { BuildingInstance } from '../state/gameState.js';
@@ -96,7 +98,9 @@ const trained = (match: Play) =>
 
 describe('build orders (game data)', () => {
   it('name only buildings that can be built', () => {
-    for (const { buildOrder } of Object.values(AI_PERSONALITIES)) {
+    for (const id of Object.keys(AI_PERSONALITIES) as AiPersonalityId[]) {
+      const { buildOrder } = resolvePersonality(AI_PERSONALITIES[id], 'human', id);
+      expect(buildOrder.length).toBe(AI_PERSONALITIES[id].buildOrder.length);
       for (const building of buildOrder) expect(BUILDINGS[building].buildable).toBe(true);
     }
   });
@@ -104,12 +108,13 @@ describe('build orders (game data)', () => {
 
 describe('research orders (game data)', () => {
   it('name each technology once, and all that its tower and siege engines need', () => {
-    for (const personality of Object.values(AI_PERSONALITIES)) {
+    for (const id of Object.keys(AI_PERSONALITIES) as AiPersonalityId[]) {
+      const personality = resolvePersonality(AI_PERSONALITIES[id], 'human', id);
       expect(new Set(personality.research).size).toBe(personality.research.length);
       for (const tech of personality.research) expect(TECH_IDS).toContain(tech);
       expect((personality.buildOrder as readonly string[]).includes('library')).toBe(true);
     }
-    expect(AI_PERSONALITIES.defensive.research.slice(0, 3)).toEqual([
+    expect(FACTIONS.human.aiResearch.defensive.slice(0, 3)).toEqual([
       'masonry',
       'mechanics',
       'reinforcedMasonry1',
@@ -192,7 +197,7 @@ describe('researching', () => {
 
   it('puts what its build order is waiting for ahead of its own order', () => {
     const match = scholar({
-      overrides: { personality: { research: ['cropRotation'], buildOrder: ['siegeWorkshop'] } },
+      overrides: { personality: { research: ['cropRotation'], buildOrder: ['siegeTraining'] } },
     });
     match.run(minutes(4));
     expect(ordered(match).slice(0, 2)).toEqual(['engineering', 'cropRotation']);

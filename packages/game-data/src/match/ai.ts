@@ -1,4 +1,4 @@
-import type { BuildingId } from '../buildings/definitions.js';
+import type { BuildingRole, UnitRole } from '../factions/types.js';
 import type { TechId } from '../research/technologies.js';
 import type { ResourceId } from '../resources/definitions.js';
 import type { UnitKind } from '../units/definitions.js';
@@ -162,16 +162,23 @@ export type AiBehavior = (typeof AI_BEHAVIORS)[number];
  */
 export interface AiOverrides {
   difficulty?: Partial<Omit<AiDifficultyDefinition, 'name' | 'thinkSeconds'>>;
-  personality?: Partial<Omit<AiPersonalityDefinition, 'name'>>;
+  personality?: Partial<Omit<AiPersonalityDefinition, 'name'>> & {
+    /** The technologies it researches instead of its faction's list for its personality. */
+    research?: readonly TechId[];
+  };
   off?: readonly AiBehavior[];
 }
 
 /** What serfs can gather by hand. */
 export type GatheredResource = Extract<ResourceId, 'wood' | 'stone'>;
 
-/** The foot soldiers a computer player trains, and its siege engines. */
-export type SoldierKind = Extract<UnitKind, 'swordsman' | 'spearman' | 'archer'>;
-export type SiegeKind = Extract<UnitKind, 'ram' | 'catapult'>;
+/**
+ * The foot soldiers a computer player trains, and its siege engines, by role: each faction
+ * fills a role with its own unit (`FACTIONS`, `unitOfRole`), so a personality's shares mean
+ * the same for every faction.
+ */
+export type ArmyRole = Extract<UnitRole, 'frontline' | 'pike' | 'ranged'>;
+export type SiegeRole = Extract<UnitRole, 'siegeRam' | 'siegeRanged'>;
 
 /** What a unit is worth in a fight, as computer players reckon it (at full health). */
 export const AI_UNIT_STRENGTH = {
@@ -200,7 +207,7 @@ export const AI_UNIT_STRENGTH = {
  * of `flank` bent back from each end, and a gate on the way through.
  */
 export interface AiWallDefinition {
-  building: Extract<BuildingId, 'palisade' | 'stoneWall'>;
+  building: Extract<BuildingRole, 'wall1' | 'wall2'>;
   distance: number;
   halfFront: number;
   flank: number;
@@ -230,9 +237,9 @@ export interface AiPersonalityDefinition {
   /** Stock it likes to have beyond its next building's cost: shortages pull serfs over. */
   reserve: Readonly<Record<GatheredResource, number>>;
   /** How its foot soldiers are shared out, as weights. */
-  army: Readonly<Record<SoldierKind, number>>;
+  army: Readonly<Record<ArmyRole, number>>;
   /** Siege engines it builds once it knows of an enemy base. */
-  siege: Readonly<Record<SiegeKind, number>>;
+  siege: Readonly<Record<SiegeRole, number>>;
   /** The share of its difficulty's soldier limit it keeps (1: all of it). */
   armyScale: number;
   /** Units it queues at a training building beyond its difficulty's number. */
@@ -269,7 +276,7 @@ export interface AiPersonalityDefinition {
    * What it upgrades its towers to, when it can spare it, one step at a time along the
    * way there...
    */
-  towerUpgrade: BuildingId | null;
+  towerUpgrade: BuildingRole | null;
   /** ...and how many of them at most. */
   maxUpgrades: number;
   /**
@@ -278,18 +285,12 @@ export interface AiPersonalityDefinition {
    */
   raidsEconomy: boolean;
   /**
-   * The technologies it researches at its Library, most important first (what one needs
-   * comes before it by itself). What its build order, wall or tower upgrade is waiting
-   * for goes ahead of all of them. It pays for each like anyone.
-   */
-  research: readonly TechId[];
-  /**
    * The buildings it wants, most important first. The n-th mention of a building means
    * it wants n of them, so the list includes what the starting village already has, and
    * whatever is destroyed is rebuilt in this order. Houses aren't listed: it builds them
    * whenever housing runs short. Mines wait until it has seen their deposit unguarded.
    */
-  buildOrder: readonly BuildingId[];
+  buildOrder: readonly BuildingRole[];
 }
 
 export const AI_PERSONALITIES = {
@@ -299,8 +300,8 @@ export const AI_PERSONALITIES = {
     serfs: 16,
     gather: { wood: 3, stone: 2 },
     reserve: { wood: 15, stone: 10 },
-    army: { swordsman: 3, spearman: 3, archer: 4 },
-    siege: { ram: 2, catapult: 1 },
+    army: { frontline: 3, pike: 3, ranged: 4 },
+    siege: { siegeRam: 2, siegeRanged: 1 },
     armyScale: 1,
     extraQueue: 0,
     attackTimeScale: 1,
@@ -317,23 +318,6 @@ export const AI_PERSONALITIES = {
     towerUpgrade: null,
     maxUpgrades: 0,
     raidsEconomy: false,
-    // A bit of everything: better soldiers, then the siege engines and their upgrades.
-    research: [
-      'forgedBlades1',
-      'fletching1',
-      'engineering',
-      'ballistics',
-      'chainMail1',
-      'forgedBlades2',
-      'reinforcedMasonry1',
-      'fletching2',
-      'chainMail2',
-      'sharpAxes',
-      'cropRotation',
-      'drill',
-      'forgedBlades3',
-      'chainMail3',
-    ],
     buildOrder: [
       'lumbermill',
       'mill',
@@ -342,21 +326,21 @@ export const AI_PERSONALITIES = {
       'bakery',
       'field',
       'quarry',
-      'archeryRange',
+      'rangedTraining',
       'goldMine',
       'ironMine',
-      'barracks',
+      'meleeTraining',
       'library',
-      'woodenTower',
-      'storehouse',
-      'woodenTower',
+      'tower1',
+      'storage',
+      'tower1',
       'field',
       'mill',
       'lumbermill',
       'field',
       'bakery',
-      'woodenTower',
-      'siegeWorkshop',
+      'tower1',
+      'siegeTraining',
       'field',
     ],
   },
@@ -366,8 +350,8 @@ export const AI_PERSONALITIES = {
     serfs: 16,
     gather: { wood: 3, stone: 1 },
     reserve: { wood: 10, stone: 6 },
-    army: { swordsman: 3, spearman: 5, archer: 3 },
-    siege: { ram: 2, catapult: 0 },
+    army: { frontline: 3, pike: 5, ranged: 3 },
+    siege: { siegeRam: 2, siegeRanged: 0 },
     armyScale: 1.25,
     extraQueue: 1,
     attackTimeScale: 0.7,
@@ -384,42 +368,28 @@ export const AI_PERSONALITIES = {
     towerUpgrade: null,
     maxUpgrades: 0,
     raidsEconomy: true,
-    // Its soldiers first, and more of them sooner.
-    research: [
-      'forgedBlades1',
-      'chainMail1',
-      'drill',
-      'engineering',
-      'forgedBlades2',
-      'chainMail2',
-      'fletching1',
-      'sharpAxes',
-      'forgedBlades3',
-      'chainMail3',
-      'fletching2',
-    ],
     buildOrder: [
       'lumbermill',
       'mill',
       'field',
       'field',
       'bakery',
-      'archeryRange',
-      'barracks',
+      'rangedTraining',
+      'meleeTraining',
       'ironMine',
       'field',
-      'barracks',
+      'meleeTraining',
       'quarry',
       'goldMine',
       'library',
       'field',
       'bakery',
-      'archeryRange',
+      'rangedTraining',
       'lumbermill',
-      'storehouse',
+      'storage',
       'field',
       'mill',
-      'siegeWorkshop',
+      'siegeTraining',
     ],
   },
   // A ring of towers behind a wall; one big, late attack with catapults.
@@ -428,8 +398,8 @@ export const AI_PERSONALITIES = {
     serfs: 15,
     gather: { wood: 3, stone: 2 },
     reserve: { wood: 15, stone: 14 },
-    army: { swordsman: 3, spearman: 2, archer: 5 },
-    siege: { ram: 1, catapult: 2 },
+    army: { frontline: 3, pike: 2, ranged: 5 },
+    siege: { siegeRam: 1, siegeRanged: 2 },
     armyScale: 0.6,
     extraQueue: 0,
     attackTimeScale: 2.2,
@@ -442,25 +412,11 @@ export const AI_PERSONALITIES = {
     attackGrowth: 40,
     coverStrength: 18,
     towerDistance: 22,
-    wall: { building: 'palisade', distance: 36, halfFront: 14, flank: 8, afterTowers: 2 },
-    towerUpgrade: 'crossbowTower',
+    wall: { building: 'wall1', distance: 36, halfFront: 14, flank: 8, afterTowers: 2 },
+    towerUpgrade: 'towerRanged',
     maxUpgrades: 1,
     raidsEconomy: false,
     // Its fortress first, then the catapults for its one big attack.
-    research: [
-      'masonry',
-      'mechanics',
-      'reinforcedMasonry1',
-      'towerGarrison1',
-      'engineering',
-      'ballistics',
-      'fletching1',
-      'reinforcedMasonry2',
-      'towerGarrison2',
-      'fletching2',
-      'chainMail1',
-      'cropRotation',
-    ],
     buildOrder: [
       'lumbermill',
       'mill',
@@ -469,29 +425,29 @@ export const AI_PERSONALITIES = {
       'bakery',
       'quarry',
       'field',
-      'archeryRange',
-      'woodenTower',
+      'rangedTraining',
+      'tower1',
       'ironMine',
       'goldMine',
       'library',
-      'woodenTower',
-      'storehouse',
+      'tower1',
+      'storage',
       'field',
-      'woodenTower',
-      'woodenTower',
-      'barracks',
-      'woodenTower',
+      'tower1',
+      'tower1',
+      'meleeTraining',
+      'tower1',
       'field',
       'lumbermill',
-      'woodenTower',
+      'tower1',
       'bakery',
-      'woodenTower',
+      'tower1',
       'mill',
-      'woodenTower',
-      'siegeWorkshop',
-      'woodenTower',
+      'tower1',
+      'siegeTraining',
+      'tower1',
       'field',
-      'woodenTower',
+      'tower1',
     ],
   },
 } as const satisfies Record<string, AiPersonalityDefinition>;

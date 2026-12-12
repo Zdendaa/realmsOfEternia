@@ -8,6 +8,7 @@ import {
   type AiDifficultyId,
   type AiPersonalityId,
 } from '@roe/game-data';
+import { resolvePersonality } from './style.js';
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { createSimContext } from '../context/simContext.js';
@@ -122,7 +123,7 @@ describe('the personalities, side by side', () => {
 });
 
 describe('a wall across the way', () => {
-  const wall = AI_PERSONALITIES.defensive.wall;
+  const wall = resolvePersonality(AI_PERSONALITIES.defensive, 'human', 'defensive').wall;
   it('faces the middle of the map from any corner and stays open at its ends', () => {
     if (!wall) throw new Error('the defensive personality has no wall');
     for (const hall of [

@@ -68,7 +68,13 @@ function overridesIssue(overrides: AiOverrides): string | null {
   ] as const;
   for (const [values, known] of sections) {
     for (const [name, value] of Object.entries(values ?? {})) {
-      if (name === 'name' || name === 'thinkSeconds' || !Object.hasOwn(known, name)) {
+      // A personality's research list lives in its faction's record, not on the personality.
+      const research = values === overrides.personality && name === 'research';
+      if (
+        name === 'name' ||
+        name === 'thinkSeconds' ||
+        (!research && !Object.hasOwn(known, name))
+      ) {
         return `A computer player's "${name}" can't be overridden`;
       }
       const isNumber = typeof known[name as keyof typeof known] === 'number';

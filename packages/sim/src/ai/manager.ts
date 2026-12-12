@@ -1,4 +1,5 @@
-import type { AiDifficultyDefinition, AiPersonalityDefinition, BuildingId } from '@roe/game-data';
+import type { AiDifficultyDefinition, BuildingId } from '@roe/game-data';
+import type { ResolvedPersonality } from './style.js';
 import type { EntityId, Rng } from '@roe/shared';
 import type { Command } from '../commands/types.js';
 import type { Budget } from './budget.js';
@@ -17,7 +18,7 @@ export interface ManagerInput {
   knowledge: AiKnowledge;
   /** Its memory, with what this look taught it. */
   memory: AiState;
-  personality: AiPersonalityDefinition;
+  personality: ResolvedPersonality;
   difficulty: AiDifficultyDefinition;
   rng: Rng;
   /** `searchBuildingSpot` for this player, one decision's worth from candidate `from`. */

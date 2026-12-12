@@ -50,7 +50,7 @@ describe('per-AI overrides', () => {
       overrides: { difficulty: { maxSites: 0 }, personality: { attackStrength: 10 } },
     };
     for (const tick of [0, minutes(40)]) {
-      const { difficulty, personality } = playStyle(ai, tick);
+      const { difficulty, personality } = playStyle(ai, tick, 'human');
       expect(difficulty.maxSites).toBe(0);
       expect(difficulty.maxSoldiers).toBe(AI_DIFFICULTIES.easy.maxSoldiers);
       expect(personality.attackStrength).toBe(10);
@@ -85,7 +85,7 @@ describe('per-AI overrides', () => {
     const match = play(
       setupWith({
         difficulty: { maxSoldiers: 3 },
-        personality: { armyScale: 1, buildOrder: ['lumbermill', 'bakery', 'archeryRange'] },
+        personality: { armyScale: 1, buildOrder: ['lumbermill', 'bakery', 'rangedTraining'] },
       }),
     );
     let most = 0;

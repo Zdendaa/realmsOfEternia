@@ -9,10 +9,9 @@ import {
   upgradesOf,
   type BuildingId,
   type ResourceCost,
-  type SoldierKind,
   type UnitKind,
 } from '@roe/game-data';
-import { isUnitRole, roleBuilding } from './roles.js';
+import { isUnitRole, roleBuilding, roleUnit } from './roles.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { affords, sparing, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
@@ -42,7 +41,7 @@ function armyCounts({ knowledge }: ManagerInput): Map<UnitKind, number> {
  * twice the swordsmen against infantry and monsters, and twice the spearmen (who break
  * buildings) against walls and towers.
  */
-function weights(input: ManagerInput): Record<SoldierKind, number> {
+function weights(input: ManagerInput): Partial<Record<UnitKind, number>> {
   const { personality, difficulty, knowledge, memory } = input;
   const result = { ...personality.army };
   if (!difficulty.countersEnemy) return result;
@@ -51,8 +50,14 @@ function weights(input: ManagerInput): Record<SoldierKind, number> {
     const armor = UNITS[u.type].combat.armorClass;
     return armor === 'infantry' || armor === 'siege';
   });
-  if (seen.length > 0 && infantry.length * 2 >= seen.length) result.swordsman *= 2;
-  if (memory.sightings.some((s) => isWall(s.type) || towerOf(s.type))) result.spearman *= 2;
+  const frontline = roleUnit(knowledge.faction, 'frontline');
+  const pike = roleUnit(knowledge.faction, 'pike');
+  if (seen.length > 0 && infantry.length * 2 >= seen.length) {
+    result[frontline] = (result[frontline] ?? 0) * 2;
+  }
+  if (memory.sightings.some((s) => isWall(s.type) || towerOf(s.type))) {
+    result[pike] = (result[pike] ?? 0) * 2;
+  }
   return result;
 }
 
@@ -87,10 +92,10 @@ function training(input: ManagerInput): AiProposal[] {
           towers >= AI_RULES.fortifiedTowers
             ? AI_RULES.extraCatapults
             : 0;
-        const limit = ((personality.siege as Partial<Record<UnitKind, number>>)[kind] ?? 0) + more;
+        const limit = (personality.siege[kind] ?? 0) + more;
         return memory.sightings.length > 0 && have < limit ? have / limit : null;
       }
-      const weight = (share as Partial<Record<UnitKind, number>>)[kind] ?? 0;
+      const weight = share[kind] ?? 0;
       return weight > 0 ? (have + 1) / weight : null;
     };
     let best: { kind: UnitKind; level: number } | null = null;

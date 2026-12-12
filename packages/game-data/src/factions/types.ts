@@ -1,4 +1,5 @@
 import type { BuildingId } from '../buildings/definitions.js';
+import type { AiPersonalityId } from '../match/ai.js';
 import type { TechId } from '../research/technologies.js';
 import type { UnitKind } from '../units/definitions.js';
 
@@ -69,6 +70,12 @@ export interface FactionDefinition {
   units: readonly UnitKind[];
   /** Technologies its Library offers. */
   technologies: readonly TechId[];
+  /**
+   * The technologies each AI personality researches at this faction's Library, most
+   * important first (what one needs comes before it by itself; what a build order, wall or
+   * tower upgrade is waiting for goes ahead of all of them).
+   */
+  aiResearch: Readonly<Record<AiPersonalityId, readonly TechId[]>>;
   buildingRoles: Readonly<Record<BuildingRole, BuildingId | null>>;
   unitRoles: Readonly<Record<UnitRole, UnitKind | null>>;
 }

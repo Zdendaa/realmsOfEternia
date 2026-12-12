@@ -1,14 +1,8 @@
-import {
-  AI_RULES,
-  BUILDINGS,
-  gateFor,
-  isGate,
-  towerOf,
-  type AiWallDefinition,
-} from '@roe/game-data';
+import { AI_RULES, BUILDINGS, gateFor, isGate, towerOf } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import { affords, spend } from './budget.js';
 import type { AiProposal, ManagerInput } from './manager.js';
+import type { ResolvedWall } from './style.js';
 import { canBuild } from './unlocked.js';
 import { isDangerous } from './memory.js';
 import { distanceSq, within } from './strength.js';
@@ -23,7 +17,7 @@ export interface WallLine {
 const even = (value: number) => 2 * Math.round(value / 2);
 
 /** Where the wall crosses the way to the middle of the map. */
-export function wallMiddle(hall: Vec2, wall: AiWallDefinition): Vec2 {
+export function wallMiddle(hall: Vec2, wall: ResolvedWall): Vec2 {
   const step = Math.round(wall.distance / Math.SQRT2);
   return {
     x: Math.round(hall.x) - (Math.sign(hall.x) || 1) * step,
@@ -36,7 +30,7 @@ export function wallMiddle(hall: Vec2, wall: AiWallDefinition): Vec2 {
  * a short flank bent back from each end. It never closes into a ring, so nobody is shut
  * in: attackers have to go around its ends, past the towers, or break through.
  */
-export function wallLines(hall: Vec2, wall: AiWallDefinition): WallLine[] {
+export function wallLines(hall: Vec2, wall: ResolvedWall): WallLine[] {
   const middle = wallMiddle(hall, wall);
   // Toward the middle of the map, along each axis.
   const sx = -(Math.sign(hall.x) || 1);
@@ -56,7 +50,7 @@ export function wallLines(hall: Vec2, wall: AiWallDefinition): WallLine[] {
 const GATE_REACH = 6;
 
 /** Makes the segment on the way into a gate, once it stands, so its own can pass. */
-function gate(input: ManagerInput, wall: AiWallDefinition, middle: Vec2): AiProposal[] {
+function gate(input: ManagerInput, wall: ResolvedWall, middle: Vec2): AiProposal[] {
   const { knowledge } = input;
   const to = gateFor(wall.building);
   if (!to) return [];

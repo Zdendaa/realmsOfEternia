@@ -163,8 +163,8 @@ export {
   type AiRecallRule,
   type AiWallDefinition,
   type GatheredResource,
-  type SiegeKind,
-  type SoldierKind,
+  type ArmyRole,
+  type SiegeRole,
 } from './match/ai.js';
 export {
   PROTOTYPE_SETTLEMENT,

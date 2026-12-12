@@ -23,10 +23,12 @@ import {
   unitOfRole,
   UNITS,
   type BuildingId,
+  type AiPersonalityId,
   type FactionDefinition,
   type UnitKind,
 } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
+import { resolvePersonality } from '../ai/style.js';
 
 const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 const UNIT_KINDS = Object.keys(UNITS) as UnitKind[];
@@ -148,7 +150,8 @@ describe('the human record is what the game does today', () => {
   });
 
   it('covers everything the personalities build, train, research and cast', () => {
-    for (const personality of Object.values(AI_PERSONALITIES)) {
+    for (const id of Object.keys(AI_PERSONALITIES) as AiPersonalityId[]) {
+      const personality = resolvePersonality(AI_PERSONALITIES[id], 'human', id);
       for (const building of personality.buildOrder) expect(human.buildings).toContain(building);
       for (const kind of Object.keys(personality.army)) expect(human.units).toContain(kind);
       for (const kind of Object.keys(personality.siege)) expect(human.units).toContain(kind);
@@ -156,6 +159,29 @@ describe('the human record is what the game does today', () => {
       if (personality.towerUpgrade) expect(human.buildings).toContain(personality.towerUpgrade);
       if (personality.wall) expect(human.buildings).toContain(personality.wall.building);
     }
+  });
+
+  it('resolves the personalities to exactly the ids the game had before factions', () => {
+    const balanced = resolvePersonality(AI_PERSONALITIES.balanced, 'human', 'balanced');
+    expect(balanced.army).toEqual({ swordsman: 3, spearman: 3, archer: 4 });
+    expect(balanced.siege).toEqual({ ram: 2, catapult: 1 });
+    expect(balanced.buildOrder.slice(0, 8)).toEqual([
+      'lumbermill',
+      'mill',
+      'field',
+      'field',
+      'bakery',
+      'field',
+      'quarry',
+      'archeryRange',
+    ]);
+    const defensive = resolvePersonality(AI_PERSONALITIES.defensive, 'human', 'defensive');
+    expect(defensive.wall?.building).toBe('palisade');
+    expect(defensive.towerUpgrade).toBe('crossbowTower');
+    expect(defensive.research.slice(0, 3)).toEqual(['masonry', 'mechanics', 'reinforcedMasonry1']);
+    expect(
+      resolvePersonality(AI_PERSONALITIES.balanced, 'human', 'balanced').towerUpgrade,
+    ).toBeNull();
   });
 
   it('has a strength for every unit a computer player counts', () => {

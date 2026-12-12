@@ -289,7 +289,7 @@ describe('training', () => {
     aware.run(minutes(3));
     expect(trained(aware)).toContain('ram');
     const siege = army(aware.state, 'ai-1').filter((u) => u.type === 'ram');
-    expect(siege.length).toBeLessThanOrEqual(AI_PERSONALITIES.balanced.siege.ram);
+    expect(siege.length).toBeLessThanOrEqual(AI_PERSONALITIES.balanced.siege.siegeRam);
   });
 
   it('keeps no more soldiers than its difficulty allows', () => {
