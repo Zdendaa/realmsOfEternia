@@ -22,6 +22,7 @@ import type { BuildingInstance } from '../state/gameState.js';
 import { unitAttack } from '../heroes/heroes.js';
 import { boostOf, isStunned, scaled } from '../heroes/status.js';
 import { moveTo } from '../units/orders.js';
+import { barredFromCave, canHit, clampToMap, isFlier } from '../units/flying.js';
 import { approachPoint, buildingReach, findBuildingTarget } from './buildings.js';
 import type { Hits } from './damage.js';
 import { areEnemies, type Teams } from './hostility.js';
@@ -59,6 +60,7 @@ type Foe =
 
 const foeId = (foe: Foe) => (foe.unit ?? foe.building).id;
 const ownerOf = (foe: Foe) => (foe.unit ?? foe.building).ownerId;
+const ownerPos = (foe: Foe) => foe.unit ?? foe.building;
 
 /** Distance from `unit`'s edge to the foe's edge (radius or footprint). */
 function reachTo(unit: UnitInstance, foe: Foe): number {
@@ -80,6 +82,7 @@ function outOfReachOverSea(
   foe: Foe,
 ): boolean {
   return (
+    !isFlier(unit) &&
     reachTo(unit, foe) > attack.range &&
     seaDetour(ctx.sea, ctx.nav, unit, foe.unit ?? foe.building) >= COMBAT_RULES.seaDetour
   );
@@ -111,6 +114,7 @@ function lookup(
  */
 function chase(ctx: SimContext, unit: UnitInstance, target: Vec2): UnitMovement {
   const goal = { x: target.x, z: target.z };
+  if (isFlier(unit)) return { ...moveTo(goal), waypoints: [clampToMap(ctx, goal)] };
   if (!hasLineOfSight(ctx.nav, unit, goal, unit.ownerId)) return moveTo(goal);
   return { ...moveTo(goal), waypoints: [goal] };
 }
@@ -154,7 +158,14 @@ export function updateFighters(
     const attack = attackOf(unit.type) as AttackDefinition;
     // Siege weapons that can't hit units, or not up close, keep to their business.
     if (attack.buildingsOnly || attack.minRange !== undefined) return null;
-    const enemy = findTarget(ctx.teams, unit, grid, combatOf(unit.type).sightRange ?? 0);
+    const enemy = findTarget(
+      ctx.teams,
+      unit,
+      grid,
+      combatOf(unit.type).sightRange ?? 0,
+      0,
+      (other) => canHit(attack, other) && !(isFlier(unit) && barredFromCave(ctx, other.x, other.z)),
+    );
     return enemy && hasLineOfSight(ctx.nav, unit, enemy, unit.ownerId) ? enemy : null;
   };
 
@@ -202,8 +213,9 @@ export function updateFighters(
       target = null;
     }
 
-    // Units can't be hit by it, not even on an order.
+    // Units can't be hit by it, not even on an order; nor can fliers, by an attack that misses them.
     if (attack.buildingsOnly && target?.unit) target = null;
+    if (target?.unit && !canHit(attack, target.unit)) target = null;
     // Its own pick has gone out of reach across the sea: shooting over the water is fine,
     // walking round to it is not.
     if (target && task.kind !== 'attack' && outOfReachOverSea(ctx, unit, attack, target)) {
@@ -283,7 +295,10 @@ export function updateFighters(
         attack,
         grid,
         buildings,
-        (foe) => !outOfReachOverSea(ctx, unit, attack, foe),
+        (foe) =>
+          !outOfReachOverSea(ctx, unit, attack, foe) &&
+          !(foe.unit && !canHit(attack, foe.unit)) &&
+          !(isFlier(unit) && barredFromCave(ctx, ownerPos(foe).x, ownerPos(foe).z)),
       );
       if (target && kind === 'idle' && !combat.anchor) {
         // Guards are leashed to their home spot; others to where they engaged.

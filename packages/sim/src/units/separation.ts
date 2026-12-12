@@ -2,6 +2,7 @@ import { combatOf, UNITS } from '@roe/game-data';
 import type { SimContext } from '../context/simContext.js';
 import { isWalkable } from '../nav/navGrid.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
+import { isFlier } from './flying.js';
 
 export const SEPARATION_RULES = {
   /** Fraction of the overlap resolved per tick (soft, so groups settle without jitter). */
@@ -68,6 +69,8 @@ export function separateUnits(ctx: SimContext, units: UnitInstance[]): void {
         for (const j of cells.get(cellKey(cx + ox, cz + oz)) ?? []) {
           if (j <= i) continue;
           const b = units[j] as UnitInstance;
+          // Fliers and ground units pass through each other.
+          if (isFlier(a) !== isFlier(b)) continue;
           const minDistance = UNITS[a.type].radius + UNITS[b.type].radius;
           const dx = a.x - b.x;
           const dz = a.z - b.z;
@@ -110,7 +113,9 @@ export function separateUnits(ctx: SimContext, units: UnitInstance[]): void {
     }
     // A unit already inside an obstacle may move anywhere (it's on its way out).
     const free = (x: number, z: number) =>
-      isWalkable(ctx.nav, x, z, u.ownerId) || !isWalkable(ctx.nav, u.x, u.z, u.ownerId);
+      isFlier(u) ||
+      isWalkable(ctx.nav, x, z, u.ownerId) ||
+      !isWalkable(ctx.nav, u.x, u.z, u.ownerId);
     if (free(u.x + px, u.z + pz)) {
       u.x += px;
       u.z += pz;

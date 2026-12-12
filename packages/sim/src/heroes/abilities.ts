@@ -13,6 +13,7 @@ import { areAllies, areEnemies, type Teams } from '../combat/hostility.js';
 import type { SimContext } from '../context/simContext.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { IDLE, isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
+import { isFlier } from '../units/flying.js';
 import { moveTo } from '../units/orders.js';
 import { maxHealthOf } from './heroes.js';
 import type { ResearchState } from '../research/research.js';
@@ -124,7 +125,9 @@ function takeEffect(
     (u) => isAlive(u) && (u.x - center.x) ** 2 + (u.z - center.z) ** 2 <= radius * radius,
   );
   const allies = inArea.filter((u) => areAllies(teams, caster.ownerId, u.ownerId));
-  const enemies = inArea.filter((u) => areEnemies(teams, caster.ownerId, u.ownerId));
+  const enemies = inArea.filter(
+    (u) => areEnemies(teams, caster.ownerId, u.ownerId) && !(definition.groundOnly && isFlier(u)),
+  );
   let reveal: Reveal | null = null;
   for (const effect of definition.effects) {
     switch (effect.kind) {

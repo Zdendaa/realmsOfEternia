@@ -1,4 +1,5 @@
-import { damageAgainst, type TowerDefinition } from '@roe/game-data';
+import { damageAgainst, hitsAir, type TowerDefinition } from '@roe/game-data';
+import { isFlier } from '../units/flying.js';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { applySlow, expireStatus } from '../heroes/status.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
@@ -57,6 +58,8 @@ export function applyTowerImpacts(
       maxZ: center.z + radius,
     })) {
       if (!isAlive(unit) || !areEnemies(teams, p.ownerId, unit.ownerId)) continue;
+      // A burst on the ground misses fliers.
+      if (isFlier(unit) && !hitsAir(tower.attack)) continue;
       if ((unit.x - center.x) ** 2 + (unit.z - center.z) ** 2 > radius * radius) continue;
       const damage = towerDamage(tower.attack, unit, research);
       hits.add(unit.id, damage, p.ammo, p.ownerId, p.attackerId);

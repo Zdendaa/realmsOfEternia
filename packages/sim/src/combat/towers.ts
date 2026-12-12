@@ -1,4 +1,5 @@
-import { COMBAT_RULES, towerOf } from '@roe/game-data';
+import { COMBAT_RULES, hitsAir, towerOf } from '@roe/game-data';
+import { isFlier } from '../units/flying.js';
 import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import type { BuildingInstance } from '../state/gameState.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
@@ -22,6 +23,8 @@ export function towerTarget(
   tower: Pick<BuildingInstance, 'x' | 'z' | 'ownerId'>,
   grid: UnitGrid,
   range: number,
+  /** Whether the tower's shots can hit fliers (`AttackDefinition.air`). */
+  air = true,
 ): UnitInstance | null {
   let best: UnitInstance | null = null;
   let bestAttacking = false;
@@ -34,6 +37,7 @@ export function towerTarget(
   });
   for (const unit of candidates) {
     if (!isAlive(unit) || !areEnemies(teams, tower.ownerId, unit.ownerId)) continue;
+    if (!air && isFlier(unit)) continue;
     const sq = (unit.x - tower.x) ** 2 + (unit.z - tower.z) ** 2;
     if (sq > range * range) continue;
     const attacking = unit.activity === 'attacking';
@@ -76,7 +80,7 @@ export function updateTowers(
       continue;
     }
     const { attack } = definition;
-    const target = towerTarget(teams, tower, grid(), attack.range);
+    const target = towerTarget(teams, tower, grid(), attack.range, hitsAir(attack));
     if (!target) continue;
     next ??= { ...cooldowns };
     next[tower.id] = tick + Math.max(1, Math.round(attack.cooldown * SIMULATION_TICK_RATE));

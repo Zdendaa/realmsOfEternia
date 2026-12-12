@@ -6,6 +6,7 @@ import { hasLineOfSight } from '../nav/smoothPath.js';
 import type { UnitInstance, UnitMovement } from '../state/units.js';
 import { unitStats } from '../research/stats.js';
 import type { ResearchState } from '../research/research.js';
+import { barredFromCave, clampToMap, isFlier } from './flying.js';
 
 export const MOVEMENT_RULES = {
   /** Most path searches per tick; further requests wait for the next tick (oldest units first). */
@@ -63,6 +64,11 @@ export function planPaths(
     if (ctx.paths.expandedSoFar() - spentBefore >= credit) return;
     const m = unit.movement;
     if (!m || m.waypoints) continue;
+    if (isFlier(unit)) {
+      // Fliers need no search: straight at the goal, over everything.
+      unit.movement = { ...m, waypoints: [clampToMap(ctx, m.goal)], next: 0 };
+      continue;
+    }
     budget--;
     const planned = plan(unit, m.goal);
     if (planned === 'later') continue;
@@ -89,7 +95,7 @@ export const pathDebtAfter = (debt: number, spent: number) =>
 export function invalidateBlockedRoutes(ctx: SimContext, units: UnitInstance[]): void {
   for (const unit of units) {
     const m = unit.movement;
-    if (!m?.waypoints) continue;
+    if (!m?.waypoints || isFlier(unit)) continue;
     let from: Vec2 = unit;
     for (let i = m.next; i < m.waypoints.length; i++) {
       const to = m.waypoints[i] as Vec2;
@@ -103,14 +109,27 @@ export function invalidateBlockedRoutes(ctx: SimContext, units: UnitInstance[]):
 }
 
 /** Advances every unit with a route by one tick of walking. */
-export function advanceUnits(units: UnitInstance[], tick: number, research: ResearchState): void {
+export function advanceUnits(
+  ctx: SimContext,
+  units: UnitInstance[],
+  tick: number,
+  research: ResearchState,
+): void {
   for (const unit of units) {
     const m = unit.movement;
     if (!m?.waypoints || isStunned(unit, tick)) continue;
     const slow = unit.slowed && tick < unit.slowed.until ? unit.slowed.factor : 1;
     const { speed: base } = unitStats(research, unit.ownerId, unit.type);
     const speed = base * slow * boostOf(unit, 'speed', tick);
+    const x = unit.x;
+    const z = unit.z;
     unit.movement = walk(unit, m, speed * TICK_SECONDS);
+    // A flier stops at the mouth of a cave.
+    if (isFlier(unit) && barredFromCave(ctx, unit.x, unit.z)) {
+      unit.x = x;
+      unit.z = z;
+      unit.movement = null;
+    }
   }
 }
 

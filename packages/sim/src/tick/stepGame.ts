@@ -179,7 +179,7 @@ export function stepGame(
     : undefined;
   if (ctx.nav.version !== navVersion) invalidateBlockedRoutes(ctx, units);
   planPaths(ctx, units, MOVEMENT_RULES.cellsPerTick - current.pathDebt - searched());
-  advanceUnits(units, current.tick, current.research);
+  advanceUnits(ctx, units, current.tick, current.research);
   separateUnits(ctx, units);
   const economic = commitEconomy(economy);
   // Buildings hit hard enough fall (with their workers) and leave ruins.

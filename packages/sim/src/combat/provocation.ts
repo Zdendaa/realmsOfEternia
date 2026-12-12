@@ -5,6 +5,7 @@ import { cellCenter, nearestWalkableCell } from '../nav/navGrid.js';
 import { seaDetour } from '../nav/zones.js';
 import type { BuildingInstance } from '../state/gameState.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
+import { isFlier } from '../units/flying.js';
 import { approachPoint, buildingReach } from './buildings.js';
 import { findWayThrough } from './breaching.js';
 import type { Projectile } from './projectiles.js';
@@ -56,6 +57,8 @@ export function createReachCheck(ctx: SimContext) {
   return (unit: UnitInstance, tower: BuildingInstance, attack: AttackDefinition): boolean => {
     const radius = UNITS[unit.type].radius;
     if (buildingReach(unit, radius, tower) <= attack.range) return true;
+    // A flier goes straight to it.
+    if (isFlier(unit)) return true;
     // A tower on other land across the sea is the long way round: get out of its range.
     if (seaDetour(ctx.sea, ctx.nav, unit, tower) >= COMBAT_RULES.seaDetour) return false;
     const goal = approachPoint(unit, tower);

@@ -16,6 +16,7 @@ import {
   type ResourceAmounts,
   type UnitKind,
   attackOf,
+  type AttackDefinition,
   isHeroId,
   abilityOf,
   maxPerPlayerOf,
@@ -54,6 +55,7 @@ import { nodeById, nodesNear, remainingAmount } from '../state/resourceNodes.js'
 import { spawnPoint } from '../state/spawn.js';
 import { createUnit, IDLE, isAlive, type UnitInstance } from '../state/units.js';
 import { startGathering } from '../units/gathering.js';
+import { canHit } from '../units/flying.js';
 import {
   assignToRepair,
   assignToSlot,
@@ -301,7 +303,15 @@ function checkAttack(ctx: SimContext, state: GameState, issuer: PlayerId, comman
   const fighters = ownUnits(state, issuer, command.unitIds).filter((u) => u.combat);
   if (fighters.length === 0) return fail('noUnits');
   const targetIsUnit = unit !== undefined && isAlive(unit);
-  return targetIsUnit && !fighters.some((u) => hitsUnits(u)) ? fail('cannotAttack') : OK;
+  if (
+    targetIsUnit &&
+    !fighters.some(
+      (u) => hitsUnits(u) && canHit(attackOf(u.type) as AttackDefinition, unit as UnitInstance),
+    )
+  ) {
+    return fail('cannotAttack');
+  }
+  return OK;
 }
 
 function checkAttackMove(

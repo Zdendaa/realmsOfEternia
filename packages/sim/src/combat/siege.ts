@@ -1,6 +1,7 @@
 import {
   BUILDING_COMBAT,
   damageAgainst,
+  hitsAir,
   towerOf,
   UNITS,
   type AttackDefinition,
@@ -8,6 +9,7 @@ import {
 import { distanceToFootprint, SIMULATION_TICK_RATE, type Vec2 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { scaled } from '../heroes/status.js';
+import { isFlier } from '../units/flying.js';
 import { isWalkable } from '../nav/navGrid.js';
 import { hasLineOfSight } from '../nav/smoothPath.js';
 import { toPlacedFootprint, type BuildingInstance } from '../state/gameState.js';
@@ -145,6 +147,8 @@ export function applySplashImpacts(
       maxZ: z + radius,
     })) {
       if (!isAlive(unit) || !areEnemies(teams, p.ownerId, unit.ownerId)) continue;
+      // A rock on the ground misses fliers.
+      if (isFlier(unit) && !hitsAir(attack)) continue;
       if ((unit.x - x) ** 2 + (unit.z - z) ** 2 > radius * radius) continue;
       const damage = scaled(
         damageAgainst(attack, unitStats(research, unit.ownerId, unit.type).combat),
