@@ -50,3 +50,14 @@ Same sets as the audit (Normal, 6 seeds, both corners), before and after: Human�
 4. **No on/off toggle** in the first version?
 
 Say "go" (or what to change) and I start with D.0.
+
+## D.0 result (2026-12-13)
+
+Decisions confirmed by you: equal waves on every player; first at 12 minutes, every 3, ten waves, tuned in D.2; Four Corners and Shrine Isles only; no setup toggle.
+
+What the code and a throwaway headless match show:
+
+- **The AI already defends against monsters.** `baseThreats` (`ai/army.ts`) counts any enemy unit near one of its buildings, monsters included; only monsters standing at a deposit (camp guards) are ignored. `knowledge.enemyUnits` lists monsters in sight, and `isEnemy` is true for them.
+- **Throwaway match** (Four Corners, two Normal computer players, one wave of 6 skeleton warriors, 6 minions and 4 archers spawned 35 units from a Town Hall at minute 10; balanced, aggressive and defensive, each with and without the wave): **no refused command in any run**, and the army engaged the wave. Effect of a 16-unit wave on a 10–19 soldier army at minute 10–12: Balanced no visible loss (a building fewer at minute 15), Defensive 2 soldiers fewer at minute 12, Aggressive 6 soldiers fewer at minute 13 (it also loses soldiers without the wave from the other player's attack). So 16 units is a _mild_ first wave, a sensible starting point for minute 12; the later, larger waves carry the pressure.
+- **Not seen as a problem:** AI buildings were not destroyed by the wave, the wave did not stall (monsters attack-move to the Town Hall), and the AI did not mistake it for a camp.
+- No code was kept from D.0.
