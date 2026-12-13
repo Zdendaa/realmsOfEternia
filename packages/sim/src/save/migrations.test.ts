@@ -16,8 +16,13 @@ import { hashState } from './hash.js';
 import { canMigrate, MIGRATIONS, OLDEST_SAVE_VERSION } from './migrations.js';
 import { decodeSave, readSaveHead, SAVE_VERSION } from './save.js';
 
+// Four Corners as the version 4 save was made on it, before its skeleton waves (D.2): saves
+// check the map's data, so it is the same map minus its mission. The current Four Corners
+// refuses that save, like any map edited since.
+const SKIRMISH_MAP_V4 = { ...SKIRMISH_MAP, mission: undefined };
+
 const CONTENTS = [
-  { map: SKIRMISH_MAP, settlement: SKIRMISH_SETTLEMENT },
+  { map: SKIRMISH_MAP_V4, settlement: SKIRMISH_SETTLEMENT },
   { map: THE_DEEP_MAP, settlement: SKIRMISH_SETTLEMENT },
 ];
 
@@ -49,12 +54,17 @@ describe('save migrations', () => {
     it('goes on exactly as the match did when it was saved', () => {
       const loaded = decodeSave(V4_SAVE, CONTENTS);
       if (!loaded.ok) throw new Error(loaded.issue);
-      const { world } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, loaded.save.setup);
+      const { world } = createMatch(SKIRMISH_MAP_V4, SKIRMISH_SETTLEMENT, loaded.save.setup);
       let state = loaded.save.state;
       const ctx = createSimContext(world, state, { visions: ['local'] });
       for (let i = 0; i < 300; i++) state = stepGame(ctx, state).state;
       expect(hashState(state)).toBe(V4_HASH_300_LATER);
     }, 60_000);
+
+    it('is refused by Four Corners as it is now, with its skeleton waves', () => {
+      const now = [{ map: SKIRMISH_MAP, settlement: SKIRMISH_SETTLEMENT }];
+      expect(decodeSave(V4_SAVE, now).ok).toBe(false);
+    });
 
     it('is refused when its map has been edited since', () => {
       const edited = [{ map: { ...SKIRMISH_MAP, size: 100 }, settlement: SKIRMISH_SETTLEMENT }];

@@ -61,3 +61,33 @@ What the code and a throwaway headless match show:
 - **Throwaway match** (Four Corners, two Normal computer players, one wave of 6 skeleton warriors, 6 minions and 4 archers spawned 35 units from a Town Hall at minute 10; balanced, aggressive and defensive, each with and without the wave): **no refused command in any run**, and the army engaged the wave. Effect of a 16-unit wave on a 10–19 soldier army at minute 10–12: Balanced no visible loss (a building fewer at minute 15), Defensive 2 soldiers fewer at minute 12, Aggressive 6 soldiers fewer at minute 13 (it also loses soldiers without the wave from the other player's attack). So 16 units is a _mild_ first wave, a sensible starting point for minute 12; the later, larger waves carry the pressure.
 - **Not seen as a problem:** AI buildings were not destroyed by the wave, the wave did not stall (monsters attack-move to the Town Hall), and the AI did not mistake it for a camp.
 - No code was kept from D.0.
+
+## D.1 and D.2 results (2026-12-13)
+
+**D.1 (4d2d60f):** the `wave` action takes `perStart: { distance }` instead of a point: one wave at every player Town Hall still standing, `distance` toward the middle of the map, turned aside until the ground is walkable, each going for its own hall. An empty slot or a fallen hall gets none. Unit tests: count and targets per player, spawn on walkable ground on both maps, skip, determinism, mission validation.
+
+**D.2:** `maps/skirmishWaves.ts`: ten waves, first at 12:00, every 3:00, 40 units from each hall; wave n (from 0) has 6+n minions, 1+n warriors and 1+floor(n/2) archers (8 units at 12 min, 30 at 39 min). Four Corners and Shrine Isles use it; The Deep and the prototype map do not (The Deep's results are identical to before, checked). **Saves:** a save checks the map's data, so Four Corners and Shrine Isles saves made before this are refused (version), like after any map edit; the golden version-4 save still loads (the test uses Four Corners without its mission, which is exactly the old data).
+
+Measured, Normal, 6 seeds from both corners (timeline sample: 8 matches per pairing). Before = after option A. Weaker waves (growth 0.6 per wave) were also run (D2b) and were not better, so the first numbers stay.
+
+| Set                                             | Before                 | With waves                              |
+| ----------------------------------------------- | ---------------------- | --------------------------------------- |
+| Human–Orc balanced, decided / median min / wins | 12/12, 30.1, Human 8–4 | 12/12, 31.6, **Orc 8–4**                |
+| Human–Orc aggressive                            | 12/12, 13.8, Orc 9–3   | 12/12, 13.6, Orc 10–2                   |
+| Human–Orc defensive                             | 8/12, 39.1, Human 6–2  | 8/12, 34.3, Orc 5–3                     |
+| Human mirror                                    | 12/12, 29.9            | 12/12, 33.0                             |
+| Orc mirror                                      | 12/12, 29.2            | 11/12, 30.7                             |
+| Shrine Isles Human–Orc balanced                 | 11/12, 33.1, 6–5       | 11/12, 31.5, 6–5                        |
+| The Deep                                        | 7/12                   | 7/12, identical                         |
+| 4 free-for-all Normal / Hard                    | 0/3, 1/3               | **2/3**, 1/3                            |
+| 2 v 2 Normal / Hard                             | 2/3, 3/3               | 2/3, 2/3                                |
+| Difficulty: hard-vs-normal / normal-vs-easy     | 15/18, 17/18           | 15/18, 17/18 (medians +0.5 to +4.6 min) |
+
+Pacing (timeline sample, kills include the monsters): kills in minutes 10–20 per match 66 / 82 / 59 → 98 / 109 / 102 (Human–Orc, Human mirror, Orc mirror); in defensive matches **1 → 63**; silent minutes in 10–20: 10.8 → 7.8 (defensive), 5.6 → 4.5 (balanced). Soldiers per player at minute 30: 19 → 13 (Human–Orc), 25 → 11 (aggressive): the waves wear armies down. Players eliminated with monsters but no enemy player near their hall: **3 of 80** (before: 0); the rest with players near.
+
+Honest reading:
+
+- The waves do what they were meant to for the middle of the match: much more fighting from minute 12, no silent defensive lull, the free-for-all finishes more often.
+- They do **not** shorten computer-player matches (medians +1 to +3 minutes) and do not fix the defensive stalemate between computer players (option A did that); the benefit is for a _person_ who turtles, which the tournaments cannot show.
+- **Balance moved:** balanced Human–Orc went from Human 8–4 to Orc 8–4 (aggressive Orc 9–3 → 10–2). Cheap Orc masses cope with waves better. Small samples (12 matches), but both runs of the waves (D2a, D2b) say the same, so it is not noise alone. Not tuned away here: it belongs with the later balance pass.
+- Waves wear armies down late (soldiers at minute 30 down a third or more). If that proves too harsh in play, lower the growth after the first playtest.

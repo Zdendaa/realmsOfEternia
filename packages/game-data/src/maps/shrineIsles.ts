@@ -1,5 +1,6 @@
 import type { GroveDefinition, MapDefinition } from '@roe/shared';
 import { turnPoint } from '@roe/shared';
+import { SKIRMISH_WAVES } from './skirmishWaves.js';
 import {
   CORNER_SLOTS,
   homeCamps,
@@ -50,8 +51,8 @@ const contestedQuarries: GroveDefinition[] = ([0, 1, 2, 3] as const).map((turn) 
  * The water map for 2–4 players: a start in each corner on its own land, with the same
  * home ore, camps and quarries as Four Corners. Water cuts every start off from the others;
  * the only way between two of them leads over their necks and the hub with the Shrine of
- * Eternia, the middle's ore and four quarries. No mission: the last side with a Town Hall
- * wins.
+ * Eternia, the middle's ore and four quarries. The last side with a Town Hall wins; skeleton
+ * waves march on every player from minute 12.
  */
 export const SHRINE_ISLES_MAP = {
   id: 'shrine-isles',
@@ -67,6 +68,8 @@ export const SHRINE_ISLES_MAP = {
   levelDeposits: true,
   deposits: [...homeDeposits, ...middleDeposits],
   camps: [...homeCamps, SHRINE_CAMP],
+  // Skeleton waves on every player from minute 12 (no objective: the last Town Hall wins).
+  mission: { triggers: SKIRMISH_WAVES },
   // Open ground around the Shrine and the middle's ore, to fight on; woods only at the hub's edge.
   landmarks: [{ building: 'shrine', x: 0, z: 0, rotation: 0, clearing: 28 }],
   groves: [...homeGroves, ...outerQuarries, ...contestedQuarries],

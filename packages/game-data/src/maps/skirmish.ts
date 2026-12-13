@@ -1,5 +1,6 @@
 import type { GroveDefinition, MapDefinition } from '@roe/shared';
 import { turnPoint } from '@roe/shared';
+import { SKIRMISH_WAVES } from './skirmishWaves.js';
 import {
   CORNER_SLOTS,
   homeCamps,
@@ -36,7 +37,7 @@ const lakes = ([0, 1, 2, 3] as const).map((turn) => ({
  * The map for 2–4 players: a start in each corner with its own iron and gold along the
  * edges (each guarded by a small camp) and its own quarries, a rich, heavily guarded middle
  * with the Shrine of Eternia, and four quarries between the starts to fight over.
- * No mission: the last side with a Town Hall wins.
+ * The last side with a Town Hall wins; skeleton waves march on every player from minute 12.
  */
 export const SKIRMISH_MAP = {
   id: 'skirmish',
@@ -57,6 +58,8 @@ export const SKIRMISH_MAP = {
     { kind: 'iron', x: 0, z: 15, radius: 3, amount: 900 },
   ],
   camps: [...homeCamps, SHRINE_CAMP],
+  // Skeleton waves on every player from minute 12 (no objective: the last Town Hall wins).
+  mission: { triggers: SKIRMISH_WAVES },
   // The prize in the middle: whoever holds it gains gold, healing and hero experience.
   // Open ground around it (the capture ring and a margin to fight on).
   landmarks: [{ building: 'shrine', x: 0, z: 0, rotation: 0, clearing: 12 }],

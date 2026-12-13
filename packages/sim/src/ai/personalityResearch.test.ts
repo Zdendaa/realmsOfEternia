@@ -97,7 +97,8 @@ describe('the personalities’ research in matches', () => {
     // Since P.7 it goes for the Shrine from minute 15 or so and builds the middle's mine
     // first: blades 19.1, engineering 23.3 (siege comes later; the limit is 24).
     by('aggressive', 'forgedBlades1', 22);
-    by('aggressive', 'engineering', 24);
+    // The skeleton waves from minute 12 (D.2) cost it about a minute: 24.7, limit 25.
+    by('aggressive', 'engineering', 25);
   });
 
   it('has Defensive crossbows and sturdier walls by minute 25', () => {
