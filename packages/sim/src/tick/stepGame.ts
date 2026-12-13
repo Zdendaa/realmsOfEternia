@@ -257,6 +257,7 @@ export function stepGame(
     buildings,
     units,
     nextEntityId: trained.nextEntityId,
+    nav: ctx.nav,
   });
   const { nextEntityId } = fired;
   const remaining = removeCorpses(units, current.tick);

@@ -38,15 +38,19 @@ export interface TriggerCondition {
 }
 
 /**
- * `wave`: monsters appear around (x, z) and attack-move to the nearest player's Town
- * Hall. Unit kinds are game-data ids; unknown ones are skipped, like camps'.
+ * `wave`: monsters appear and attack-move to a Town Hall. Unit kinds are game-data ids;
+ * unknown ones are skipped, like camps'. Either they appear around (x, z) and go for the
+ * player Town Hall nearest to that point, or (`perStart`) one such wave appears at **every**
+ * player's Town Hall still standing, `distance` from it toward the middle of the map, and
+ * goes for that hall: every player present is attacked alike, an empty start slot gets no wave.
  */
-export interface TriggerAction {
+export type TriggerAction = {
   type: 'wave';
-  x: number;
-  z: number;
   units: readonly { unit: string; count: number }[];
-}
+} & (
+  | { x: number; z: number; perStart?: never }
+  | { perStart: { distance: number }; x?: never; z?: never }
+);
 
 export interface TriggerAnnouncement {
   /** Shown with the time left before it fires. */

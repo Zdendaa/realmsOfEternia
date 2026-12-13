@@ -7,7 +7,8 @@ import {
   type TriggerDefinition,
 } from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
-import { sendWave } from '../combat/waves.js';
+import { sendWave, sendWavesToHalls } from '../combat/waves.js';
+import type { NavGrid } from '../nav/navGrid.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { isAlive, type UnitInstance } from '../state/units.js';
 
@@ -40,6 +41,12 @@ export function missionIssue(map: MapDefinition): string | null {
     if (!Number.isFinite(trigger.when.at) || trigger.when.at < 0) {
       return `Trigger "${trigger.id}" has a bad time`;
     }
+    for (const action of trigger.actions) {
+      const distance = action.perStart?.distance;
+      if (distance !== undefined && !(Number.isFinite(distance) && distance > 0)) {
+        return `Trigger "${trigger.id}" has a bad wave distance`;
+      }
+    }
   }
   return null;
 }
@@ -49,13 +56,23 @@ interface TriggerWorld {
   buildings: readonly BuildingInstance[];
   units: UnitInstance[];
   nextEntityId: EntityId;
+  /** The walkable ground, to keep a wave's spawn point out of water (absent: not checked). */
+  nav?: NavGrid;
 }
 
 /** Does what `action` says; returns the next free entity id. */
 function runAction(action: TriggerAction, world: TriggerWorld): EntityId {
   switch (action.type) {
     case 'wave':
-      return sendWave(action, world.buildings, world.units, world.nextEntityId);
+      return action.perStart
+        ? sendWavesToHalls(
+            action,
+            world.buildings,
+            world.units,
+            world.nextEntityId,
+            world.nav ?? null,
+          )
+        : sendWave(action, world.buildings, world.units, world.nextEntityId);
   }
 }
 

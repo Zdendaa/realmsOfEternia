@@ -985,6 +985,7 @@ function debugWave(ctx: SimContext, state: GameState): GameState {
     buildings: state.buildings,
     units,
     nextEntityId: state.nextEntityId,
+    nav: ctx.nav,
   });
   return { ...state, units, ...fired };
 }
