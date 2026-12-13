@@ -1,5 +1,6 @@
 import type { AbilityId } from '../heroes/abilities.js';
 import type { BuildingId } from '../buildings/definitions.js';
+import type { UnitKind } from '../units/definitions.js';
 import type { Material, Weapon } from '../units/combat.js';
 import type { SoundId } from './sounds.js';
 
@@ -60,6 +61,25 @@ export const BUILT_SOUNDS: Readonly<Partial<Record<BuildingId, SoundId>>> = {
   orcWarcamp: 'builtWarcamp',
   orcBurrow: 'builtBurrow',
   orcBoarPen: 'builtBoarPen',
+};
+
+/**
+ * A unit dying, by its kind, where that differs from what it is made of: the Orcs have their
+ * own cries, the big ones a lower one. `null`: nothing of its own (the dragon's death is
+ * announced by `dragonSlain`; the Wyvern has no recording yet). Other kinds: `DEATH_SOUNDS`.
+ */
+export const DEATH_BY_UNIT: Readonly<Partial<Record<UnitKind, SoundId | null>>> = {
+  peon: 'deathOrc',
+  grunt: 'deathOrc',
+  axethrower: 'deathOrc',
+  shaman: 'deathOrc',
+  orcGrunt: 'deathOrc',
+  orcThrower: 'deathOrc',
+  brute: 'deathOrcBig',
+  warchief: 'deathOrcBig',
+  orcBrute: 'deathOrcBig',
+  wyvern: null,
+  dragon: null,
 };
 
 /** A building falling, by what it is made of. */

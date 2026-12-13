@@ -1,6 +1,5 @@
-import { UNITS } from '@roe/game-data';
 import type { EntityId, PlayerId } from '@roe/shared';
-import type { Command, UnitInstance } from '@roe/sim';
+import { takesOrders, type Command, type UnitInstance } from '@roe/sim';
 
 /**
  * A voice line when units are selected and another when they are given an order,
@@ -23,8 +22,7 @@ export function canAnswer(
 ): boolean {
   const wanted = new Set(ids);
   return units.some(
-    (u) =>
-      wanted.has(u.id) && u.ownerId === player && u.diedAt === null && UNITS[u.type].controllable,
+    (u) => wanted.has(u.id) && u.ownerId === player && u.diedAt === null && takesOrders(u),
   );
 }
 

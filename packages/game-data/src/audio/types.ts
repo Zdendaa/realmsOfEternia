@@ -75,6 +75,11 @@ export interface SoundDefinition<Files extends string = string> {
    */
   gapMs?: number;
   /**
+   * The most (in dB) that many of this sound in one spot, merged into one, may be louder than
+   * one (default 6): deaths stay at 0, so a massacre isn't louder than a duel.
+   */
+  mergeDbCap?: number;
+  /**
    * One play made of several strikes of the same file (a bell rung three times, a
    * rising fanfare): when each starts, in seconds, and at what pitch (playback rate).
    */

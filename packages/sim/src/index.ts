@@ -78,6 +78,7 @@ export {
 } from './research/stats.js';
 export { approachPoint, buildingMaxHealth } from './combat/buildings.js';
 export { combatTicks } from './combat/fighting.js';
+export { takesOrders } from './units/takesOrders.js';
 export { areAllies, areEnemies, MONSTER_PLAYER, type Teams } from './combat/hostility.js';
 export { type CaveState, type DragonState } from './cave/state.js';
 export { aiKnowledge, HOME_RADIUS, type AiKnowledge } from './ai/knowledge.js';

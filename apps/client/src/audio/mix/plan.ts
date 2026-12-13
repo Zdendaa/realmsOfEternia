@@ -62,7 +62,9 @@ export function planTick(wanted: readonly Wanted[], ear: Ear): Planned[] {
   }
   const planned = [...merged.values()];
   for (const p of planned) {
-    const boost = Math.min(MERGE_DB_CAP, MERGE_DB_PER_DOUBLING * Math.log2(p.count));
+    const definition: SoundDefinition = SOUNDS[p.sound];
+    const cap = definition.mergeDbCap ?? MERGE_DB_CAP;
+    const boost = Math.min(cap, MERGE_DB_PER_DOUBLING * Math.log2(p.count));
     p.gain *= 10 ** (boost / 20);
     p.rank = SOUNDS[p.sound].priority * SOUNDS[p.sound].volume * p.gain;
   }

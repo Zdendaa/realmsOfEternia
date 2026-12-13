@@ -263,6 +263,7 @@ export {
 } from './audio/types.js';
 export {
   BUILT_SOUNDS,
+  DEATH_BY_UNIT,
   CAST_SOUNDS,
   COLLAPSE_SOUNDS,
   DEATH_SOUNDS,

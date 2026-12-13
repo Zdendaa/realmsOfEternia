@@ -1,10 +1,10 @@
-import { UNITS } from '@roe/game-data';
 import { type Decoration, type EntityId, type Vec2 } from '@roe/shared';
 import {
   areEnemies,
   isAlive,
   isWalkable,
   remainingAmount,
+  takesOrders,
   type BuildingInstance,
   type SimWorld,
 } from '@roe/sim';
@@ -70,9 +70,7 @@ const hit = new Vector3();
 export const ownUnitIds = (): EntityId[] =>
   useGameStore
     .getState()
-    .state.units.filter(
-      (u) => u.ownerId === LOCAL_PLAYER && isAlive(u) && UNITS[u.type].controllable,
-    )
+    .state.units.filter((u) => u.ownerId === LOCAL_PLAYER && isAlive(u) && takesOrders(u))
     .map((u) => u.id);
 
 /** Living units of the local player's enemies (what attacks can target). */

@@ -160,25 +160,52 @@ export const SOUNDS = {
     maxInstances: 2,
     gapMs: 600,
   },
-  /** A short dying cry, picked by ear: one for everyone, soldiers and villagers. */
+  /**
+   * A short dying cry for humans. The only recording in hand is a woman's (Sonniss), so it is a
+   * stand-in for soldiers; a male one is to be downloaded. Quiet, and never louder in a crowd.
+   */
   deathHuman: {
     category: 'combat',
     files: ['combat/death_human.wav'],
-    volume: 0.75,
+    volume: 0.5,
     priority: 65,
     cooldownMs: 90,
-    maxInstances: 2,
-    gapMs: 350,
+    maxInstances: 1,
+    gapMs: 500,
+    mergeDbCap: 0,
   },
   /** A stand-in: a dry wooden clatter, not recorded bones. */
   deathSkeleton: {
     category: 'combat',
     files: ['combat/death_bones_1.ogg'],
-    volume: 0.7,
+    volume: 0.5,
     priority: 62,
     cooldownMs: 90,
-    maxInstances: 2,
-    gapMs: 350,
+    maxInstances: 1,
+    gapMs: 500,
+    mergeDbCap: 0,
+  },
+  /** An Orc dying (grunts, peons, shamans and the wild orcs): the orc voice pack's cry. */
+  deathOrc: {
+    category: 'combat',
+    files: ['combat/death_orc.m4a'],
+    volume: 0.5,
+    priority: 64,
+    cooldownMs: 90,
+    maxInstances: 1,
+    gapMs: 500,
+    mergeDbCap: 0,
+  },
+  /** A big Orc dying (Brute, Warchief): a lower cry from the same pack. */
+  deathOrcBig: {
+    category: 'combat',
+    files: ['combat/death_orc_big.m4a'],
+    volume: 0.55,
+    priority: 66,
+    cooldownMs: 90,
+    maxInstances: 1,
+    gapMs: 500,
+    mergeDbCap: 0,
   },
   siegeWreck: {
     category: 'combat',

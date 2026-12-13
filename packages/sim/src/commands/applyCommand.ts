@@ -53,6 +53,7 @@ import { budgetWall, planWall, wallCost, type WallIssue } from '../rules/walls.j
 import { toPlacedFootprint, type BuildingInstance, type GameState } from '../state/gameState.js';
 import { nodeById, nodesNear, remainingAmount } from '../state/resourceNodes.js';
 import { spawnPoint } from '../state/spawn.js';
+import { takesOrders } from '../units/takesOrders.js';
 import { createUnit, IDLE, isAlive, type UnitInstance } from '../state/units.js';
 import { startGathering } from '../units/gathering.js';
 import { canHit } from '../units/flying.js';
@@ -217,7 +218,7 @@ const fail = (...issues: CommandIssue[]): CommandCheck => ({ ok: false, issues }
 function ownUnits(state: GameState, issuer: PlayerId, ids: readonly EntityId[]): UnitInstance[] {
   const wanted = new Set(ids);
   return state.units.filter(
-    (u) => wanted.has(u.id) && u.ownerId === issuer && isAlive(u) && UNITS[u.type].controllable,
+    (u) => wanted.has(u.id) && u.ownerId === issuer && isAlive(u) && takesOrders(u),
   );
 }
 

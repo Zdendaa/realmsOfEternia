@@ -1,6 +1,7 @@
 import {
   BUILT_SOUNDS,
   CAST_SOUNDS,
+  DEATH_BY_UNIT,
   COLLAPSE_SOUNDS,
   DEATH_SOUNDS,
   DEPLETED_SOUNDS,
@@ -39,7 +40,12 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
     case 'hit':
       return at(HIT_SOUNDS[event.source], event);
     case 'death':
-      return at(DEATH_SOUNDS[event.material], event);
+      return at(
+        event.unitType in DEATH_BY_UNIT
+          ? DEATH_BY_UNIT[event.unitType]
+          : DEATH_SOUNDS[event.material],
+        event,
+      );
     case 'destroyed':
       return at(COLLAPSE_SOUNDS[event.material], event);
     case 'cast':

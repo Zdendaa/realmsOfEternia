@@ -114,3 +114,15 @@ Packs already in `assets-incoming/audio/` and already licensed in the manifest: 
 - **Q15, Q8:** not wired (see S2.1).
 - **Orc deaths:** Orcs still die with the human death sound (no Orc death was picked).
 - **Not heard by me:** every file above; levels (volumes in `SOUNDS`) are my estimates.
+
+## 8. Death sounds (2026-12-13, after your playtest)
+
+**What was wrong:** one recording served every flesh or armor death, humans, Orcs, monsters and the Wyvern alike, and it is a woman's dying grunt (Sonniss "British Female Detective"). The dragon also played it on top of its own death. In a battle the same sound merged into one spot and got up to 6 dB louder, which is why a massacre was loud.
+
+**Now:**
+
+- **Orcs** have their own cries from the orc voice pack: `deathOrc` (DIE, 0.15 to 0.95 s) for Peon, Grunt, Axethrower, Shaman and the wild Orc Grunt and Thrower; `deathOrcBig` (the first cry of ORC DIES) for Brute, Warchief and the wild Orc Brute. Which is deeper I judged by a rough pitch estimate, not by ear.
+- **Skeletons** keep the wooden clatter (a declared stand-in; no bones recording exists in the packs).
+- **Dragon and Wyvern:** no death cry from the generic table. The dragon's death is `dragonSlain`'s sound, the Wyvern has none yet (no pick).
+- **Moderate and never stacking:** the four death sounds are quieter (0.5 to 0.55, were 0.7 to 0.75), one at a time, at least 0.5 s between two starts anywhere, and a crowd in one spot is no louder than one death (new `mergeDbCap: 0`).
+- **Humans: not solved.** I have no male human death that I can license: Sonniss has none (the "male flutter death" is a monstrous construct), and the OpenGameArt "grunts of male death and pain" page (CC0 on its listing, with a licence question in the comments) answered 403 to my fetch, so I could not read it. Humans keep the woman's cry, quieter, as a stand-in. Please download a male death or pain pack into `assets-incoming/audio/` (or tell me to look for another) and I will audition and wire it, per unit type if you like (soldiers, villagers, heroes).

@@ -31,4 +31,15 @@ describe('planTick', () => {
     const planned = planTick([...arrows(1), { sound: 'collapseStone', at: { x: 1, z: 1 } }], ear);
     expect(planned.map((p) => p.sound)).toEqual(['collapseStone', 'arrowHit']);
   });
+
+  it('does not make a massacre louder when the sound says so (deaths)', () => {
+    const deaths: Wanted[] = Array.from({ length: 50 }, () => ({
+      sound: 'deathHuman',
+      at: { x: 0, z: 0 },
+    }));
+    expect(planTick(deaths, ear)).toHaveLength(1);
+    expect(planTick(deaths, ear)[0]?.gain).toBeCloseTo(
+      planTick(deaths.slice(0, 1), ear)[0]?.gain ?? 0,
+    );
+  });
 });

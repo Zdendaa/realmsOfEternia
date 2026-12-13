@@ -507,6 +507,19 @@ export const SOUND_FILES = {
     0,
     'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
   ),
+  // Orc death cries (the orc voice pack's DIE and ORC DIES).
+  'combat/death_orc.m4a': openGameArt(
+    'orcVoice',
+    'DIE.wav',
+    0,
+    '0.15–0.95 s, mono, 120 ms fade out, levelled to −22 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/death_orc_big.m4a': openGameArt(
+    'orcVoice',
+    'ORC DIES.wav',
+    0,
+    'first cry (0.05–0.6 s), mono, 120 ms fade out, levelled to −22 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;
