@@ -181,3 +181,10 @@ node scripts/tournament.mjs crowd --seeds 3 ; node scripts/tournament.mjs diffic
 Each set took 30–90 s on 7 processes. The analysis scripts (win/slot/leader statistics), the timeline sampler, the DOM path check and the play-through bot were throwaway files in the session scratchpad and are **not** in the repo; say if you want them kept as `scripts/` tools.
 
 Cleanup: the headless Chrome and the Vite server I started were killed; the dev server on port 5173 belongs to you and was left alone.
+
+## Follow-up (2026-12-13)
+
+- **Correction to 2.1:** the four-player free-for-all is slower, not stuck: in 5 of 6 matches two players were out by minute 28–37 and the last two did not finish within 45 minutes. See [stalemate-proposal.md](stalemate-proposal.md).
+- **Done:** the opening fixes (f71e544), the idle-serf count, low-food banner and first-minutes guide (74053b6), and the removal of the Pathfinder (3b9b3ff). The village layout (bakery, third Boar Pen) was **not** changed: it is shared by all factions and maps and part of every saved world.
+- **Same bot, same seed, before and after the opening fixes** (a person's seat now starts with the faction bonus; the bot's flaws are unchanged, so read it as a direction, not a result): Humans, military buildings idle 438 s → 151 s, 33 → 46 soldiers trained, defeat at 18.4 → 20.5 min; Orcs, 544 s → 270 s, 30 → 41 soldiers trained, defeat at 18.1 → 17.8 min. The Orc food still reaches 0 at minute 5 (the 15 food only delays it by about two minutes): a player has to build more Boar Pens, which the new warning and guide now say.
+- **AI-versus-AI results are identical to the audit's** after each change (the Human bonus is only for a seat a person plays), including the tournament gate.
