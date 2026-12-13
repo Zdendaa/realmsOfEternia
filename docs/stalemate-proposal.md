@@ -1,4 +1,4 @@
-# Stalemate pressure: options (proposal, nothing implemented)
+# Stalemate pressure: options (A built 2026-12-13, the rest proposals)
 
 Step 3 of the playtest audit follow-up ([playtest-audit.md](playtest-audit.md)). You asked for options before any change; this lists them with what was measured, what each would change in the gate, and a recommendation.
 

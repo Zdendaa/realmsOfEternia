@@ -140,9 +140,9 @@ describe('an attack on the base while the army is out', () => {
     expect(raided('balanced', 5, { homeGuard: 1 })).toBe('recalled');
   });
 
-  it('keeps to Defensive recalling in the endgame, and holds the others out', () => {
+  it('holds every army out in the endgame, the Defensive one too', () => {
     const atMinute = AI_RULES.endgameMinutes + 5;
-    expect(raided('defensive', 3, { homeGuard: 12, atMinute })).toBe('recalled');
+    expect(raided('defensive', 3, { homeGuard: 12, atMinute })).toBe('stays out');
     expect(raided('balanced', 5, { homeGuard: 1, atMinute })).toBe('stays out');
   });
 

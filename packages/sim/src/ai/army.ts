@@ -71,8 +71,9 @@ export function mustRecall(
   home: readonly UnitInstance[],
   threats: readonly UnitInstance[],
 ): boolean {
-  // The endgame holds armies out, but a player that always comes home still does.
-  const heldOut = isEndgame(knowledge.tick) && personality.recall.when !== 'always';
+  // The endgame holds every army out, a Defensive one too: a player that always came home
+  // never reached a Town Hall, and its matches ran to the time limit.
+  const heldOut = isEndgame(knowledge.tick);
   const recall: AiRecallRule = heldOut
     ? { when: 'nearlyLost', townHallShare: AI_RULES.endgameRecallShare }
     : personality.recall;

@@ -517,7 +517,7 @@ export const AI_RULES = {
    * From this many minutes on a match must come to an end: no computer player waits
    * between attacks, calls one off as outmatched or asks more of an attack than its first;
    * every one calls its army home only when its Town Hall is below `endgameRecallShare`
-   * (except a personality that always recalls, which goes on doing so);
+   * (a personality that always recalls does so only until then);
    * each may keep `endgameArmy` times the soldiers and builds at least as fast as
    * Normal; even Easy storms a Town Hall, and `endgameStormStrength` is enough to.
    */
