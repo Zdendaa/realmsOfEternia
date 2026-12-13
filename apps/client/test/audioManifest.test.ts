@@ -4,6 +4,7 @@ import {
   ORC_ORDER_VOICE_LINES,
   ORC_SELECT_VOICE_LINES,
   ORDER_VOICE_LINES,
+  WYVERN_VOICE_LINES,
   SELECT_VOICE_LINES,
   WORK_DONE_VOICE_LINES,
   type MusicDefinition,
@@ -33,6 +34,7 @@ const voiceLists = [
   WORK_DONE_VOICE_LINES,
   ORC_ORDER_VOICE_LINES,
   ORC_SELECT_VOICE_LINES,
+  WYVERN_VOICE_LINES,
 ];
 const voiceFiles = new Set<string>(voiceLists.flat());
 const bytesOf = (paths: string[]) =>

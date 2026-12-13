@@ -66,7 +66,7 @@ export const BUILT_SOUNDS: Readonly<Partial<Record<BuildingId, SoundId>>> = {
 /**
  * A unit dying, by its kind, where that differs from what it is made of: the Orcs have their
  * own cries, the big ones a lower one. `null`: nothing of its own (the dragon's death is
- * announced by `dragonSlain`; the Wyvern has no recording yet). Other kinds: `DEATH_SOUNDS`.
+ * announced by `dragonSlain`). Other kinds: `DEATH_SOUNDS`.
  */
 export const DEATH_BY_UNIT: Readonly<Partial<Record<UnitKind, SoundId | null>>> = {
   peon: 'deathOrc',
@@ -78,7 +78,7 @@ export const DEATH_BY_UNIT: Readonly<Partial<Record<UnitKind, SoundId | null>>> 
   brute: 'deathOrcBig',
   warchief: 'deathOrcBig',
   orcBrute: 'deathOrcBig',
-  wyvern: null,
+  wyvern: 'deathWyvern',
   dragon: null,
 };
 

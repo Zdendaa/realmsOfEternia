@@ -1,5 +1,7 @@
 import type { FactionId } from '../factions/factions.js';
+import type { UnitKind } from '../units/definitions.js';
 import type { SoundFileId } from './files.js';
+import type { SoundId } from './sounds.js';
 
 /**
  * What units say. Of a list, one line is picked at random each time, never the same
@@ -89,3 +91,13 @@ export const FACTION_VOICES = {
   human: { greeting: 'unitGreeting', order: 'unitOrder' },
   orc: { greeting: 'orcUnitGreeting', order: 'orcUnitOrder' },
 } as const satisfies Record<FactionId, { greeting: string; order: string }>;
+
+/** The Wyvern's screech: its answer to being selected or ordered. */
+export const WYVERN_VOICE_LINES: readonly SoundFileId[] = ['voice/wyvern_screech.m4a'];
+
+/** Units that answer with a voice of their own, whatever their faction's lines are. */
+export const UNIT_VOICES: Readonly<
+  Partial<Record<UnitKind, { greeting: SoundId; order: SoundId }>>
+> = {
+  wyvern: { greeting: 'wyvernScreech', order: 'wyvernScreech' },
+};

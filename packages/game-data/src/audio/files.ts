@@ -520,6 +520,19 @@ export const SOUND_FILES = {
     0,
     'first cry (0.05–0.6 s), mono, 120 ms fade out, levelled to −22 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
   ),
+  // The Wyvern's screech and death cry (picked from the packs in hand, unheard).
+  'voice/wyvern_screech.m4a': openGameArt(
+    'rpg80',
+    'creature_misc_08.ogg',
+    0,
+    'trimmed, mono, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/death_wyvern.m4a': openGameArt(
+    'creatures2',
+    'die_04.ogg',
+    0,
+    'trimmed, mono, levelled to −22 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;

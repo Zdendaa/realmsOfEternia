@@ -2,6 +2,7 @@ import type { SoundFileId } from './files.js';
 import type { SoundDefinition } from './types.js';
 import {
   ORC_ORDER_VOICE_LINES,
+  WYVERN_VOICE_LINES,
   ORC_SELECT_VOICE_LINES,
   ORDER_VOICE_LINES,
   SELECT_VOICE_LINES,
@@ -202,6 +203,17 @@ export const SOUNDS = {
     files: ['combat/death_orc_big.m4a'],
     volume: 0.55,
     priority: 66,
+    cooldownMs: 90,
+    maxInstances: 1,
+    gapMs: 500,
+    mergeDbCap: 0,
+  },
+  /** A Wyvern dying: a high creature cry. */
+  deathWyvern: {
+    category: 'combat',
+    files: ['combat/death_wyvern.m4a'],
+    volume: 0.5,
+    priority: 64,
     cooldownMs: 90,
     maxInstances: 1,
     gapMs: 500,
@@ -583,6 +595,16 @@ export const SOUNDS = {
     volume: 0.7,
     priority: 55,
     cooldownMs: 1000,
+    maxInstances: 1,
+    restarts: true,
+  },
+  /** The Wyvern answering a selection or an order: a screech. */
+  wyvernScreech: {
+    category: 'voice',
+    files: WYVERN_VOICE_LINES,
+    volume: 0.6,
+    priority: 52,
+    cooldownMs: 2000,
     maxInstances: 1,
     restarts: true,
   },

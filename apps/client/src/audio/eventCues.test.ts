@@ -69,7 +69,7 @@ describe('cueForEvent', () => {
     });
   });
 
-  it('gives the Orcs their own cries by unit, and the Wyvern and dragon none', () => {
+  it('gives the Orcs their own cries by unit, and the Wyvern its own and the dragon none', () => {
     const died = (unitType: string): SimEvent =>
       ({
         kind: 'death',
@@ -83,7 +83,7 @@ describe('cueForEvent', () => {
     expect(cueForEvent(died('grunt'), 'me')?.sound).toBe('deathOrc');
     expect(cueForEvent(died('brute'), 'me')?.sound).toBe('deathOrcBig');
     expect(cueForEvent(died('swordsman'), 'me')?.sound).toBe('deathHuman');
-    expect(cueForEvent(died('wyvern'), 'me')).toBeNull();
+    expect(cueForEvent(died('wyvern'), 'me')?.sound).toBe('deathWyvern');
     expect(cueForEvent(died('dragon'), 'me')).toBeNull();
   });
 
