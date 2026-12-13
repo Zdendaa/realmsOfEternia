@@ -34,10 +34,39 @@ describe('cueForEvent', () => {
     expect(cueForEvent(built('them'), 'me')).toBeNull();
   });
 
+  it('gives the Orcs’ Warcamp and boar buildings their own finished sounds', () => {
+    const done = (buildingType: string) => ({ ...built('me'), buildingType }) as SimEvent;
+    expect(cueForEvent(done('orcWarcamp'), 'me')?.sound).toBe('builtWarcamp');
+    expect(cueForEvent(done('orcBurrow'), 'me')?.sound).toBe('builtBurrow');
+    expect(cueForEvent(done('orcBoarPen'), 'me')?.sound).toBe('builtBoarPen');
+    expect(cueForEvent(done('orcHall'), 'me')?.sound).toBe('buildingComplete');
+  });
+
   it('leaves one’s own new site to the click that placed it', () => {
     const site: SimEvent = { ...built('me'), kind: 'siteStarted' } as SimEvent;
     expect(cueForEvent(site, 'me')).toBeNull();
     expect(cueForEvent(site, 'them')?.sound).toBe('siteStarted');
+  });
+
+  it('sounds the Orcs’ spells, the axe throw, and the dragon', () => {
+    const cast = (ability: 'warCry' | 'hex'): SimEvent =>
+      ({ kind: 'cast', ...where, casterId: 1, ability, ownerId: 'me' }) as SimEvent;
+    expect(cueForEvent(cast('warCry'), 'me')?.sound).toBe('castWarCry');
+    expect(cueForEvent(cast('hex'), 'me')?.sound).toBe('castHex');
+    const axe = {
+      kind: 'shot',
+      ...where,
+      attackerId: 1,
+      attackerOwner: 'me',
+      weapon: 'axe',
+    } as SimEvent;
+    expect(cueForEvent(axe, 'me')?.sound).toBe('axeThrow');
+    const wakes = { kind: 'dragonWakes', ...where, target: null } as SimEvent;
+    expect(cueForEvent(wakes, 'me')).toEqual({ sound: 'dragonRoar', at: where });
+    expect(cueForEvent({ kind: 'dragonSlain', by: null }, 'me')).toEqual({
+      sound: 'dragonDeath',
+      at: null,
+    });
   });
 
   it('gives skeletons and people different deaths', () => {

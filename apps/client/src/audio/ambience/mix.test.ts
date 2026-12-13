@@ -3,12 +3,19 @@ import { createHeightField, createWaterMap } from '@roe/shared';
 import { describe, expect, it } from 'vitest';
 import { ambienceMix, shoreDistance, weightAround, type AmbienceScene } from './mix';
 
-const open: AmbienceScene = { trees: 0, shore: Infinity, buildings: 0, distance: 40 };
+const open: AmbienceScene = {
+  trees: 0,
+  shore: Infinity,
+  buildings: 0,
+  fliers: 0,
+  gloom: 0,
+  distance: 40,
+};
 const mix = (scene: Partial<AmbienceScene>) => ambienceMix({ ...open, ...scene }, AMBIENCE);
 
 describe('ambience mix', () => {
   it('has only the meadow bed on open ground', () => {
-    expect(mix({})).toEqual({ meadow: 1, forest: 0, water: 0, village: 0 });
+    expect(mix({})).toEqual({ meadow: 1, forest: 0, water: 0, village: 0, wings: 0, cave: 0 });
   });
 
   it('grows the forest with the trees, ignoring a few', () => {
@@ -27,10 +34,29 @@ describe('ambience mix', () => {
     expect(mix({ shore: -5 }).water).toBe(1);
   });
 
+  it('brings in the wings with a few fliers near, one loop however many', () => {
+    expect(mix({ fliers: AMBIENCE.fliers.from }).wings).toBe(0);
+    expect(mix({ fliers: 1 }).wings).toBeGreaterThan(0);
+    expect(mix({ fliers: AMBIENCE.fliers.full }).wings).toBe(1);
+    expect(mix({ fliers: 50 }).wings).toBe(1);
+  });
+
+  it('brings in the cave drone over its dark floor only', () => {
+    expect(mix({ gloom: AMBIENCE.gloom.from }).cave).toBe(0);
+    expect(mix({ gloom: 1 }).cave).toBe(1);
+  });
+
   it('softens the local layers zoomed out, never the bed', () => {
-    const far = mix({ trees: 100, shore: 0, buildings: 100, distance: AMBIENCE.zoom.far });
+    const far = mix({
+      trees: 100,
+      shore: 0,
+      buildings: 100,
+      fliers: 100,
+      gloom: 1,
+      distance: AMBIENCE.zoom.far,
+    });
     expect(far.meadow).toBe(1);
-    for (const layer of ['forest', 'water', 'village'] as const) {
+    for (const layer of ['forest', 'water', 'village', 'wings', 'cave'] as const) {
       expect(far[layer]).toBeCloseTo(AMBIENCE.zoom.farLevel);
     }
   });

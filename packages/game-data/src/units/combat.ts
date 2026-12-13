@@ -15,7 +15,8 @@ export type ArmorClass =
   | 'air';
 
 /** What an attack hits with: how a blow or shot is told apart (sound, effects). */
-export type Weapon = 'blade' | 'spear' | 'ram' | 'arrow' | 'bolt' | 'rock' | 'magic' | 'fire';
+export type Weapon =
+  'blade' | 'spear' | 'ram' | 'arrow' | 'bolt' | 'axe' | 'rock' | 'magic' | 'fire';
 
 /** What something is made of, as far as being hit goes. */
 export type Material = 'flesh' | 'armor' | 'bone' | 'wood' | 'stone';

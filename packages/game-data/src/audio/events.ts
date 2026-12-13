@@ -1,4 +1,5 @@
 import type { AbilityId } from '../heroes/abilities.js';
+import type { BuildingId } from '../buildings/definitions.js';
 import type { Material, Weapon } from '../units/combat.js';
 import type { SoundId } from './sounds.js';
 
@@ -11,6 +12,7 @@ import type { SoundId } from './sounds.js';
 export const SHOT_SOUNDS: Readonly<Record<Weapon, SoundId | null>> = {
   arrow: 'bowShot',
   bolt: 'bowShot',
+  axe: 'axeThrow',
   rock: 'catapultShot',
   magic: 'magicShot',
   fire: 'fireShot',
@@ -35,6 +37,7 @@ export const HIT_SOUNDS: Readonly<Partial<Record<Weapon | 'burn' | 'ability', So
   spear: 'spearHit',
   arrow: 'arrowHit',
   bolt: 'arrowHit',
+  axe: 'bladeHit',
   ram: 'ramHit',
 };
 
@@ -49,13 +52,22 @@ export const DEATH_SOUNDS: ByMaterial = {
   stone: 'collapseStone',
 };
 
+/**
+ * A finished building of one's own that sounds like itself, instead of the generic chime
+ * (`buildingComplete`); the Great Hall and the Roost keep the chime.
+ */
+export const BUILT_SOUNDS: Readonly<Partial<Record<BuildingId, SoundId>>> = {
+  orcWarcamp: 'builtWarcamp',
+  orcBurrow: 'builtBurrow',
+  orcBoarPen: 'builtBoarPen',
+};
+
 /** A building falling, by what it is made of. */
 export const COLLAPSE_SOUNDS: Readonly<Partial<Record<Material, SoundId>>> = {
   wood: 'collapseWood',
   stone: 'collapseStone',
 };
 
-// The Orcs' abilities have no sound yet (to come with files for them, see phase-9b-plan.md).
 export const CAST_SOUNDS: Readonly<Partial<Record<AbilityId, SoundId>>> = {
   rally: 'heroCast',
   shockwave: 'heroCast',
@@ -66,4 +78,10 @@ export const CAST_SOUNDS: Readonly<Partial<Record<AbilityId, SoundId>>> = {
   eagleEye: 'heroCast',
   volley: 'bowShot',
   sapperCharge: 'rockImpact',
+  warCry: 'castWarCry',
+  stomp: 'castStomp',
+  bloodlust: 'castBloodlust',
+  lightning: 'castLightning',
+  hex: 'castHex',
+  spiritHeal: 'castSpiritHeal',
 };

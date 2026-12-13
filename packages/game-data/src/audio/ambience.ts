@@ -14,6 +14,10 @@ export const AMBIENCE = {
     water: 'ambWater',
     /** Near the player's own buildings. */
     village: null,
+    /** Wing beats of the fliers near the focus (the Orcs' Wyverns). */
+    wings: 'ambWings',
+    /** A drone over the cave's floor. */
+    cave: 'ambCave',
   },
   /** Trees and buildings count within this far of the focus, less the farther they are. */
   radius: 22,
@@ -24,6 +28,10 @@ export const AMBIENCE = {
   trees: { from: 6, full: 45 },
   /** Distance from the focus to a lake's or the sea's shore: full up to the first, gone at the second. */
   shore: { full: 3, silent: 28 },
+  /** Weighted fliers (own, allied or in sight) for the wings layer: it starts above the first and is full at the second (a few Wyverns, not one loop each). */
+  fliers: { from: 0.2, full: 2.5 },
+  /** `caveGloom` at the focus (0 daylight, 1 deep cave): the drone starts above the first and is full at the second. */
+  gloom: { from: 0.45, full: 0.95 },
   /** Weighted own buildings for the village layer at its fullest. */
   buildings: { from: 1, full: 6 },
   /**
@@ -36,7 +44,7 @@ export const AMBIENCE = {
   updateMs: 250,
 } as const satisfies AmbienceDefinition;
 
-export type AmbienceLayer = 'meadow' | 'forest' | 'water' | 'village';
+export type AmbienceLayer = 'meadow' | 'forest' | 'water' | 'village' | 'wings' | 'cave';
 
 export interface AmbienceDefinition {
   layers: Record<AmbienceLayer, SoundId | null>;
@@ -44,6 +52,8 @@ export interface AmbienceDefinition {
   trees: { from: number; full: number };
   shore: { full: number; silent: number };
   buildings: { from: number; full: number };
+  fliers: { from: number; full: number };
+  gloom: { from: number; full: number };
   zoom: { near: number; far: number; farLevel: number };
   crossfadeSeconds: number;
   updateMs: number;

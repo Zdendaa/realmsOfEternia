@@ -262,6 +262,7 @@ export {
   type SoundLicense,
 } from './audio/types.js';
 export {
+  BUILT_SOUNDS,
   CAST_SOUNDS,
   COLLAPSE_SOUNDS,
   DEATH_SOUNDS,

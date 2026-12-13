@@ -1,13 +1,19 @@
 import type { SoundFile } from './types.js';
 
 /** A file from a Kenney pack (CC0), shipped unchanged. */
-const kenney = (slug: string, pack: string, original: string, gainDb: number): SoundFile => ({
+const kenney = (
+  slug: string,
+  pack: string,
+  original: string,
+  gainDb: number,
+  edits = 'none',
+): SoundFile => ({
   source: `Kenney – ${pack}`,
   url: `https://kenney.nl/assets/${slug}`,
   author: 'Kenney',
   license: 'CC0-1.0',
   original,
-  edits: 'none',
+  edits,
   gainDb,
 });
 
@@ -49,6 +55,16 @@ const OPEN_GAME_ART = {
   },
   orcVoice: { title: 'orc voice', slug: 'orc-voice', author: 'Tim Rockk' },
   warHorns: { title: 'War Horns', slug: 'war-horns', author: 'Eldritch Grim' },
+  electricity: { title: 'Electricity Game Sound Pack', slug: 'node/150369', author: 'faxcorp' },
+  wings: { title: 'Large Wings Flap', slug: 'large-wings-flap', author: 'AntumDeluge' },
+  cavern: { title: 'Dark Cavern Ambient', slug: 'dark-cavern-ambient', author: 'Paul Wortmann' },
+  drums: { title: 'Horde War Drums loop', slug: 'horde-war-drums-loop', author: 'William Hector' },
+  monsters: {
+    title: 'Monster Sound Effects Pack',
+    slug: 'monster-sound-effects-pack',
+    author: 'Ogrebane',
+  },
+  ghostBreath: { title: 'Ghost breath', slug: 'content/ghost-breath', author: 'qubodup' },
 } as const;
 
 const openGameArt = (
@@ -60,7 +76,7 @@ const openGameArt = (
   const { title, slug, author } = OPEN_GAME_ART[id];
   return {
     source: `OpenGameArt – ${title}`,
-    url: `https://opengameart.org/content/${slug}`,
+    url: `https://opengameart.org/${slug.includes('/') ? slug : `content/${slug}`}`,
     author,
     license: 'CC0-1.0',
     original,
@@ -401,6 +417,95 @@ export const SOUND_FILES = {
     'war_horns.wav',
     0,
     'first horn call (0.15–2.45 s) of the 49 s recording, mono, slow fade in, 250 ms fade out, peak −1 dBFS, 96 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  // The Orcs' spells and the axe throw (S2.2).
+  'combat/war_cry.m4a': openGameArt(
+    'creatures2',
+    'roar_04.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/bloodlust.m4a': openGameArt(
+    'creatures2',
+    'roar_06.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/stomp.m4a': kenney(
+    'impact-sounds',
+    'Impact Sounds',
+    'impactSoft_heavy_003.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/lightning.m4a': openGameArt(
+    'electricity',
+    'teleport_1.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/hex.m4a': openGameArt(
+    'ghostBreath',
+    'ghostbreath.flac',
+    0,
+    '0.2–3.0 s of the recording, mono, 150 ms fade in, 400 ms fade out, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/spirit_heal.m4a': kenney(
+    'interface-sounds',
+    'Interface Sounds',
+    'glass_004.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/axe_throw.m4a': openGameArt(
+    'rpg',
+    'battle/swing.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  // The Wyvern's wings, the cave and the dragon (S2.3).
+  'ambient/wyvern_wings_loop.m4a': openGameArt(
+    'wings',
+    'wings_flap_large.ogg',
+    0,
+    'the first two flaps (0–2.03 s) made into a 2 s loop (0.03 s crossfade), 1 s wrapped on each side, mono, levelled to −20 dB RMS, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'ambient/cave_loop.m4a': openGameArt(
+    'cavern',
+    'dark_cavern_ambient_001.ogg',
+    0,
+    '94–118 s made into a 21 s loop (3 s equal-power crossfade), 1 s wrapped on each side, mono, levelled to −20 dB RMS, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/dragon_roar.m4a': openGameArt(
+    'rpg80',
+    'creature_roar_01.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'combat/dragon_death.m4a': openGameArt(
+    'rpg80',
+    'creature_die_01.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  // The Orcs' buildings (S2.4).
+  'world/warcamp_drums.m4a': openGameArt(
+    'drums',
+    'horde_war_drums_by_william_hector.wav',
+    0,
+    'first 3.5 s of the loop, mono, 500 ms fade out, levelled to −20 dB RMS, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'world/boar_burrow.m4a': openGameArt(
+    'creatures2',
+    'misc_10.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'world/boar_pen.m4a': openGameArt(
+    'monsters',
+    'monster-10.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 64 kbit/s AAC (scripts/prepare-audio.mjs)',
   ),
 } as const satisfies Record<string, SoundFile>;
 

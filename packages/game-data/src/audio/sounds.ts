@@ -205,6 +205,88 @@ export const SOUNDS = {
     cooldownMs: 100,
     maxInstances: 3,
   },
+  /** The Warchief’s War Cry: a roar. */
+  castWarCry: {
+    category: 'combat',
+    files: ['combat/war_cry.m4a'],
+    volume: 0.85,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** The Warchief’s Stomp: a heavy slam. */
+  castStomp: {
+    category: 'combat',
+    files: ['combat/stomp.m4a'],
+    volume: 0.9,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** The Warchief’s Bloodlust: a rage howl. */
+  castBloodlust: {
+    category: 'combat',
+    files: ['combat/bloodlust.m4a'],
+    volume: 0.85,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** The Shaman’s Lightning: an electric crack. */
+  castLightning: {
+    category: 'combat',
+    files: ['combat/lightning.m4a'],
+    volume: 0.7,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** The Shaman’s Hex: a dark breath. */
+  castHex: {
+    category: 'combat',
+    files: ['combat/hex.m4a'],
+    volume: 0.6,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** The Shaman’s Spirit Heal: a soft chime. */
+  castSpiritHeal: {
+    category: 'combat',
+    files: ['combat/spirit_heal.m4a'],
+    volume: 0.55,
+    priority: 75,
+    cooldownMs: 100,
+    maxInstances: 3,
+  },
+  /** An axe leaving an Axethrower’s hand (the hit is the blade's). */
+  axeThrow: {
+    category: 'combat',
+    files: ['combat/axe_throw.m4a'],
+    volume: 0.5,
+    priority: 25,
+    cooldownMs: 70,
+    maxInstances: 2,
+    gapMs: 220,
+  },
+  /** The cave dragon waking, at its lair. */
+  dragonRoar: {
+    category: 'combat',
+    files: ['combat/dragon_roar.m4a'],
+    volume: 1,
+    priority: 90,
+    cooldownMs: 3000,
+    maxInstances: 1,
+  },
+  /** The cave dragon dead. */
+  dragonDeath: {
+    category: 'combat',
+    files: ['combat/dragon_death.m4a'],
+    volume: 1,
+    priority: 90,
+    cooldownMs: 3000,
+    maxInstances: 1,
+  },
   collapseWood: {
     category: 'world',
     files: ['world/collapse_wood_3.ogg'],
@@ -233,6 +315,33 @@ export const SOUNDS = {
     category: 'world',
     files: ['world/built_1.ogg'],
     volume: 0.5,
+    priority: 70,
+    cooldownMs: 600,
+    maxInstances: 1,
+  },
+  /** An Orc Warcamp finished: war drums (instead of the generic chime). */
+  builtWarcamp: {
+    category: 'world',
+    files: ['world/warcamp_drums.m4a'],
+    volume: 0.6,
+    priority: 70,
+    cooldownMs: 600,
+    maxInstances: 1,
+  },
+  /** An Orc Burrow finished: a boar’s grunt. */
+  builtBurrow: {
+    category: 'world',
+    files: ['world/boar_burrow.m4a'],
+    volume: 0.6,
+    priority: 70,
+    cooldownMs: 600,
+    maxInstances: 1,
+  },
+  /** An Orc Boar Pen finished: a boar’s grunt. */
+  builtBoarPen: {
+    category: 'world',
+    files: ['world/boar_pen.m4a'],
+    volume: 0.6,
     priority: 70,
     cooldownMs: 600,
     maxInstances: 1,
@@ -509,6 +618,26 @@ export const SOUNDS = {
     cooldownMs: 0,
     maxInstances: 1,
     loop: { start: 1, end: 29 },
+  },
+  /** Slow wing beats: Wyverns near the camera (one loop however many fly). */
+  ambWings: {
+    category: 'ambient',
+    files: ['ambient/wyvern_wings_loop.m4a'],
+    volume: 0.35,
+    priority: 100,
+    cooldownMs: 0,
+    maxInstances: 1,
+    loop: { start: 1, end: 3 },
+  },
+  /** A dark drone: heard over the cave's floor. */
+  ambCave: {
+    category: 'ambient',
+    files: ['ambient/cave_loop.m4a'],
+    volume: 0.35,
+    priority: 100,
+    cooldownMs: 0,
+    maxInstances: 1,
+    loop: { start: 1, end: 22 },
   },
   /** Small waves on rock, by lakes. */
   ambWater: {

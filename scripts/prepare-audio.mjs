@@ -8,7 +8,7 @@
  * The file is downmixed to mono, cut to from..to (seconds), faded in and out (default 8 ms in, 30 ms out),
  * scaled so that its peak is `--peak` dBFS (default -1), or with `--rms dB` so that its loudness (RMS) is that, with a
  * soft limiter keeping peaks under -1 dBFS (speech is peaky), cut at both ends where it falls below -50 dBFS
- * with `--trim`, and encoded as AAC (default 64 kbit/s), the format of the
+ * with `--trim`, made a seamless loop with `--loop --xfade s`, and encoded as AAC (default 64 kbit/s), the format of the
  * game's voice lines. What is done goes into the manifest's `edits` text.
  */
 /* global process, console, Buffer */
@@ -83,10 +83,29 @@ if (rest.includes('--trim')) {
     Math.min(cut.length, b + Math.round(rate * 0.05)),
   );
 }
-const fadeIn = Math.round((flag('fade-in', 8) / 1000) * rate);
-const fadeOut = Math.round((flag('fade', 30) / 1000) * rate);
-for (let i = 0; i < Math.min(fadeIn, cut.length); i++) cut[i] *= i / fadeIn;
-for (let i = 0; i < Math.min(fadeOut, cut.length); i++) cut[cut.length - 1 - i] *= i / fadeOut;
+if (rest.includes('--loop')) {
+  // A seamless loop: the last `--xfade` seconds are mixed (equal power) into the start and dropped, and one
+  // second of the loop is wrapped on each side (the AAC encoder's padding stays outside the loop).
+  const x = Math.round(flag('xfade', 1) * rate);
+  const body = cut.slice(0, cut.length - x);
+  for (let i = 0; i < x; i++) {
+    const t = i / x;
+    body[i] =
+      cut[i] * Math.sin((t * Math.PI) / 2) + cut[cut.length - x + i] * Math.cos((t * Math.PI) / 2);
+  }
+  const wrap = Math.min(rate, body.length);
+  const looped = new Float32Array(body.length + 2 * wrap);
+  looped.set(body.slice(body.length - wrap), 0);
+  looped.set(body, wrap);
+  looped.set(body.slice(0, wrap), wrap + body.length);
+  cut = looped;
+  console.log(`loop: start ${wrap / rate} s, end ${(wrap + body.length) / rate} s`);
+} else {
+  const fadeIn = Math.round((flag('fade-in', 8) / 1000) * rate);
+  const fadeOut = Math.round((flag('fade', 30) / 1000) * rate);
+  for (let i = 0; i < Math.min(fadeIn, cut.length); i++) cut[i] *= i / fadeIn;
+  for (let i = 0; i < Math.min(fadeOut, cut.length); i++) cut[cut.length - 1 - i] *= i / fadeOut;
+}
 let peak = 0;
 for (const s of cut) peak = Math.max(peak, Math.abs(s));
 const targetRms = rest.includes('--rms') ? flag('rms', -20) : null;

@@ -39,6 +39,10 @@ export interface AmbienceScene {
   shore: number;
   /** `weightAround` of the player's own buildings. */
   buildings: number;
+  /** `weightAround` of the fliers the listener may know of. */
+  fliers: number;
+  /** `caveGloom` at the focus; 0 on a map without a cave. */
+  gloom: number;
   /** The camera's distance from its focus. */
   distance: number;
 }
@@ -55,5 +59,7 @@ export function ambienceMix(
     forest: close * ramp(scene.trees, rules.trees.from, rules.trees.full),
     water: close * ramp(scene.shore, rules.shore.silent, rules.shore.full),
     village: close * ramp(scene.buildings, rules.buildings.from, rules.buildings.full),
+    wings: close * ramp(scene.fliers, rules.fliers.from, rules.fliers.full),
+    cave: close * ramp(scene.gloom, rules.gloom.from, rules.gloom.full),
   };
 }

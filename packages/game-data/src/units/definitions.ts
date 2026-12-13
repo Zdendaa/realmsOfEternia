@@ -369,7 +369,7 @@ export const UNITS = {
       armorClass: 'ranged',
       sightRange: 11,
       attack: {
-        weapon: 'bolt',
+        weapon: 'axe',
         kind: 'ranged',
         damage: 9,
         cooldown: 1.7,
@@ -646,7 +646,7 @@ export const UNITS = {
       armorClass: 'monster',
       sightRange: 12,
       attack: {
-        weapon: 'bolt',
+        weapon: 'axe',
         kind: 'ranged',
         damage: 14,
         cooldown: 1.9,

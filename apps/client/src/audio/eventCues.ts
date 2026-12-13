@@ -1,4 +1,5 @@
 import {
+  BUILT_SOUNDS,
   CAST_SOUNDS,
   COLLAPSE_SOUNDS,
   DEATH_SOUNDS,
@@ -47,6 +48,8 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
       // One's own site is heard at once, as the answer to the click that placed it.
       return event.ownerId === player ? null : at('siteStarted', event);
     case 'built':
+      if (event.ownerId !== player) return null;
+      return notice(BUILT_SOUNDS[event.buildingType] ?? 'buildingComplete');
     case 'upgraded':
       return event.ownerId === player ? notice('buildingComplete') : null;
     case 'trained':
@@ -67,11 +70,14 @@ export function cueForEvent(event: SimEvent, player: PlayerId): EventCue | null 
     case 'wave':
     case 'decided':
       return null;
-    // The cave's omens and the dragon: alerts and sounds come with the client feel (C.6).
-    case 'caveTremble':
+    // The dragon roars where it wakes (the wave alert, a horn, is `alerts.ts`) and its death is news
+    // for everyone. The tremble (no rumble picked yet) and its going back to sleep are silent.
     case 'dragonWakes':
-    case 'dragonSleeps':
+      return at('dragonRoar', event);
     case 'dragonSlain':
+      return notice('dragonDeath');
+    case 'caveTremble':
+    case 'dragonSleeps':
       return null;
   }
 }

@@ -1,6 +1,12 @@
-import { AMBIENCE, isWall, type AmbienceDefinition, type AmbienceLayer } from '@roe/game-data';
-import type { PlayerId } from '@roe/shared';
-import { createPointGrid, isDepleted } from '@roe/sim';
+import {
+  AMBIENCE,
+  isFlying,
+  isWall,
+  type AmbienceDefinition,
+  type AmbienceLayer,
+} from '@roe/game-data';
+import { caveGloom, type PlayerId } from '@roe/shared';
+import { areAllies, createPointGrid, isDepleted, isVisible } from '@roe/sim';
 import { cameraEar } from '../../render/camera/cameraFocus';
 import { useGameStore } from '../../state/gameStore';
 import { startLoop, type Loop } from '../engine';
@@ -28,7 +34,8 @@ export function startAmbience(player: PlayerId): () => void {
   );
 
   const update = () => {
-    const { state } = useGameStore.getState();
+    const { state, ctx } = useGameStore.getState();
+    const vision = ctx.visions.get(player);
     const { x, z, distance } = cameraEar;
     const { radius } = rules;
     const near = trees.query({
@@ -50,6 +57,19 @@ export function startAmbience(player: PlayerId): () => void {
         cameraEar,
         radius,
       ),
+      // Fliers of the player's side or in sight (never what the fog hides).
+      fliers: weightAround(
+        state.units.filter(
+          (u) =>
+            u.diedAt === null &&
+            isFlying(u.type) &&
+            (areAllies(state.teams, player, u.ownerId) ||
+              (vision !== undefined && isVisible(vision, u.x, u.z))),
+        ),
+        cameraEar,
+        radius,
+      ),
+      gloom: world.cave ? caveGloom(world.cave, x, z) : 0,
       distance,
     };
     const levels = ambienceMix(scene, rules);

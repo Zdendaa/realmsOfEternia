@@ -101,6 +101,10 @@ C.0 done: guard rails before any cave work. Saves now load through a migration c
 | AI.7  | Minimal mission triggers and objectives (wave, win condition), AI overrides       | ✅ Done                         |
 | AI    | AI opponents: see [phase-ai-plan.md](phase-ai-plan.md)                            | ✅ Done                         |
 
+### Orc, Wyvern and cave sounds (S2.1 to S2.4, 2026-12-13)
+
+The Orcs have their own voices, war horn, spell, axe, building, Wyvern-wing, cave and dragon sounds, all picked from the audition and unheard by Claude: see [sounds-orcs-air-plan.md](sounds-orcs-air-plan.md) section 7 for what is wired and what is still silent (Wyvern screech and death, cave rumble, Orc deaths).
+
 ### Sound phase
 
 | Step    | Scope                                                                                                   | Status    |

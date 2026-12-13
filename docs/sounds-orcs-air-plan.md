@@ -1,6 +1,6 @@
 # Sounds for the Orcs, the Wyvern and the cave dragon: sources, loading and mixing
 
-Status: **plan approved (recommendations 1 to 5); S2.0 done; picks received 2026-12-13; S2.1 done (Orc voices per faction, war horn, see section 7).** It collects the "missing sounds" lists of [phase-9b-plan.md](phase-9b-plan.md) (Orcs, cave) and [air-units-plan.md](air-units-plan.md) (Wyvern), and builds on the sound system that exists ([phase-sound-plan.md](phase-sound-plan.md), `docs/architecture.md`, section Sound). The rule from your earlier playtest stays: **one good natural sound per action, no stand-ins that sound wrong; where no file is good enough, I name what to download.** I cannot hear: every pick below is by name and (before shipping) by spectrum, and you audition it, as with `audition.html` before.
+Status: **plan approved (recommendations 1 to 5); S2.0 done; picks received 2026-12-13; S2.1 to S2.4 done and wired (section 7), waiting for your listening.** It collects the "missing sounds" lists of [phase-9b-plan.md](phase-9b-plan.md) (Orcs, cave) and [air-units-plan.md](air-units-plan.md) (Wyvern), and builds on the sound system that exists ([phase-sound-plan.md](phase-sound-plan.md), `docs/architecture.md`, section Sound). The rule from your earlier playtest stays: **one good natural sound per action, no stand-ins that sound wrong; where no file is good enough, I name what to download.** I cannot hear: every pick below is by name and (before shipping) by spectrum, and you audition it, as with `audition.html` before.
 
 ## 1. What is missing (one list)
 
@@ -99,3 +99,18 @@ Packs already in `assets-incoming/audio/` and already licensed in the manifest: 
 - Files are mono AAC (56 kbit/s voices, 96 kbit/s horn), levelled to -20 dB RMS with a soft limiter; the edits are in the manifest. One voice per unit type is not done: all Orc units share the two lists (the plan said faction, with a role only for heroes; a hero list can follow if you want deeper voices for the Warchief).
 - Credits: CC0 voices are left out of the credits dialog (they ask for nothing).
 - Checked: `check`, `build`, the tournament gate (identical to baseline), and a muted browser check: in an Orc match selecting a unit requested `orcUnitGreeting`, a move `orcUnitOrder`, an 8-unit attack-move `warHorn`; in a Human match `unitGreeting`/`unitOrder`/`warHorn`; no console errors, all 91 buffers decoded. I have not heard any of it: listen at the end.
+
+**S2.2 (spells, axe):** War Cry = roar_04 (W9), Bloodlust = roar_06 (W11), Stomp = impactSoft_heavy_003 (S14), Lightning = teleport_1 (L12), Hex = ghost breath (X1, 0.2 to 3.0 s), Spirit Heal = glass_004 (C9), axe throw = swing (T1). The Axethrower and the wild Orc Thrower now have the weapon `axe` (was `bolt`; no gameplay change, the tournament gate is identical): its shot is `axeThrow`, its hit the blade's. Browser check: all six casts requested their sounds.
+
+**S2.3 (Wyvern, cave, dragon):** wings layer (G1, the first two flaps made a 2 s loop) and cave drone (K1, 94 to 118 s made a 21 s loop) are ambience layers (`ambWings`, `ambCave`): wings follow the weighted number of fliers near the focus that you may know of (full at about 2.5), the drone follows `caveGloom`. Dragon: roar = creature_roar_01 (W1) on `dragonWakes` at its lair, death = creature_die_01 (Z1) on `dragonSlain` (heard anywhere). The breath is the existing fire shot.
+
+**S2.4 (buildings):** a finished own Warcamp plays the war drums (D1, first 3.5 s), Burrow the grunt B13, Boar Pen B28, instead of the generic chime (`BUILT_SOUNDS`); the Great Hall and Roost keep the chime.
+
+**Picks that did not get a sound, and why:**
+
+- **Wyvern screech and death:** you picked no high screech or Wyvern death, and I will not use the dragon's deep roar for a Wyvern. Wyverns are silent apart from the wings; tell me a pick or say "download".
+- **Cave tremble rumble:** no rumble pick, so `caveTremble` stays silent.
+- **Several whispers (X3, X7, X8, X13, X15, X16):** one file per sound, so Hex uses X1 only. Say if you prefer another.
+- **Q15, Q8:** not wired (see S2.1).
+- **Orc deaths:** Orcs still die with the human death sound (no Orc death was picked).
+- **Not heard by me:** every file above; levels (volumes in `SOUNDS`) are my estimates.
