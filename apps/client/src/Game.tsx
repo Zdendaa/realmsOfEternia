@@ -10,6 +10,8 @@ import { AimHint } from './ui/AimHint';
 import { ConstructionMenu } from './ui/ConstructionMenu';
 import { AiInspector } from './ui/dev/AiInspector';
 import { DevSpawnPanel } from './ui/dev/DevSpawnPanel';
+import { FirstMatchGuide } from './ui/guidance/FirstMatchGuide';
+import { FoodWarning } from './ui/guidance/FoodWarning';
 import { HeroStrip } from './ui/heroes/HeroStrip';
 import { Hud } from './ui/Hud';
 import { Minimap } from './ui/minimap/Minimap';
@@ -40,6 +42,8 @@ export default function Game() {
       <SelectionPanel />
       <SelectionBox />
       <AimHint />
+      <FirstMatchGuide />
+      <FoodWarning />
       <MissionAlert />
       <ShrineAlert />
       <CaveOmen />

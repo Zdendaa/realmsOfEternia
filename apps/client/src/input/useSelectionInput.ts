@@ -15,6 +15,7 @@ import { attackMoveIntent, commandIntent, type CommandIntent } from './cursorKin
 import { orderToGround } from './groundOrders';
 import { ownUnitIds, pickPointerTarget } from './pointerTarget';
 import { selectionKinds } from './selectionKinds';
+import { selectNextIdleWorker } from '../ui/guidance/idleWorkers';
 
 /** Keys typed into a form field are not commands. */
 const isTyping = (target: EventTarget | null) =>
@@ -237,6 +238,7 @@ export function useSelectionInput() {
       } else if (event.code === 'KeyF' && !event.repeat) startAttackMove();
       else if (!event.repeat && pressAbilityKey(event.code)) return;
       else if (event.code === 'KeyX' && !event.repeat) stopSelected();
+      else if (event.code === 'Period' && !event.repeat) selectNextIdleWorker();
     };
 
     // Presses start on the canvas; moves and releases are tracked on the window, so a box

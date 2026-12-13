@@ -7,6 +7,7 @@ const LABELS: Readonly<Record<Setting, [name: string, hint?: string]>> = {
   edgeScroll: ['Edge scrolling'],
   allHealthBars: ['All health bars', 'Hold Alt to show them for a moment'],
   showStats: ['FPS stats'],
+  firstMatchGuide: ['First-minutes guide', 'A short checklist while a match begins'],
 };
 
 /** Everything the player can set: the picture, the camera and the sound. */

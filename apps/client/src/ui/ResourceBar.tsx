@@ -8,6 +8,8 @@ import {
 import { EMPTY_STOCK, populationOf } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { IdleWorkerButton } from './guidance/IdleWorkerButton';
+import { FOOD_LOW } from './guidance/lowFood';
 import { POPULATION_ICON, RESOURCE_ICONS } from './icons/resourceIcons';
 
 const MAIN = resourcesIn('main');
@@ -107,7 +109,13 @@ export function ResourceBar() {
     <section className="hud-panel resource-bar" aria-label="Resources">
       <ul>
         {MAIN.map((id) => (
-          <ResourceItem key={id} id={id} amount={stock[id]} flash={flashes[id]} />
+          <ResourceItem
+            key={id}
+            id={id}
+            amount={stock[id]}
+            flash={flashes[id]}
+            className={id === 'food' && stock.food <= FOOD_LOW ? 'is-low' : undefined}
+          />
         ))}
         {GOODS.map((id, i) => (
           <ResourceItem
@@ -119,6 +127,7 @@ export function ResourceBar() {
           />
         ))}
         <PopulationIndicator />
+        <IdleWorkerButton />
       </ul>
     </section>
   );

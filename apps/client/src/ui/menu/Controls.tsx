@@ -4,6 +4,7 @@ const CONTROLS: readonly [key: string, action: string][] = [
   ['Right click', 'Move / attack / work'],
   ['F, then click', 'Attack-move'],
   ['X', 'Stop'],
+  ['. (period)', 'Select the next idle serf'],
   ['R', 'Turn the building being placed'],
   ['Delete', 'Cancel / demolish own building'],
   ['Q / E / R', 'Hero abilities'],

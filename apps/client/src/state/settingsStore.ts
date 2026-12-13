@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   /** Health bars over every unit, not only hurt and selected ones (Alt shows them too). */
   allHealthBars: false,
   showStats: false,
+  /** The checklist of the first minutes of a match. */
+  firstMatchGuide: true,
 };
 export type Setting = keyof typeof DEFAULT_SETTINGS;
 export const SETTINGS = Object.keys(DEFAULT_SETTINGS) as Setting[];
