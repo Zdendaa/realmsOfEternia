@@ -40,7 +40,7 @@ const MAP: MapDefinition = {
       ],
     },
     // Skipped: a slot nobody holds.
-    { x: -40, z: -40, quarterTurns: 0, heroes: [{ hero: 'pathfinder', x: 10, z: 14 }] },
+    { x: -40, z: -40, quarterTurns: 0, heroes: [{ hero: 'archmage', x: 10, z: 14 }] },
   ],
 };
 
@@ -150,7 +150,7 @@ describe('creating heroes', () => {
     expect(again.ok ? null : again.issue).toBe('heroExists');
     expect(again.state).toBe(g.state);
     expect(spawnHero(g.state, 'commander', 'bob', { x: 0, z: 20 }).ok).toBe(true);
-    expect(spawnHero(g.state, 'pathfinder', 'alice', { x: 0, z: 20 }).ok).toBe(true);
+    expect(spawnHero(g.state, 'shaman', 'alice', { x: 0, z: 20 }).ok).toBe(true);
     expect(spawnHero(g.state, 'swordsman', 'alice', { x: 0, z: 20 }).ok).toBe(false);
     const dev = { type: 'debugSpawn', unit: 'archmage', count: 5, x: 0, z: 20 } as const;
     expect(validateCommand(g.ctx, g.state, 'alice', dev).issues).toEqual(['heroExists']);

@@ -48,7 +48,6 @@ export const HUMAN_FACTION = {
     'catapult',
     'commander',
     'archmage',
-    'pathfinder',
   ],
   // Every technology that names no other faction (all there was, before the Orcs).
   technologies: TECH_IDS.filter(
@@ -141,6 +140,6 @@ export const HUMAN_FACTION = {
     air: null,
     heroA: 'commander',
     heroB: 'archmage',
-    heroC: 'pathfinder',
+    heroC: null,
   },
 } as const satisfies FactionDefinition;

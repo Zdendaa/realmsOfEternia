@@ -21,7 +21,7 @@ import { isAlive, type CastTarget, type UnitInstance } from '../state/units.js';
 import { FLAT_MAP, TOWN } from '../test/fixtures.js';
 import { stepGame } from '../tick/stepGame.js';
 import { viewOf } from '../vision/view.js';
-import { createVision, isExplored, isVisible, updateVision } from '../vision/vision.js';
+import { createVision, updateVision } from '../vision/vision.js';
 import { createWorld } from '../world/createWorld.js';
 import { maxHealthOf } from './heroes.js';
 import { FLIER } from '../test/standInFlier.js';
@@ -193,18 +193,6 @@ describe('using abilities', () => {
     expect(g.state.casts.map((c) => c.ability)).toEqual(['rally']);
   });
 
-  it('gives up when the hero can’t get into range', () => {
-    const g = game('pathfinder');
-    g.step({ type: 'debugFort', x: 0, z: 40, owner: 'bob' });
-    const tower = must(g.state.buildings.find((b) => b.type === 'stoneTower'));
-    g.spawn('alice', 'serf', 0, 27);
-    g.step(g.command('sapperCharge', { id: tower.id }));
-    g.run(seconds(30), () => g.me().task.kind !== 'cast');
-    expect(g.me().task.kind).toBe('idle');
-    expect(g.state.casts).toEqual([]);
-    expect(g.me().hero?.cooldowns).toEqual({});
-  });
-
   it('is refused once the game is decided, and parses untrusted input', () => {
     const g = game();
     const over = { ...g.state, outcome: { alice: { result: 'lost', at: 1 } as const } };
@@ -370,58 +358,6 @@ describe('the Archmage', () => {
     expect(health(g, g.hero)).toBe(20 + amount);
     expect(maxHealthOf({}, g.me())).toBeGreaterThan(20 + amount);
     expect(health(g, foe)).toBe(100);
-  });
-});
-
-describe('the Pathfinder', () => {
-  it('Eagle Eye: shows a far area through the fog for a while', () => {
-    const g = game('pathfinder');
-    const spot = { x: -30, z: -5 };
-    const vision = must(g.ctx.visions.get('alice'));
-    expect(isVisible(vision, spot.x, spot.z)).toBe(false);
-    g.cast('eagleEye', spot);
-    expect(isVisible(vision, spot.x, spot.z)).toBe(true);
-    expect(isVisible(vision, spot.x - 10, spot.z)).toBe(true);
-    g.run(seconds(effect('eagleEye', 'reveal').seconds - 1));
-    expect(isVisible(vision, spot.x, spot.z)).toBe(true);
-    g.run(seconds(2));
-    expect(isVisible(vision, spot.x, spot.z)).toBe(false);
-    expect(isExplored(vision, spot.x, spot.z)).toBe(true);
-    expect(g.state.reveals).toEqual([]);
-  });
-
-  it('Volley: arrows rain on every enemy in the area', () => {
-    const g = game('pathfinder');
-    const ids = [-2, 0, 2].map((x) => g.spawn('bob', 'swordsman', x, 29));
-    g.pacify(...ids);
-    g.cast('volley', { x: 0, z: 29 });
-    for (const id of ids)
-      expect(health(g, id)).toBe(combatOf('swordsman').health - effect('volley', 'damage').amount);
-  });
-
-  it('Sapper Charge: heavy damage to one wall, from right beside it', () => {
-    const g = game('pathfinder');
-    g.step({ type: 'debugFort', x: 0, z: 40, owner: 'bob' });
-    const segment = must(
-      g.state.buildings.find((b) => b.type === 'stoneWall' && b.z === 30 && b.x === -1),
-    );
-    g.spawn('alice', 'serf', -1, 26);
-    // Towers off, so the hero lives to set it.
-    g.patch(g.hero, { boosts: { damageTaken: { factor: 0.01, until: 99_999 } } });
-    g.cast('sapperCharge', { id: segment.id });
-    expect(g.state.buildingDamage[segment.id]).toBe(effect('sapperCharge', 'damage').amount);
-    const damaged = Object.keys(g.state.buildingDamage);
-    expect(damaged).toEqual([String(segment.id)]);
-    expect(30 - g.me().z).toBeLessThan(abilityOf('sapperCharge').range + 1.5);
-  });
-
-  it('takes no building order against its own side or what it can’t see', () => {
-    const g = game('pathfinder');
-    expect(g.check('sapperCharge', { id: 1 })).toEqual(['notEnemy']);
-    expect(g.check('sapperCharge', { id: 999 })).toEqual(['noTarget']);
-    g.step({ type: 'debugFort', x: 0, z: -40, owner: 'bob' });
-    const hidden = must(g.state.buildings.find((b) => b.ownerId === 'bob' && b.z === -50));
-    expect(g.check('sapperCharge', { id: hidden.id })).toEqual(['notVisible']);
   });
 });
 

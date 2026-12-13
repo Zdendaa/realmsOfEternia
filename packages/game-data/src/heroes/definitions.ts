@@ -5,7 +5,6 @@ import type { AbilityId } from './abilities.js';
 export const HERO_IDS = [
   'commander',
   'archmage',
-  'pathfinder',
   // The Orcs' heroes.
   'warchief',
   'shaman',
@@ -34,13 +33,6 @@ export const HEROES: Readonly<Record<HeroId, HeroDefinition>> = {
     healthPerLevel: 25,
     damagePerLevel: 3,
     abilities: ['fireball', 'frostNova', 'massHeal'],
-  },
-  /** Not given by the prototype map; ready for later maps. */
-  pathfinder: {
-    id: 'pathfinder',
-    healthPerLevel: 30,
-    damagePerLevel: 3,
-    abilities: ['eagleEye', 'volley', 'sapperCharge'],
   },
   warchief: {
     id: 'warchief',

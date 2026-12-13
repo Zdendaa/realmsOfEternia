@@ -142,10 +142,9 @@ export type WeaponId =
   | 'skeletonAxe'
   | 'skeletonShield'
   | 'crossbow'
-  /** Heroes' gear: the two-handed sword, the staff and the Pathfinder's crossbow. */
+  /** Heroes' gear: the two-handed sword and the staff. */
   | 'greatsword'
   | 'staff'
-  | 'heroCrossbow'
   /** The Orcs' code-built gear (see the client's `orcGear.ts`). */
   | 'orcHelmet'
   | 'roundShield'
@@ -292,7 +291,6 @@ export const CHARACTER_PACK = {
     crossbow: 'accessories/Skeleton_Crossbow.glb',
     greatsword: 'accessories/sword_2handed.glb',
     staff: 'accessories/staff.glb',
-    heroCrossbow: 'accessories/crossbow_2handed.glb',
   } as Readonly<Partial<Record<WeaponId, string>>>,
   /** The arrow drawn in flight. */
   arrow: 'accessories/arrow_bow.glb',
@@ -412,24 +410,7 @@ export const CHARACTER_PACK = {
       tint: { grid: [8, 4], team: [] },
       weapons: [{ weapon: 'staff', bone: 'handslot.r' }],
     },
-    // The Ranger (as drawn for serfs, but with cape and quiver) with a crossbow.
-    pathfinder: {
-      model: 'adventurers/Ranger.glb',
-      hiddenMeshes: [],
-      scale: HERO_SCALE,
-      height: 2.3,
-      animations: {
-        idle: { file: GENERAL, clip: 'Idle_A' },
-        walk: WALK,
-        attack: { file: RANGED, clip: 'Ranged_2H_Shoot' },
-        ready: { file: RANGED, clip: 'Ranged_2H_Aiming' },
-        death: DEATH,
-      },
-      attackHitAt: 0.2,
-      tint: { grid: [8, 4], team: [[0, 1]] },
-      weapons: [{ weapon: 'heroCrossbow', bone: 'handslot.r' }],
-    },
-  } satisfies Record<'commander' | 'archmage' | 'pathfinder', SoldierModel>,
+  } satisfies Record<'commander' | 'archmage', SoldierModel>,
   /**
    * KayKit Character Pack: Skeletons 1.1 (CC0, Kay Lousberg), on the same Rig_Medium (same
    * 23 bones and rest pose as the Adventurers, checked when importing), so every clip

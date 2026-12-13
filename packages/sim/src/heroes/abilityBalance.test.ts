@@ -5,7 +5,6 @@
  */
 import {
   abilityOf,
-  buildingHealthOf,
   combatOf,
   HERO_RULES,
   type AbilityId,
@@ -179,24 +178,12 @@ function heal() {
   return { restored: percent(g.healthSum(ids) - 60, full), hero: hero ? maxHealthOf({}, hero) : 0 };
 }
 
-const sapper = () => {
-  const damage = abilityOf('sapperCharge').effects.find((e) => e.kind === 'damage');
-  const amount = damage?.kind === 'damage' ? damage.amount : 0;
-  return (['stoneWall', 'woodenTower', 'house', 'stoneTower', 'barracks'] as const).map(
-    (type) => [type, Math.min(100, percent(amount, buildingHealthOf(type)))] as const,
-  );
-};
-
 const results = {
   fireball: () => ({
     minions: blast('archmage', 'fireball', 'skeletonMinion', 6),
     archers: blast('archmage', 'fireball', 'archer', 6),
     warriors: blast('archmage', 'fireball', 'skeletonWarrior', 6),
     swordsmen: blast('archmage', 'fireball', 'swordsman', 6),
-  }),
-  volley: () => ({
-    minions: blast('pathfinder', 'volley', 'skeletonMinion', 8),
-    warriors: blast('pathfinder', 'volley', 'skeletonWarrior', 8),
   }),
   shockwave: () => ({
     minions: shockwave('skeletonMinion', 8),
@@ -214,11 +201,8 @@ describe('how much each ability does', () => {
     expect(r.swordsmen.lost).toBeGreaterThanOrEqual(60);
   });
 
-  it('Volley and Shockwave clear weak units and halve tougher ones', () => {
-    for (const [name, r] of [
-      ['volley', results.volley()],
-      ['shockwave', results.shockwave()],
-    ] as const) {
+  it('Shockwave clears weak units and halves tougher ones', () => {
+    for (const [name, r] of [['shockwave', results.shockwave()]] as const) {
       report(`${name} ${JSON.stringify(r)}`);
       expect(r.minions.killed).toBe(8);
       expect(r.warriors.lost).toBeGreaterThanOrEqual(45);
@@ -249,15 +233,5 @@ describe('how much each ability does', () => {
     const r = heal();
     report(`massHeal ${JSON.stringify(r)}`);
     expect(r.restored).toBeGreaterThanOrEqual(90);
-  });
-
-  it('Sapper Charge levels a house or wooden tower and cripples stone', () => {
-    const r = Object.fromEntries(sapper());
-    report(`sapper ${JSON.stringify(r)}`);
-    expect(r.house).toBe(100);
-    expect(r.woodenTower).toBe(100);
-    for (const stone of ['stoneWall', 'stoneTower', 'barracks']) {
-      expect(r[stone]).toBeGreaterThanOrEqual(65);
-    }
   });
 });

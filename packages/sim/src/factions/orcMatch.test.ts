@@ -27,11 +27,7 @@ describe('the Orcs as data', () => {
       for (const ability of abilities) expect(ABILITIES).toHaveProperty(ability);
       // None is the Humans'.
       for (const ability of abilities) {
-        const humans = [
-          ...HEROES.commander.abilities,
-          ...HEROES.archmage.abilities,
-          ...HEROES.pathfinder.abilities,
-        ];
+        const humans = [...HEROES.commander.abilities, ...HEROES.archmage.abilities];
         expect(humans).not.toContain(ability);
       }
     }

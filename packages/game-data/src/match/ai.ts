@@ -196,7 +196,6 @@ export const AI_UNIT_STRENGTH = {
   catapult: 12,
   commander: 32,
   archmage: 26,
-  pathfinder: 26,
   peon: 0,
   peonWorker: 0,
   grunt: 11,

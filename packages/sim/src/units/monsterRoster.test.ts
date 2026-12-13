@@ -51,7 +51,6 @@ describe('monster units next to the human roster', () => {
       catapult: 12,
       commander: 32,
       archmage: 26,
-      pathfinder: 26,
       skeletonWarrior: 11,
       skeletonMinion: 5,
       skeletonArcher: 8,

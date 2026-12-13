@@ -1,5 +1,6 @@
 import {
   ABILITIES,
+  type AbilityDefinition,
   BUILDING_SIGHT,
   BUILDINGS,
   type BuildingDefinition,
@@ -65,7 +66,7 @@ export function maxCrossReach(): number {
       researchedRange('towerRange', building.tower?.attack.range ?? 0),
     );
   }
-  for (const ability of Object.values(ABILITIES)) {
+  for (const ability of Object.values(ABILITIES) as AbilityDefinition[]) {
     if (ability.effects.every((e) => e.kind === 'reveal')) continue;
     reach = Math.max(reach, ability.range + ability.radius);
   }

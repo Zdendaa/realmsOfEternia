@@ -18,7 +18,7 @@ import { factionOf } from './seats.js';
  * No second faction exists yet (Phase C.8), so the plumbing is tested with a stand-in
  * registered for the length of this file: the Humans' record with a few roles given to
  * other catalog entries (houses are storehouses, the serf is a worker, the first hero is
- * the Pathfinder) and a roster that leaves out the Barracks, the Archery Range, the
+ * the Shaman) and a roster that leaves out the Barracks, the Archery Range, the
  * Library, the Swordsman and every technology.
  */
 const human = FACTIONS.human as FactionDefinition;
@@ -30,7 +30,7 @@ const STANDIN = {
   units: human.units.filter((u) => u !== 'swordsman'),
   technologies: [],
   buildingRoles: { ...human.buildingRoles, housing: 'storehouse' },
-  unitRoles: { ...human.unitRoles, serf: 'worker', heroA: 'pathfinder' },
+  unitRoles: { ...human.unitRoles, serf: 'worker', heroA: 'shaman' },
 } as unknown as FactionDefinition;
 const registry = FACTIONS as unknown as Record<string, FactionDefinition>;
 
@@ -61,7 +61,7 @@ describe('translating the map data to a faction', () => {
     expect(translateBuildingBetween('house', human, human)).toBe('house');
     expect(translateBuildingBetween('house', human, STANDIN)).toBe('storehouse');
     expect(translateBuildingBetween('well', human, STANDIN)).toBe('well');
-    expect(translateUnitBetween('commander', human, STANDIN)).toBe('pathfinder');
+    expect(translateUnitBetween('commander', human, STANDIN)).toBe('shaman');
     expect(translateUnitBetween('serf', human, STANDIN)).toBe('worker');
   });
 
@@ -112,7 +112,7 @@ describe('a seat’s faction', () => {
     expect(unitsOf('b')).not.toContain('serf');
     expect(unitsOf('b')).toContain('worker');
     expect(unitsOf('a')).toContain('commander');
-    expect(unitsOf('b')).toContain('pathfinder');
+    expect(unitsOf('b')).toContain('shaman');
     expect(unitsOf('b')).not.toContain('commander');
   });
 

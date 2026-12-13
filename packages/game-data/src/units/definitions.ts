@@ -262,35 +262,6 @@ export const UNITS = {
       },
     },
   },
-  pathfinder: {
-    id: 'pathfinder',
-    material: 'flesh',
-    experience: 60,
-    sight: 14,
-    name: 'Pathfinder',
-    description: 'A hero with a crossbow: a far-sighted scout who sets charges.',
-    cost: {},
-    speed: 2.5,
-    radius: 0.45,
-    maxPerPlayer: 1,
-    controllable: true,
-    combat: {
-      health: 200,
-      armor: 2,
-      armorClass: 'ranged',
-      sightRange: 11,
-      attack: {
-        weapon: 'bolt',
-        kind: 'ranged',
-        damage: 16,
-        cooldown: 1.7,
-        windup: 0.4,
-        range: 10,
-        projectileSpeed: 22,
-        bonus: { building: 0.5 },
-      },
-    },
-  },
   // The Orcs' units (Phase C.8b): a cheap, fast mass army. The Peon builds and gathers like
   // a serf; Grunts need no iron or gold; the Brute is the one that needs iron.
   peon: {

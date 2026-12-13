@@ -124,9 +124,9 @@ describe('using abilities', () => {
 
   it('works from what abilities do, so another hero’s are used too', () => {
     const match = game();
-    addHero(match, 'pathfinder', FIELD, 3);
+    addHero(match, 'shaman', FIELD, 1);
     match.add('human', 'spearman', 4, { x: FIELD.x + 9, z: FIELD.z });
-    expect(castsOf(match)).toEqual(['volley']);
+    expect(castsOf(match)).toEqual(['lightning']);
   });
 });
 

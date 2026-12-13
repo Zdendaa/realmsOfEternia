@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-11._
 
-**Playtest audit follow-up (2026-12-13, approved):** step 1 done (f71e544): a seat a person plays starts with a faction bonus (Human +8 iron +5 gold, Orc +15 food; computer seats keep the plain stock because their build decisions read it, so every AI-vs-AI tournament and the gate are identical to before; three invariance hashes re-recorded for the person seat), the recruit check uses the faction's own serf price, the Orc Wooden Tower no longer shows a Stone Tower tile it can never unlock, and a Library tile says when a later tier needs another technology (Forged Blades II needs Engineering). Not done from the audit: a bakery and a third Boar Pen in the start village (the village layout is shared by every faction and map and part of every saved world: changing it breaks the golden saves and the world fingerprints). Step 2: an idle-serf count in the resource bar with the . key, a low-food banner (food at 5 or less, gone at 10), and a first-minutes checklist (five steps in the faction's own buildings; Settings > First-minutes guide). Step 3 (stalemate pressure) waits for your choice among the proposals in [playtest-audit.md](playtest-audit.md).
+**Playtest audit follow-up (2026-12-13, approved):** the Pathfinder hero is gone for now (hero, units entry, three abilities, model, icon, sounds; Humans have two heroes, Orcs two). step 1 done (f71e544): a seat a person plays starts with a faction bonus (Human +8 iron +5 gold, Orc +15 food; computer seats keep the plain stock because their build decisions read it, so every AI-vs-AI tournament and the gate are identical to before; three invariance hashes re-recorded for the person seat), the recruit check uses the faction's own serf price, the Orc Wooden Tower no longer shows a Stone Tower tile it can never unlock, and a Library tile says when a later tier needs another technology (Forged Blades II needs Engineering). Not done from the audit: a bakery and a third Boar Pen in the start village (the village layout is shared by every faction and map and part of every saved world: changing it breaks the golden saves and the world fingerprints). Step 2: an idle-serf count in the resource bar with the . key, a low-food banner (food at 5 or less, gone at 10), and a first-minutes checklist (five steps in the faction's own buildings; Settings > First-minutes guide). Step 3 (stalemate pressure) waits for your choice among the proposals in [playtest-audit.md](playtest-audit.md).
 
 **Playtest audit (2026-12-13, audit only, no code changed):** [playtest-audit.md](playtest-audit.md): reachability of every unit, hero and building (Pathfinder has no source; Orc Stone Tower upgrade tile can never unlock), a scripted play-through of both factions (Human iron/gold wall, Orc food wall, idle serfs), tournament pacing and stalemate numbers, and eight ranked changes with a recommended top three. Waiting for your review.
 
@@ -322,7 +322,7 @@ Minor:
 - **Hero play is rule-based.** An ability is cast when enough would be caught or helped right now, only at what is already in range: no saving it for a better moment, no walking into place, no aiming ahead of moving enemies, no combinations. Heroes aren’t kept behind the soldiers.
 - A falling-back hero walks straight home and takes whatever lies on the way. Easy heroes never fall back or cast.
 - One fallen hero is revived at a time. A grave near enemies, or by a camp it hasn’t cleared, waits (perhaps for the whole match). Far graves need three free soldiers.
-- No map gives the AI a Pathfinder; its abilities are covered by tests of the generic rules only for Volley.
+- The Pathfinder hero was removed (2026-12-13; it had no source in any match). The ability kinds only it used, a building target (Sapper Charge) and a reveal (Eagle Eye), have no ability in the data now, and so no test; the code for them stays, and the tests are in the git history before that commit.
 - **A lost opening hurts for long.** Without an iron mine or gold, an AI that loses its army at its first camp has only bounties to rebuild from. With nothing more to come it attacks again with what it has.
 - Fights are simple: no positioning or kiting; the army marches as one group, and there is one expedition at a time. A defense sends everyone at home at the nearest attacker. Serfs don't flee.
 - It reckons strength from fixed values per unit and health; counters count only in what Hard trains.
@@ -380,7 +380,6 @@ Minor:
 - **Building can cover a grave** (it stays; the hero rises beside the building).
 - **Placeholder effects:** every ability shows only a spreading ring; no projectile for Fireball or Volley, nothing over boosted, slowed or stunned units. Casting reuses the attack animation.
 - **A human’s heroes don’t use abilities on their own** (computer players’ do), and monsters have none.
-- **The Pathfinder looks much like a serf from the front** (the same Ranger model, bigger, with cape, quiver, crossbow and ring); no map gives it yet.
 - **Not balanced by playing:** whether a player can afford these armies in time (above all by the wave at 8:00) hasn't been played through.
 
 ### Minimap
