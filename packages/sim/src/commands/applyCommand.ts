@@ -250,7 +250,7 @@ function checkRecruit(state: GameState, issuer: PlayerId, command: RecruitSerfCo
   if (serfs >= UNITS[serf].maxPerPlayer) return fail('unitLimit');
   const issues: CommandIssue[] = [];
   if (!hasFreeHousing(populationOf(state, issuer))) issues.push('noHousing');
-  if (!canAfford(stockOf(state, issuer), UNITS.serf.cost)) issues.push('notEnoughResources');
+  if (!canAfford(stockOf(state, issuer), UNITS[serf].cost)) issues.push('notEnoughResources');
   return issues.length === 0 ? OK : fail(...issues);
 }
 

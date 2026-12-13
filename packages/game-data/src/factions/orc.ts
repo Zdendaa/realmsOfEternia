@@ -80,6 +80,8 @@ export const ORC_FACTION = {
       'wyvernTaming',
     ],
   },
+  // Two Boar Pens feed a growing horde slowly: a stock of meat for the first grunts while the player adds pens.
+  startingBonus: { food: 15 },
   buildingRoles: {
     hall: 'orcHall',
     housing: 'orcBurrow',

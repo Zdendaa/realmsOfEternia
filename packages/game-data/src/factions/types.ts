@@ -1,5 +1,6 @@
 import type { BuildingId } from '../buildings/definitions.js';
 import type { AiPersonalityId } from '../match/ai.js';
+import type { ResourceId } from '../resources/definitions.js';
 import type { TechId } from '../research/technologies.js';
 import type { UnitKind } from '../units/definitions.js';
 
@@ -85,6 +86,8 @@ export interface FactionDefinition {
    * tower upgrade is waiting for goes ahead of all of them).
    */
   aiResearch: Readonly<Record<AiPersonalityId, readonly TechId[]>>;
+  /** Added to `STARTING_RESOURCES` for a seat of this faction that a person plays (what its first army needs that the village does not make). */
+  startingBonus?: Partial<Record<ResourceId, number>>;
   buildingRoles: Readonly<Record<BuildingRole, BuildingId | null>>;
   unitRoles: Readonly<Record<UnitRole, UnitKind | null>>;
 }

@@ -100,6 +100,8 @@ export const HUMAN_FACTION = {
       'cropRotation',
     ],
   },
+  // Every Human soldier needs iron or gold, and the ore lies under skeleton camps: enough for a first squad while the heroes clear one.
+  startingBonus: { iron: 8, gold: 5 },
   buildingRoles: {
     hall: 'townHall',
     housing: 'house',

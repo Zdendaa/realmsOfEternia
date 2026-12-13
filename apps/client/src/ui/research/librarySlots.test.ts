@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slotState, techStatus } from './librarySlots';
+import { laterTierNeeds, librarySlotsOf, slotState, techStatus } from './librarySlots';
 
 describe('techStatus', () => {
   it('goes from locked to done', () => {
@@ -19,5 +19,17 @@ describe('slotState', () => {
       tech: 'towerGarrison2',
       have: 'towerGarrison2',
     });
+  });
+});
+
+describe('laterTierNeeds', () => {
+  it('names the technology of another branch a later tier asks for', () => {
+    const blades = librarySlotsOf('human').find((slot) => slot[0] === 'forgedBlades1');
+    expect(blades && laterTierNeeds(blades)).toEqual(['II needs Engineering']);
+  });
+
+  it('says nothing for a series that needs only its own tiers', () => {
+    const clubs = librarySlotsOf('orc').find((slot) => slot[0] === 'clubs1');
+    expect(clubs && laterTierNeeds(clubs)).toEqual([]);
   });
 });

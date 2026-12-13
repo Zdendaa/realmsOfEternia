@@ -2,7 +2,8 @@
  * The invariance gate for Phase 9c (see docs/phase-9c-plan.md): the maps that exist play
  * out bit for bit as they did before the cave work. Each case plays a fixed match and
  * pins `hashState` at a few ticks, recorded at the commit before the cave work started
- * (after F.4).
+ * (after F.4). Re-recorded once for the Humans' starting ore (a person's seat starts with
+ * 8 iron and 5 more gold; the computer seats are untouched).
  *
  * A failure means a change reached a map it should not touch. Don't update the numbers to
  * make it pass: find what leaked. Update them only for a change meant to alter these maps
@@ -59,29 +60,29 @@ describe('maps without caves play as they did before the cave work', () => {
       seats: [{ player: 'human', slot: 0, team: 1, color: 'blue', controller: { kind: 'human' } }],
     };
     expect(hashesAt(PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT, setup, [1, 600, 5400])).toEqual({
-      1: 'a4c8179958039',
-      600: '111353c37648ed',
-      5400: '12b254270ecdbd',
+      1: '16374a3adb7966',
+      600: '185f138a0eaade',
+      5400: '10490282bfa402',
     });
   }, 120_000);
 
   it('Four Corners: three computer players', () => {
     const ticks = [1, 600, 4000, 12000];
     expect(hashesAt(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setupOf(AI, 5), ticks)).toEqual({
-      1: 'dab1ab581b29c',
-      600: '103dc305b1a47a',
-      4000: '14ceabdd29bbe5',
-      12000: '192563f84b12c5',
+      1: '1142a0db1c2130',
+      600: '1d62638efd2e8f',
+      4000: 'c466dd260319f',
+      12000: '6b38cf47ac0dc',
     });
   }, 300_000);
 
   it('Shrine Isles: three computer players', () => {
     const ticks = [1, 600, 4000, 12000];
     expect(hashesAt(SHRINE_ISLES_MAP, SKIRMISH_SETTLEMENT, setupOf(AI, 5), ticks)).toEqual({
-      1: '22ed6522252cc',
-      600: '45abc200f45a8',
-      4000: '65ef5dabd36e',
-      12000: '5695dba85d40',
+      1: 'd311e699e7bcd',
+      600: '1227562a99f29d',
+      4000: '5bedb86b2c492',
+      12000: '1132881948b71b',
     });
   }, 300_000);
 });

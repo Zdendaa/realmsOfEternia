@@ -52,3 +52,23 @@ export function techStatus(
   const known = prerequisitesOf(tech).every((t) => done.includes(t) || queue.includes(t));
   return known ? 'available' : 'locked';
 }
+
+const TIER_NAMES = ['I', 'II', 'III', 'IV', 'V'];
+
+/**
+ * What the later tiers of a row need besides the tiers before them, as `II needs Engineering`
+ * (a series that asks for a technology of another branch says so from its first tier).
+ */
+export function laterTierNeeds(slot: LibrarySlot): string[] {
+  return slot.flatMap((tech) => {
+    const { series, name } = definitionOf(tech);
+    if (!series || series.tier === 1) return [];
+    const own = new Set(slot);
+    const outside = prerequisitesOf(tech).filter((t) => !own.has(t));
+    return outside.length
+      ? [
+          `${TIER_NAMES[series.tier - 1] ?? name} needs ${outside.map((t) => definitionOf(t).name).join(', ')}`,
+        ]
+      : [];
+  });
+}

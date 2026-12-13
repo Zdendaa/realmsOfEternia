@@ -2,6 +2,7 @@ import {
   BUILDINGS,
   buildingOfRole,
   DEFAULT_FACTION,
+  FACTIONS,
   isBuildingId,
   isTechId,
   isWall,
@@ -11,6 +12,7 @@ import {
   unitOfRole,
   type BuildingId,
   type FactionId,
+  type FactionDefinition,
   type ResourceAmounts,
   type ResourceId,
   type TechId,
@@ -30,6 +32,7 @@ import {
   factionsOf,
   teamsOf,
   type MatchSetup,
+  type SeatSetup,
 } from '../match/setup.js';
 import type { AiPlayers } from '../ai/state.js';
 import type { Projectile } from '../combat/projectiles.js';
@@ -66,6 +69,23 @@ export interface BuildingInstance {
   ownerId: PlayerId | null;
   /** Player buildings start as construction sites; the starting settlement is complete. */
   status: BuildingStatus;
+}
+
+/**
+ * The stock `player` starts with: the shared one, plus its faction's bonus when a person
+ * plays the seat (a computer player opens the ore camps by itself, and its build decisions
+ * read its stock: a head start would only delay its mines). A player without a seat, as in
+ * unit tests, gets the plain stock.
+ */
+function startingStock(player: PlayerId, seats: readonly SeatSetup[]): ResourceAmounts {
+  const seat = seats.find((s) => s.player === player);
+  const bonus =
+    seat && seat.controller.kind !== 'ai'
+      ? ((FACTIONS[seat.faction ?? DEFAULT_FACTION] as FactionDefinition).startingBonus ?? {})
+      : {};
+  const stock: ResourceAmounts = { ...STARTING_RESOURCES };
+  for (const [resource, amount] of Object.entries(bonus)) stock[resource as ResourceId] += amount;
+  return stock;
 }
 
 /**
@@ -275,7 +295,12 @@ export function createInitialState(world: SimWorld, options: InitialStateOptions
   }
 
   const resources = options.resources ?? STARTING_RESOURCES;
-  const stocks = Object.fromEntries(stockHolders.map((player) => [player, { ...resources }]));
+  const stocks = Object.fromEntries(
+    stockHolders.map((player) => [
+      player,
+      options.resources ? { ...resources } : startingStock(player, setup?.seats ?? []),
+    ]),
+  );
   const fields = Object.fromEntries(
     buildings.filter((b) => productionOf(b.type)?.kind === 'farm').map((b) => [b.id, RIPE_FIELD]),
   );

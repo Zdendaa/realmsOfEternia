@@ -2,6 +2,7 @@ import {
   buildingFacts,
   BUILDINGS,
   buildingRequirementOf,
+  FACTIONS,
   upgradesOf,
   type BuildingId,
 } from '@roe/game-data';
@@ -9,6 +10,7 @@ import { SIMULATION_TICK_RATE, type EntityId } from '@roe/shared';
 import { EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { useLocalFaction } from '../state/localFaction';
 import { missingTech, useResearched } from './research/useResearch';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
@@ -43,6 +45,7 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const summary = useUpgradeSummary(buildingId);
   const done = useResearched();
+  const faction = useLocalFaction();
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
 
   if (summary) {
@@ -66,7 +69,10 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
     );
   }
 
-  const choices = upgradesOf(type);
+  // Only what the faction can build: the Orcs' Wooden Tower has no Stone Tower to become.
+  const choices = upgradesOf(type).filter((to) =>
+    (FACTIONS[faction].buildings as readonly string[]).includes(to),
+  );
   if (choices.length === 0) return null;
   return (
     <div className="training">

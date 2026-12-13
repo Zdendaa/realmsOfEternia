@@ -22,7 +22,13 @@ import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { IconTile } from '../tiles/IconTile';
 import { InfoCard } from '../tiles/InfoCard';
 import { TileQueue } from '../tiles/TileQueue';
-import { librarySlotsOf, slotState, techStatus, type LibrarySlot } from './librarySlots';
+import {
+  laterTierNeeds,
+  librarySlotsOf,
+  slotState,
+  techStatus,
+  type LibrarySlot,
+} from './librarySlots';
 import { useResearched } from './useResearch';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
@@ -85,6 +91,9 @@ function TechTile(props: {
     researching: 'Being researched.',
     done: 'Researched.',
   };
+  // A series that needs another branch later says so already on the tier in front.
+  const later = open && tech !== slot.at(-1) ? laterTierNeeds(slot).join('. ') : '';
+  const note = [notes[status], later && `${later}.`].filter(Boolean).join(' ') || undefined;
   return (
     <IconTile
       icon={techIconOf(tech)}
@@ -105,7 +114,7 @@ function TechTile(props: {
           facts={techFacts(tech)}
           requires={open ? prerequisitesOf(tech) : []}
           queued={queue}
-          note={notes[status]}
+          note={note}
         />
       }
     />
