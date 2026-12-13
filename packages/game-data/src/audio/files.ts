@@ -42,12 +42,20 @@ const OPEN_GAME_ART = {
     slug: '75-cc0-breaking-falling-hit-sfx',
     author: 'rubberduck',
   },
+  creatures2: {
+    title: '80 CC0 creture SFX #2',
+    slug: '80-cc0-creture-sfx-2',
+    author: 'rubberduck',
+  },
+  orcVoice: { title: 'orc voice', slug: 'orc-voice', author: 'Tim Rockk' },
+  warHorns: { title: 'War Horns', slug: 'war-horns', author: 'Eldritch Grim' },
 } as const;
 
 const openGameArt = (
   id: keyof typeof OPEN_GAME_ART,
   original: string,
   gainDb: number,
+  edits = 'none',
 ): SoundFile => {
   const { title, slug, author } = OPEN_GAME_ART[id];
   return {
@@ -56,7 +64,7 @@ const openGameArt = (
     author,
     license: 'CC0-1.0',
     original,
-    edits: 'none',
+    edits,
     gainDb,
   };
 };
@@ -315,6 +323,85 @@ export const SOUND_FILES = {
   'voice/kurt_v39.m4a': kurtVoice('V39', 0),
   'voice/kurt_v40.m4a': kurtVoice('V40', 0),
   'voice/kurt_v41.m4a': kurtVoice('V41', 0),
+  // The Orcs (docs/sounds-orcs-air-plan.md, S2.1): picked by ear from the audition page.
+  'voice/orc_growl.m4a': openGameArt(
+    'orcVoice',
+    'ORC GROWL.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_grunt_a.m4a': openGameArt(
+    'creatures2',
+    'grunt_07.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_brute.m4a': openGameArt(
+    'creatures2',
+    'monster_12.ogg',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_is_that_all.m4a': openGameArt(
+    'orcVoice',
+    'IS THAT ALL YOU HAVE.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_expected_better.m4a': openGameArt(
+    'orcVoice',
+    'I EXPECTED BETTER.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_battle_begun.m4a': openGameArt(
+    'orcVoice',
+    'BATTLE HAS JUST BEGUN.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_grunt_b.m4a': openGameArt(
+    'orcVoice',
+    'ORC GRUNT 2.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_fight.m4a': openGameArt(
+    'orcVoice',
+    'ORC FIGHT.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_keep_charging.m4a': openGameArt(
+    'orcVoice',
+    'KEEP CHARGING.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_die_human_scum.m4a': openGameArt(
+    'orcVoice',
+    'DIE HUMAN SCUM.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_leave_no_human.m4a': openGameArt(
+    'orcVoice',
+    'LEAVE NO HUMAN ALIVE.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'voice/orc_say_leave_no_survivors.m4a': openGameArt(
+    'orcVoice',
+    'LEAVE NO SURVIVORS.wav',
+    0,
+    'mono, cut at both ends, levelled to −20 dB RMS with a soft limiter, 56 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
+  'alerts/war_horn_1.m4a': openGameArt(
+    'warHorns',
+    'war_horns.wav',
+    0,
+    'first horn call (0.15–2.45 s) of the 49 s recording, mono, slow fade in, 250 ms fade out, peak −1 dBFS, 96 kbit/s AAC (scripts/prepare-audio.mjs)',
+  ),
 } as const satisfies Record<string, SoundFile>;
 
 export type SoundFileId = keyof typeof SOUND_FILES;

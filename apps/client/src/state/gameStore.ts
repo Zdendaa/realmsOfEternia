@@ -77,7 +77,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // Only the local player's commands come through here (computer players' don't).
     const cue = commandCue(command, check);
     if (cue) playSound(cue);
-    if (check.ok) answerOrder(command, get().state.units, LOCAL_PLAYER);
+    if (check.ok) answerOrder(command, get().state, LOCAL_PLAYER);
     return check;
   },
   advance: () => {

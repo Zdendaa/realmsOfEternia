@@ -1,6 +1,6 @@
 # Sounds for the Orcs, the Wyvern and the cave dragon: sources, loading and mixing
 
-Status: **plan approved (recommendations 1 to 5); S2.0 done: the audition page is ready and the candidates are found, waiting for your picks. Nothing is wired, no file is in the game.** See section 6. It collects the "missing sounds" lists of [phase-9b-plan.md](phase-9b-plan.md) (Orcs, cave) and [air-units-plan.md](air-units-plan.md) (Wyvern), and builds on the sound system that exists ([phase-sound-plan.md](phase-sound-plan.md), `docs/architecture.md`, section Sound). The rule from your earlier playtest stays: **one good natural sound per action, no stand-ins that sound wrong; where no file is good enough, I name what to download.** I cannot hear: every pick below is by name and (before shipping) by spectrum, and you audition it, as with `audition.html` before.
+Status: **plan approved (recommendations 1 to 5); S2.0 done; picks received 2026-12-13; S2.1 done (Orc voices per faction, war horn, see section 7).** It collects the "missing sounds" lists of [phase-9b-plan.md](phase-9b-plan.md) (Orcs, cave) and [air-units-plan.md](air-units-plan.md) (Wyvern), and builds on the sound system that exists ([phase-sound-plan.md](phase-sound-plan.md), `docs/architecture.md`, section Sound). The rule from your earlier playtest stays: **one good natural sound per action, no stand-ins that sound wrong; where no file is good enough, I name what to download.** I cannot hear: every pick below is by name and (before shipping) by spectrum, and you audition it, as with `audition.html` before.
 
 ## 1. What is missing (one list)
 
@@ -85,3 +85,17 @@ Packs already in `assets-incoming/audio/` and already licensed in the manifest: 
 **Not found, or left out on purpose:** a real **thunder crack** and a **boar** (nothing CC0 turned up; the thunder, a dark-whisper and a lightning-zap pages I saw were CC-BY or CC-BY-SA, which the game allows only for music and voices, so I did not download them; if you want one anyway, say so and I will add the credit line); a **cave rumble** (the heavy stones of the packs in use are the candidates); a second orc voice pack ([Orc Voice Pack on itch.io](https://johncarroll.itch.io/orc-voice-pack), CC0 on its page, 94 lines, pay-what-you-want) is **not downloaded**: it needs you to get it, if the OpenGameArt one is not enough. The wing flap is a short one-off (three flaps), so the wings layer would be a loop made from it (an edit written in the manifest).
 
 **Waiting for you:** listen, send the picks, and say "download" for any need where nothing fits. Then S2.1 (voices per faction, horn).
+
+## 7. Picks and S2.1 (2026-12-13)
+
+**Your picks:** V6 V8 V28 V35 Q2 Q1 Q3 Q15 Q8 Q4 Q5 Q6 Q7 Q12 H1 W1 W9 W11 S14 L12 X1 X3 X7 X8 X13 X15 X16 C9 T1 D1 B13 B28 G1 K1 Z1.
+
+**S2.1 wired** (12 voice files, 1 horn; all CC0, none unheard-by-you shipped beyond your picks):
+
+- Orc **selection** (`orcUnitGreeting`): growl (V6), grunt_07 (V28), monster_12 (V35), "Is that all you have?" (Q4), "I expected better" (Q3), "The battle has just begun" (Q1).
+- Orc **orders** (`orcUnitOrder`): grunt 2 (V8), fight cry (Q12), "Keep charging" (Q5), "Die, human scum" (Q2), "Leave no human alive" (Q6), "Leave no survivors" (Q7).
+- **War horn** (H1): the first call (0.15 to 2.45 s) of the 49 s recording; `alertWave` now plays it instead of the bell (also for the Humans, decision 3) and a new `warHorn` plays it when the local player attack-moves 6 or more units (20 s cooldown).
+- **Not shipped yet:** Q15 "The victory is ours" and Q8 "Look at the humans run away" (no trigger in S2.1: they fit an Orc victory sting, to decide later). The other picks belong to S2.2 to S2.4.
+- Files are mono AAC (56 kbit/s voices, 96 kbit/s horn), levelled to -20 dB RMS with a soft limiter; the edits are in the manifest. One voice per unit type is not done: all Orc units share the two lists (the plan said faction, with a role only for heroes; a hero list can follow if you want deeper voices for the Warchief).
+- Credits: CC0 voices are left out of the credits dialog (they ask for nothing).
+- Checked: `check`, `build`, the tournament gate (identical to baseline), and a muted browser check: in an Orc match selecting a unit requested `orcUnitGreeting`, a move `orcUnitOrder`, an 8-unit attack-move `warHorn`; in a Human match `unitGreeting`/`unitOrder`/`warHorn`; no console errors, all 91 buffers decoded. I have not heard any of it: listen at the end.

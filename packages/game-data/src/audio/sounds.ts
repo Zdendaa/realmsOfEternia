@@ -1,6 +1,12 @@
 import type { SoundFileId } from './files.js';
 import type { SoundDefinition } from './types.js';
-import { ORDER_VOICE_LINES, SELECT_VOICE_LINES, WORK_DONE_VOICE_LINES } from './voiceLines.js';
+import {
+  ORC_ORDER_VOICE_LINES,
+  ORC_SELECT_VOICE_LINES,
+  ORDER_VOICE_LINES,
+  SELECT_VOICE_LINES,
+  WORK_DONE_VOICE_LINES,
+} from './voiceLines.js';
 
 /** Where the audio files are served from, under the client's base URL. */
 export const SOUND_ROOT = 'assets/audio';
@@ -335,19 +341,23 @@ export const SOUNDS = {
     maxInstances: 1,
     pattern: [{ at: 0, rate: 0.72 }],
   },
-  /** A mission’s wave sets out. A stand-in for a distant horn: a deep bell tolling. */
+  /** A mission’s wave sets out, or the cave dragon wakes: one war horn call. */
   alertWave: {
     category: 'alerts',
-    files: ['world/built_1.ogg'],
-    volume: 1,
+    files: ['alerts/war_horn_1.m4a'],
+    volume: 0.9,
     priority: 95,
     cooldownMs: 3000,
     maxInstances: 1,
-    pattern: [
-      { at: 0, rate: 0.5 },
-      { at: 1.1, rate: 0.5 },
-      { at: 2.2, rate: 0.5 },
-    ],
+  },
+  /** An army marches out to attack (the local player's attack-move): the same call, rarer and lower. */
+  warHorn: {
+    category: 'alerts',
+    files: ['alerts/war_horn_1.m4a'],
+    volume: 0.7,
+    priority: 60,
+    cooldownMs: 20000,
+    maxInstances: 1,
   },
   /** The housing has filled up. */
   alertHousing: {
@@ -419,6 +429,25 @@ export const SOUNDS = {
     cooldownMs: 1000,
     maxInstances: 1,
     // Some lines last longer than the cooldown: the next order cuts them short.
+    restarts: true,
+  },
+  /** The Orcs greeting as they are selected: same rules as the Humans'. */
+  orcUnitGreeting: {
+    category: 'voice',
+    files: ORC_SELECT_VOICE_LINES,
+    volume: 0.7,
+    priority: 50,
+    cooldownMs: 2000,
+    maxInstances: 1,
+  },
+  /** The Orcs answering an order. */
+  orcUnitOrder: {
+    category: 'voice',
+    files: ORC_ORDER_VOICE_LINES,
+    volume: 0.7,
+    priority: 55,
+    cooldownMs: 1000,
+    maxInstances: 1,
     restarts: true,
   },
   /** Work finished (`voiceLines.ts`). Ready, but nothing plays it yet. */

@@ -32,7 +32,9 @@ const perWork = (credits: Credit[]) => [...new Map(credits.map((c) => [c.source,
 
 const voicePaths = Object.values(SOUNDS as Record<string, SoundDefinition<SoundFileId>>)
   .filter((sound) => sound.category === 'voice')
-  .flatMap((sound) => [...sound.files]);
+  .flatMap((sound) => [...sound.files])
+  // CC0 voices (the Orcs') ask for nothing.
+  .filter((path) => SOUND_FILES[path].license !== 'CC0-1.0');
 
 export const CREDIT_SECTIONS: readonly { title: string; works: readonly Credit[] }[] = [
   { title: 'Music', works: [...music.calm, ...music.battle].map(creditOf) },

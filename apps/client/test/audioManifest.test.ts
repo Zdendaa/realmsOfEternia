@@ -1,6 +1,8 @@
 import {
   LICENSE_INFO,
   MUSIC,
+  ORC_ORDER_VOICE_LINES,
+  ORC_SELECT_VOICE_LINES,
   ORDER_VOICE_LINES,
   SELECT_VOICE_LINES,
   WORK_DONE_VOICE_LINES,
@@ -25,7 +27,13 @@ const shipped = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
 const files = Object.entries(SOUND_FILES) as [string, SoundFile][];
 const music: MusicDefinition = MUSIC;
 const musicFiles = new Set<string>([...music.calm, ...music.battle]);
-const voiceLists = [ORDER_VOICE_LINES, SELECT_VOICE_LINES, WORK_DONE_VOICE_LINES];
+const voiceLists = [
+  ORDER_VOICE_LINES,
+  SELECT_VOICE_LINES,
+  WORK_DONE_VOICE_LINES,
+  ORC_ORDER_VOICE_LINES,
+  ORC_SELECT_VOICE_LINES,
+];
 const voiceFiles = new Set<string>(voiceLists.flat());
 const bytesOf = (paths: string[]) =>
   paths.reduce((sum, f) => sum + statSync(join(root, f)).size, 0);

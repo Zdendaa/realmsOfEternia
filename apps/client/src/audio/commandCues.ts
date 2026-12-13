@@ -4,6 +4,9 @@ import type { Command, CommandCheck, CommandIssue } from '@roe/sim';
 export const rejectionCue = (issues: readonly CommandIssue[]): SoundId =>
   issues.includes('notEnoughResources') ? 'uiNoResources' : 'uiError';
 
+/** An attack-move of at least this many units sounds the war horn. */
+export const ARMY_SIZE = 6;
+
 /** What an accepted command sounds like; null: nothing of its own. */
 const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
   placeBuilding: 'placeBuilding',
@@ -42,5 +45,9 @@ const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
  * is sent: instant, and the same in multiplayer. What then happens in the world is
  * heard from the simulation's events (S.2 on).
  */
-export const commandCue = (command: Command, check: CommandCheck): SoundId | null =>
-  check.ok ? ACCEPTED[command.type] : rejectionCue(check.issues);
+export const commandCue = (command: Command, check: CommandCheck): SoundId | null => {
+  if (!check.ok) return rejectionCue(check.issues);
+  // A war band marches out (a few units are no army): a horn, once however many are ordered.
+  if (command.type === 'attackMove' && command.unitIds.length >= ARMY_SIZE) return 'warHorn';
+  return ACCEPTED[command.type];
+};

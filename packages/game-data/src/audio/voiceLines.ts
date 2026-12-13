@@ -1,3 +1,4 @@
+import type { FactionId } from '../factions/factions.js';
 import type { SoundFileId } from './files.js';
 
 /**
@@ -60,3 +61,31 @@ export const WORK_DONE_VOICE_LINES: readonly SoundFileId[] = [
   'voice/kurt_v40.m4a',
   'voice/kurt_v41.m4a',
 ];
+
+/**
+ * The Orcs' own voices (Tim Rockk's "orc voice" and the creature growls of "80 CC0 creture SFX #2", all CC0):
+ * grunts, growls and spoken lines. They never fall back to the Humans' lines.
+ */
+export const ORC_ORDER_VOICE_LINES: readonly SoundFileId[] = [
+  'voice/orc_grunt_b.m4a',
+  'voice/orc_fight.m4a',
+  'voice/orc_say_keep_charging.m4a', // “Keep charging”
+  'voice/orc_say_die_human_scum.m4a', // “Die, human scum”
+  'voice/orc_say_leave_no_human.m4a', // “Leave no human alive”
+  'voice/orc_say_leave_no_survivors.m4a', // “Leave no survivors”
+];
+
+export const ORC_SELECT_VOICE_LINES: readonly SoundFileId[] = [
+  'voice/orc_growl.m4a',
+  'voice/orc_grunt_a.m4a',
+  'voice/orc_brute.m4a',
+  'voice/orc_say_is_that_all.m4a', // “Is that all you have?”
+  'voice/orc_say_expected_better.m4a', // “I expected better”
+  'voice/orc_say_battle_begun.m4a', // “The battle has just begun”
+];
+
+/** Which sounds a faction's units answer with (`SOUNDS`). */
+export const FACTION_VOICES = {
+  human: { greeting: 'unitGreeting', order: 'unitOrder' },
+  orc: { greeting: 'orcUnitGreeting', order: 'orcUnitOrder' },
+} as const satisfies Record<FactionId, { greeting: string; order: string }>;

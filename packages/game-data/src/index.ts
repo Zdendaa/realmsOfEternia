@@ -241,6 +241,9 @@ export {
 export { SOUND_FILES, type SoundFileId } from './audio/files.js';
 export { MUSIC, type MusicDefinition } from './audio/music.js';
 export {
+  FACTION_VOICES,
+  ORC_ORDER_VOICE_LINES,
+  ORC_SELECT_VOICE_LINES,
   ORDER_VOICE_LINES,
   SELECT_VOICE_LINES,
   WORK_DONE_VOICE_LINES,
