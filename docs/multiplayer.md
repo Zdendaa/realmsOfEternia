@@ -28,7 +28,7 @@ Po 15 minutách nečinnosti server usne; první připojení ho budí asi minutu 
 
 ## Co čekat
 
-- Marker, hlas a cuknutí výběrových kroužků přijdou hned. Jednotky se pohnou po odezvě sítě plus až 0,1 s (server ve Frankfurtu při odezvě 23 ms: obvykle 0,1 s).
+- Marker a hlas přijdou hned. Jednotky se pohnou po odezvě sítě plus až 0,1 s (server ve Frankfurtu při odezvě 23 ms: obvykle 0,1 s).
 - Pauzu dá kdokoli (Esc → **Pause for both**), pokračovat může kdokoli.
 - Krátký výpadek sítě se zahojí sám. Zavřená nebo obnovená karta se zatím připojit zpět neumí: po 2 minutách zápas končí bez vítěze.
 - Když se obě hry rozejdou (desync), zápas skončí; oba si stáhněte report (**Download report**).
