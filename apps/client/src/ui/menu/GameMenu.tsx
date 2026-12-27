@@ -8,7 +8,8 @@ import {
   saveMatch,
   useSaveProblem,
 } from '../../state/autosave';
-import { MATCH } from '../../state/matchConfig';
+import { netGame, quitMatch, useNetStore } from '../../net/session';
+import { MATCH, NETWORKED } from '../../state/matchConfig';
 import { useMenuStore, type MenuPage } from '../../state/menuStore';
 import { usePaused } from '../../state/pause';
 import { Credits } from '../credits/Credits';
@@ -57,6 +58,31 @@ function Quit() {
   );
 }
 
+/** A match with a friend: pausing stops it for both; leaving ends it. */
+function PauseBoth() {
+  const paused = useNetStore((s) => s.hold?.kind === 'paused');
+  return (
+    <button type="button" className="selection-action" onClick={() => netGame.setPaused(!paused)}>
+      {paused ? 'Resume the match' : 'Pause for both'}
+    </button>
+  );
+}
+
+function Leave() {
+  return (
+    <>
+      <p>Leaving ends the match for both of you, with no winner. It can’t be continued.</p>
+      <button
+        type="button"
+        className="selection-action is-danger"
+        onClick={() => void quitMatch(() => window.location.assign(window.location.pathname))}
+      >
+        Leave
+      </button>
+    </>
+  );
+}
+
 /**
  * The in-game menu (Esc). It lies over the game without covering it: the camera, the
  * selection and the panels go on working, also while the game is paused.
@@ -70,18 +96,30 @@ export function GameMenu() {
   if (page === null) return null;
   return (
     <section className="hud-panel game-menu" role="dialog" aria-label={TITLES[page]}>
-      <h2>{page === 'main' && paused ? 'Paused' : TITLES[page]}</h2>
+      <h2>
+        {page === 'main' && paused
+          ? 'Paused'
+          : page === 'quit' && NETWORKED
+            ? 'Leave the match?'
+            : TITLES[page]}
+      </h2>
       {page === 'main' && (
         <>
           <button type="button" className="selection-action" onClick={close}>
             Resume
           </button>
-          <Item page="save">Save game</Item>
-          <Item page="load">Load game</Item>
+          {NETWORKED ? (
+            <PauseBoth />
+          ) : (
+            <>
+              <Item page="save">Save game</Item>
+              <Item page="load">Load game</Item>
+            </>
+          )}
           <Item page="settings">Settings</Item>
           <Item page="controls">Controls</Item>
           <Credits className="selection-action" />
-          <Item page="quit">Quit to main menu</Item>
+          <Item page="quit">{NETWORKED ? 'Leave match' : 'Quit to main menu'}</Item>
           {unsaved && (
             <p className="selection-issue" role="alert">
               The browser can’t keep saves. Use Save game to download one.
@@ -96,7 +134,7 @@ export function GameMenu() {
       {page === 'load' && <LoadList onLoad={loadFromMatch} />}
       {page === 'settings' && <Settings />}
       {page === 'controls' && <Controls />}
-      {page === 'quit' && <Quit />}
+      {page === 'quit' && (NETWORKED ? <Leave /> : <Quit />)}
       {page !== 'main' && (
         <button type="button" className="selection-action" onClick={back}>
           Back

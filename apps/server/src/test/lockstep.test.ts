@@ -176,6 +176,22 @@ describe('lockstep over a real server', () => {
     await friend.room.leave();
   }, 60_000);
 
+  it('waits for a broken connection and brings it up to date', async () => {
+    MatchRoom.tickMs = 5;
+    const { host, friend } = await start();
+    await until(() => (friend.seen.state?.tick ?? 0) > 60, 'the match to run');
+    friend.drop();
+    await until(() => host.seen.hold?.kind === 'dropped', 'the host to wait');
+    await until(() => !host.seen.hold, 'the friend to come back');
+    const back = host.seen.state?.tick ?? 0;
+    await until(() => (friend.seen.state?.tick ?? 0) > back + 200, 'both to go on');
+    await until(() => (host.seen.state?.tick ?? 0) > back + 200, 'the host too');
+    compare(host, friend, back + 200);
+    expect(host.seen.ended).toBeNull();
+    await host.room.leave();
+    await friend.room.leave();
+  }, 60_000);
+
   it('refuses another build and a wrong code', async () => {
     const host = headlessClient(URL);
     await host.host();

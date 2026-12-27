@@ -1,6 +1,6 @@
 import type { PlayerId } from '@roe/shared';
 import { useEffect, useState } from 'react';
-import { useNetStore } from '../../net/session';
+import { netGame, useNetStore } from '../../net/session';
 import { LOCAL_PLAYER } from '../../state/matchConfig';
 
 const who = (player: PlayerId | undefined) => (player === LOCAL_PLAYER ? 'You' : 'Your friend');
@@ -42,7 +42,16 @@ export function NetStatus() {
         ) : hold?.kind === 'dropped' ? (
           <Dropped key={hold.since} seconds={hold.seconds} since={hold.since} />
         ) : hold?.kind === 'paused' ? (
-          `${who(hold.by)} paused the game.`
+          <>
+            {who(hold.by)} paused the game.{' '}
+            <button
+              type="button"
+              className="selection-action"
+              onClick={() => netGame.setPaused(false)}
+            >
+              Resume
+            </button>
+          </>
         ) : hold?.player === LOCAL_PLAYER ? (
           'Catching up…'
         ) : (

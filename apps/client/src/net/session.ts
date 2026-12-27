@@ -38,6 +38,8 @@ interface NetState {
   lobby: LobbyState | null;
   /** Why the last request failed. */
   problem: string | null;
+  /** The two builds differ: the page offers to update itself. */
+  outdated: boolean;
   /** The match to build, once the host has started it. */
   start: ServerMessages['start'] | null;
   /** Ticks have begun. */
@@ -58,6 +60,7 @@ export const useNetStore = create<NetState>()(() => ({
   you: 0,
   lobby: null,
   problem: null,
+  outdated: false,
   start: null,
   going: false,
   hold: null,
@@ -73,7 +76,8 @@ const listeners = new Set<() => void>();
 const send = (type: string, message: unknown) => room?.send(type, message);
 
 const PROBLEMS: Readonly<Record<string, string>> = {
-  version: 'Your friend has another version of the game. Both of you: reload the page.',
+  version:
+    'You and your friend have different versions of the game. Both of you: update, then the host makes a new game.',
   full: 'That game has no free seat.',
   started: 'That game has already started.',
   origin: 'The server doesn’t accept this web address.',
@@ -119,7 +123,10 @@ function listen(joined: Room) {
     useNetStore.setState({ phase: 'lobby', lobby, you, problem: null }),
   );
   on('refused', ({ why }) => useNetStore.setState({ problem: why }));
-  on('start', (start) => useNetStore.setState({ phase: 'playing', start }));
+  on('start', (start) => {
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    useNetStore.setState({ phase: 'playing', start });
+  });
   on('go', () => useNetStore.setState({ going: true }));
   on('tick', (tick) => {
     if (!ticks.push(tick)) send('since', { tick: ticks.received });
@@ -141,12 +148,17 @@ function listen(joined: Room) {
   joined.onLeave(() => {
     const { phase, ended } = useNetStore.getState();
     if (phase === 'playing' && !ended) useNetStore.setState({ ended: { reason: 'lost' } });
+    else if (phase === 'lobby') {
+      room = null;
+      const problem = 'The connection to the server was lost.';
+      useNetStore.setState({ phase: 'idle', lobby: null, code: '', problem });
+    }
   });
 }
 
 async function connect(enter: (client: Client) => Promise<Room>) {
   if (!SERVER_URL || useNetStore.getState().phase !== 'idle') return;
-  useNetStore.setState({ phase: 'connecting', problem: null });
+  useNetStore.setState({ phase: 'connecting', problem: null, outdated: false });
   try {
     await wake(SERVER_URL);
     // Loaded only for network play.
@@ -157,7 +169,8 @@ async function connect(enter: (client: Client) => Promise<Room>) {
     useNetStore.setState({ code: joined.roomId });
   } catch (error) {
     console.error(error);
-    useNetStore.setState({ phase: 'idle', problem: problemOf(error) });
+    const problem = problemOf(error);
+    useNetStore.setState({ phase: 'idle', problem, outdated: problem === PROBLEMS.version });
   }
 }
 
@@ -173,6 +186,45 @@ export function leaveGame() {
   room = null;
   void left?.leave();
   useNetStore.setState({ phase: 'idle', lobby: null, code: '', problem: null });
+}
+
+/** A match is running and leaving the page would end it for both. */
+const underWay = () => {
+  const { phase, ended } = useNetStore.getState();
+  return phase === 'playing' && !ended;
+};
+
+/** Closing or reloading the page in a match asks first. */
+const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+  if (underWay()) event.preventDefault();
+};
+
+/** Leaves the match on purpose (the other player wins nothing; it just ends), then `then`. */
+export async function quitMatch(then: () => void) {
+  const left = room;
+  room = null;
+  useNetStore.setState({ phase: 'idle' });
+  // Don't hang on a server that is gone.
+  await Promise.race([left?.leave(), new Promise((resolve) => setTimeout(resolve, 1000))]);
+  then();
+}
+
+/** The last few states that were hashed, for the report of a desync. */
+const checked = new Map<number, GameState>();
+
+/** What is needed to find the cause of a desync, as a file's text. */
+export function desyncReport(): string {
+  const { desync, start, you } = useNetStore.getState();
+  const state = desync === null ? undefined : checked.get(desync);
+  return JSON.stringify({
+    build: VERSIONS.build,
+    browser: navigator.userAgent,
+    seat: you,
+    tick: desync,
+    hash: state && hashState(state),
+    start,
+    state: state ?? null,
+  });
 }
 
 /** What the running game needs of the connection. */
@@ -193,8 +245,11 @@ export const netGame = {
   },
   /** After tick `tick`: lets the server see this page keeping up, and compare the games. */
   ran(tick: number, state: GameState) {
-    if (tick % HASH_EVERY === 0) send('progress', { tick, hash: hashState(state) });
-    else if (tick % PROGRESS_EVERY === 0) send('progress', { tick });
+    if (tick % HASH_EVERY === 0) {
+      send('progress', { tick, hash: hashState(state) });
+      checked.set(tick, state);
+      checked.delete(tick - HASH_EVERY * 4);
+    } else if (tick % PROGRESS_EVERY === 0) send('progress', { tick });
   },
   setPaused: (paused: boolean) => send('pause', { paused }),
 };

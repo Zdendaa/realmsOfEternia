@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-27._
 
-**Phase 10, multiplayer (2026-12-27, [phase-10-plan.md](phase-10-plan.md)):** approved as lockstep through a relay server. M.0 done: the local player comes from the match config (`p1`, `p2` with several humans; dev test: `?humans=2&you=2`), the simulation keeps the fog of war of every human, and every refused order has a text (`ui/issueText.ts`). M.1 done: the simulation and worldgen use their own maths (`dmath` in `@roe/shared`); before it, Chrome, Firefox and Safari's engine each built a slightly different Four Corners from Node's, after it all four agree on 48 checkpoints (`npx pnpm@10 determinism`). Maps moved only in the last bit: old saves fit, the tournament gate is unchanged. M.2 done: protocol, lobby and tick relay in `@roe/sim` (`net/`), the room rewritten as a relay; two headless clients stayed identical for 20,000 ticks over a real server with random delays. M.3 done: Play with a friend in the main menu (code, invite link, lobby), the game runs on the server's ticks; a Chrome host and a Firefox friend played a match to victory and defeat against a local server (21 state checkpoints identical), also with the host's tab hidden.
+**Phase 10, multiplayer (2026-12-27, [phase-10-plan.md](phase-10-plan.md)):** approved as lockstep through a relay server. M.0 done: the local player comes from the match config (`p1`, `p2` with several humans; dev test: `?humans=2&you=2`), the simulation keeps the fog of war of every human, and every refused order has a text (`ui/issueText.ts`). M.1 done: the simulation and worldgen use their own maths (`dmath` in `@roe/shared`); before it, Chrome, Firefox and Safari's engine each built a slightly different Four Corners from Node's, after it all four agree on 48 checkpoints (`npx pnpm@10 determinism`). Maps moved only in the last bit: old saves fit, the tournament gate is unchanged. M.2 done: protocol, lobby and tick relay in `@roe/sim` (`net/`), the room rewritten as a relay; two headless clients stayed identical for 20,000 ticks over a real server with random delays. M.4 done: pause for both (either resumes), a desync ends the match with a downloadable report, another build is told to update, leaving ends the match with no winner, single-player features are off. M.3 done: Play with a friend in the main menu (code, invite link, lobby), the game runs on the server's ticks; a Chrome host and a Firefox friend played a match to victory and defeat against a local server (21 state checkpoints identical), also with the host's tab hidden.
 
 **Waves tuned, ready for the playtest (2026-12-27, [neutral-waves-plan.md](neutral-waves-plan.md)):** the skirmish waves grow half as fast (8 skeletons at minute 12, 18 at 39; was 8 to 30), data only. The big waves had handed Orcs the balanced pairing (13–31 over 48 matches; 23–23 without waves); now 24–22, and 43–49 with fresh seeds added. Town Halls lost to skeletons alone: 21 of 219 → 1 of 208. Aggressive (17–29) and defensive (4–15) play still favour the Orcs, with or without waves. Defensive against defensive on Shrine Isles decides less often (20 → 13 of 48). No unit values changed. Next: your playtest.
 
@@ -236,7 +236,7 @@ Minor:
 - **Construction sites:** the building’s gravel yard (a dirt plate for buildings without one) with the Hexagon pack's building stages, switching by thirds of the work: building materials (A), then a stone foundation with a timber frame (B), then walls and part of the roof (C), scaled to the footprint. From the second stage a scaffolding yard (scaffold towers, tables, stone piles) stands around it, and a flag in the owner's color marks the front corner; a progress bar floats above. Fields instead rise from the ground (their plots and crop). The placement ghost is the real model, translucent, with its roof in the player's color and a light green (valid) or red (invalid) tint over a matching ground plate. Idle serfs take sites within 30 units on their own (up to the building's `maxBuilders`: well 3, house 4, mill 5, Town Hall 7, walls and gates 2), and a site nobody builds draws the nearest idle serf from anywhere (only one: others join from within 30 units, or when sent). Builders first carry the materials from the nearest storage, up to 3 units of one material per trip, and the work can't get ahead of what has arrived; each extra builder then adds less work than the one before (1×, 1.8×, 2.5×, 3.1×, 3.6× the speed of one serf). A house near the Town Hall takes about 24 s with four serfs (30 s of work for one serf, under 10 s for four, plus the trips); in the middle of the map about 83 s; barracks with five serfs about 29 s and 82 s. Under the bar a dot per work slot shows its builder: dark (free), a gold ring (on the way or fetching material), solid gold (working); only on your own and allied sites. Selecting a site shows its progress, the delivered materials (e.g. wood 3 / 4, stone 0 / 2) and its builders. Finished sites become normal buildings.
 - **Pathfinding:** A* on a 1-unit grid (water, slopes, trees, rocks and buildings block) with smoothed routes; units push each other apart instead of stacking. On the prototype map a path takes about 1–1.5 ms on average and a tick with 300 moving serfs about 0.5 ms (p99 about 7 ms when many paths are planned at once).
 - **Shared rules ready for Phase 3:** `createHeightField`, `flattenHeightField`, `entrancePoint`, `createBuildRules().isBuildable` and `createWaterMap().isWater`.
-- **Server:** a Colyseus server with a placeholder 2–4 player match room. The client doesn't connect to it yet.
+- **Play with a friend:** a relay server (lockstep): host or join by code or link, a lobby with map, factions, colors, teams and computer players; pause for both; see Known limitations (Multiplayer).
 - **Performance with fortifications** (measured in 7.7, 334 wall segments, Apple M1 Pro): simulation ticks stay small (mean 1.1 ms, max 9 ms in a 120 v 120 battle with breaching; a tick has 100 ms); previewing a 64-segment wall costs about 2 ms plus 5 ms for the cut-off check, only when the line changes. In headless Chrome, uncapped, dev build, whole map revealed: median frame 3.5–4 ms with or without the walls (about 100 more draw calls). A wall segment finishing or falling takes about 15 ms across two frames (about 33 ms at worst; 7 ms when nothing changes). 240 attackers shut out by a closed ring: worst tick 6 ms in a simulation benchmark.
 - **Performance:** a steady 60 FPS (vsync-capped) on an Apple M1 Pro in Chrome, also with 200 animated serfs walking at once. Uncapped frame times were last measured before Phase 4 (about 2.4 ms at the default view).
 - **Research:** build a **Library** (the Hexagon pack church; wood 10, stone 8, gold 4; one per player, so the build menu refuses a second: "You already have a Library"). Selecting your finished Library shows every technology by branch (Military, Defense) with its cost, time and what it unlocks, or what it still needs ("Requires Engineering"); researched ones are marked. Research is paid when queued (up to 3; a technology whose prerequisite is queued ahead may follow it), runs one after another with a progress bar, and is kept for the rest of the game. Clicking a queued one cancels it with a full refund, and also cancels (and refunds) the ones queued after it that need it. If the Library falls, the queue is lost (what is researched stays). "Research complete: Masonry" shows for a few seconds. The technologies: **Masonry** (stone walls and gates, the Stone Tower upgrade), **Engineering** (Siege Workshop, battering rams), **Ballistics** (catapults; needs Engineering), and after Masonry **Mechanics** (Crossbow Tower), **Arcane Studies** (Magic Tower) and **Alchemy** (Fire Tower); costs and times in game-data `research/technologies.ts`.
@@ -337,7 +337,6 @@ Minor:
 - Long marches keep to a square ring between the edge deposits and the middle: made for Four Corners; another map shape may need other routes.
 - It gathers within 70 units of its Town Hall only, and never rebuilds a lost Town Hall.
 - Distant sites go up slowly (material is carried one unit per trip), the same as for a human.
-- The server (`MatchRoom`) doesn't seat computer players yet.
 
 ### Rendering
 
@@ -411,7 +410,7 @@ Minor:
 - **Farmers are partly hidden while reaping:** they work from the narrow margin between a plot's fence and its crop, so from the default camera the straw hat and torso show, the sickle hardly. Ripe wheat is drawn at 60% of the model's height for this, on finished fields, construction sites and the placement ghost alike.
 - **Mines are far to build:** the deposits lie beyond the 30-unit radius in which idle serfs take construction sites on their own, so a mine site needs serfs sent to it (select, right-click the site), and the 12 materials are carried one per trip over about 45 units (a few minutes).
 - **Grain still takes walking:** a farmer makes two trips to storage per harvest (about 2 grain per minute per field near the village, delivering to the Town Hall); a storehouse next to the fields shortens the trips (not measured yet). A load of three sheaves looks the same as one.
-- **The game pauses in a hidden tab:** the client tick runs from the render loop (fine for single player; the server will be authoritative).
+- **A single-player game pauses in a hidden tab:** its tick runs from the render loop. A network match keeps running (ticks run as they arrive).
 - **Only buildings and own units can be selected;** there is no double-click "select all of type" yet.
 - **Building picking uses footprint boxes** with a rough height, not the model shape.
 
@@ -439,7 +438,7 @@ Minor:
 ### Combat
 
 - **One wave only:** the prototype map's mission has a single wave.
-- **The HUD doesn't change after the game ends:** the construction menu, training and other buttons stay as they were, and the simulation refuses the orders. The messages are not worded for it: placement says "Cannot build here", the training panel shows the raw code "gameOver" (the recruit button can do the same when nothing else blocks it), and unit orders just have no effect.
+- **The HUD doesn't change after the game ends:** the construction menu, training and other buttons stay as they were, and the simulation refuses the orders. The messages are not worded for it: placement says "Cannot build here", the panels say "The game is over", and unit orders just have no effect.
 - **Victory and defeat are minimal:** only players with a Town Hall are decided; there is one mission objective (`clearMonsters`); matches between players are won by being the last side with a Town Hall. "New game" is a page reload.
 - **Camps don't respawn** and have no loot beyond the bounty. Villagers can be killed but never fight back or flee.
 - **Enemy units can't be selected** to inspect their stats (only attacked). Health bars are drawn over everything (no depth test), also through buildings.
@@ -450,12 +449,20 @@ Minor:
 - **Losses aren't refunded:** a destroyed training building drops its queue (paid units are lost), material carried for a destroyed site is lost, and housing of a destroyed house goes with it (the population can then exceed the capacity until more houses stand). Ruins stay for the whole match (cosmetic, they block nothing).
 - **No rally point:** trained units stand in front of the door.
 
+### Multiplayer (Phase 10)
+
+- **Not yet tried between two real machines over the internet** by a person: the browser checks ran two browsers on one Mac against a local server. Lag, a free host's sleep and restarts are unknown until then.
+- **Safari itself wasn't driven:** its engine (JavaScriptCore) computes the simulation identically, and Chrome and Firefox played full matches, but nobody has played in Safari.
+- **A page reload or closed tab can't rejoin** (M.6): the friend waits 2 minutes, then the match ends with no winner. A short network drop reconnects by itself.
+- **No saving, loading or "play again"** in a network match; a server restart loses the match.
+- **A modified client could see the whole map** (accepted: lockstep).
+- **A slow computer slows both:** the server waits when one falls more than 5 s behind.
+- Tested with two people; the protocol allows four.
+
 ### Architecture
 
-- **Multiplayer isn't wired yet:** the client runs the tick locally. The server runs the same tick and validates commands with the same rules, but keeps its game state privately (no state sync, no client connection yet), and its starting settlement is neutral, so nobody can recruit there.
 - **No persistence:** placed buildings disappear on reload (by design for now).
 - **Builders are the only carriers:** there are no separate carrier jobs, and serfs beyond a site's `maxBuilders` don't help carrying. Delivered material isn't shown as piles on the site.
-- **The server's settlement has no stock:** it stays neutral, so players on the server can't place buildings until matches have start positions.
 - **Placed buildings get no paths** to their entrances (they do get a gravel yard).
 - **Cosmetic layers are client-only by design:** props, village ground and grass live in the client (`decorateWorld` and `buildingProps`); everything gameplay-relevant comes from `@roe/sim`.
 - **Settlement data is hand-authored** for one map. There are no generators or editors yet.

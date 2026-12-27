@@ -1,6 +1,7 @@
 import { AI_DIFFICULTIES, AI_PERSONALITIES, PLAYER_COLOR_IDS, PLAYER_COLORS } from '@roe/game-data';
 import { lobbySetup, type LobbyAction, type LobbySlot, type LobbyState } from '@roe/sim';
 import { useState } from 'react';
+import { updateGame } from '../../offline';
 import { hostGame, joinGame, leaveGame, sendLobby, useNetStore } from '../../net/session';
 import { MapPicker } from '../menu/MapPicker';
 import { FACTION_OPTIONS, named, TEAMS } from '../menu/options';
@@ -203,7 +204,9 @@ export function FriendGame({ invited }: { invited: string }) {
   const phase = useNetStore((s) => s.phase);
   const waking = useNetStore((s) => s.waking);
   const problem = useNetStore((s) => s.problem);
+  const outdated = useNetStore((s) => s.outdated);
   const lobby = useNetStore((s) => s.lobby);
+  const [updating, setUpdating] = useState(false);
   const [code, setCode] = useState(invited);
   if (phase === 'lobby' && lobby) return <Lobby lobby={lobby} />;
   if (phase !== 'idle') {
@@ -244,6 +247,19 @@ export function FriendGame({ invited }: { invited: string }) {
         <p className="setup-issue" role="alert">
           {problem}
         </p>
+      )}
+      {outdated && (
+        <button
+          type="button"
+          className="selection-action"
+          disabled={updating}
+          onClick={() => {
+            setUpdating(true);
+            void updateGame();
+          }}
+        >
+          {updating ? 'Updating…' : 'Update the game'}
+        </button>
       )}
     </>
   );

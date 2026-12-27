@@ -102,6 +102,9 @@ export function headlessClient(url: string, options: Options = {}) {
     on('hold', ({ hold }) => (seen.hold = hold));
     on('desync', ({ tick }) => (seen.desync = tick));
     on('ended', (ended) => (seen.ended = ended));
+    // As the game does: after a short drop, ask for what was missed.
+    room.reconnection.minUptime = 0;
+    room.onReconnect(() => send('since', { tick: queue.received }));
   };
 
   const colyseus = new Client(url);
@@ -124,6 +127,8 @@ export function headlessClient(url: string, options: Options = {}) {
       listen();
     },
     lobby: (action: LobbyAction) => send('lobby', action),
+    /** Breaks the connection without leaving, as a network blip does. */
+    drop: () => void room.leave(false),
     command: (command: unknown) => send('command', command),
     send,
   };

@@ -25,6 +25,7 @@ import { ShrineAlert } from './ui/shrine/ShrineAlert';
 import { GameMenu } from './ui/menu/GameMenu';
 import { ResearchToast } from './ui/research/ResearchToast';
 import { CommitCounter, PerfHud } from './dev/PerfHud';
+import { NetEnded } from './ui/net/NetEnded';
 import { NetStatus } from './ui/net/NetStatus';
 
 /** The running game: the 3D view and the interface around it. */
@@ -53,8 +54,9 @@ export default function Game() {
       <OutcomeOverlay />
       <GameMenu />
       {NETWORKED && <NetStatus />}
+      {NETWORKED && <NetEnded />}
       {import.meta.env.DEV && !NETWORKED && <DevSpawnPanel />}
-      {import.meta.env.DEV && <AiInspector />}
+      {import.meta.env.DEV && !NETWORKED && <AiInspector />}
       {import.meta.env.DEV && <PerfHud />}
     </div>
   );

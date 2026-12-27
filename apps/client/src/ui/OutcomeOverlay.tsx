@@ -1,8 +1,10 @@
 import { SIMULATION_TICK_RATE } from '@roe/shared';
 import { EMPTY_STATS } from '@roe/sim';
 import { useState } from 'react';
+import { quitMatch } from '../net/session';
 import { playAgain, quitToMenu } from '../state/autosave';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { NETWORKED } from '../state/matchConfig';
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -51,10 +53,20 @@ export function OutcomeOverlay() {
           <button type="button" className="selection-action" onClick={() => setDismissed(true)}>
             Continue watching
           </button>
-          <button type="button" className="selection-action" onClick={playAgain}>
-            Play again
-          </button>
-          <button type="button" className="selection-action" onClick={() => quitToMenu()}>
+          {!NETWORKED && (
+            <button type="button" className="selection-action" onClick={playAgain}>
+              Play again
+            </button>
+          )}
+          <button
+            type="button"
+            className="selection-action"
+            onClick={() =>
+              NETWORKED
+                ? void quitMatch(() => window.location.assign(window.location.pathname))
+                : quitToMenu()
+            }
+          >
             Main menu
           </button>
         </div>
