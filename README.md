@@ -32,16 +32,10 @@ npm install -g pnpm@10
 
 ```bash
 pnpm install
-pnpm dev            # client at http://localhost:5173
+pnpm dev            # client at http://localhost:5173 and server at ws://localhost:2567
 ```
 
-To run the multiplayer server too:
-
-```bash
-pnpm dev:server     # Colyseus server at ws://localhost:2567
-# or both at once
-pnpm dev:all
-```
+That starts both; `pnpm dev:client` or `pnpm dev:server` starts one of them. Testing multiplayer in two windows: [docs/multiplayer.md](docs/multiplayer.md).
 
 ### Camera controls
 
@@ -68,9 +62,9 @@ Run these from the repository root.
 
 | Command           | Description                                                  |
 | ----------------- | ------------------------------------------------------------ |
-| `pnpm dev`        | Start the client dev server (Vite, hot reload)               |
+| `pnpm dev`        | Start client and server together (hot reload)                |
 | `pnpm dev:server` | Start the game server in watch mode (tsx)                    |
-| `pnpm dev:all`    | Start client and server in parallel                          |
+| `pnpm dev:client` | Start the client alone (Vite)                                |
 | `pnpm build`      | Production build of every package, in dependency order       |
 | `pnpm preview`    | Serve the production client build locally                    |
 | `pnpm typecheck`  | Strict TypeScript check of every package                     |

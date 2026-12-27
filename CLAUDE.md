@@ -12,7 +12,7 @@ TypeScript 6.0 (strict) · React 19 · Vite 8 · three.js r187 · React Three Fi
 
 pnpm isn't installed globally and Corepack can't download it (custom npm registry). Always use `npx pnpm@10`:
 
-- `npx pnpm@10 dev` – client at <http://localhost:5173> (`dev:server` → ws://localhost:2567, `dev:all` → both)
+- `npx pnpm@10 dev` – client at <http://localhost:5173> and multiplayer server at ws://localhost:2567 (`dev:client`, `dev:server` → one of them)
 - `npx pnpm@10 check` – typecheck + lint + format check + tests; `npx pnpm@10 build` – production build
 - Stale Vite servers silently move to ports 5174+; kill old ones before browser checks.
 

@@ -84,6 +84,7 @@ const PROBLEMS: Readonly<Record<string, string>> = {
 };
 
 function problemOf(error: unknown): string {
+  if (error instanceof Unreachable && SERVER_URL && isLocal(SERVER_URL)) return error.message;
   const text = error instanceof Error ? error.message : String(error);
   const known = Object.keys(PROBLEMS).find((key) => text.includes(key));
   if (known) return PROBLEMS[known] as string;
@@ -91,11 +92,19 @@ function problemOf(error: unknown): string {
   return 'The server can’t be reached. Check your connection and try again.';
 }
 
+/** A server on this machine doesn't sleep: it answers at once, or it isn't running. */
+const isLocal = (url: string) =>
+  ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+const LOCAL_MS = 3000;
+
+class Unreachable extends Error {}
+
 /** Waits until the server answers its health check. */
 async function wake(url: string) {
+  const local = isLocal(url);
   const health = `${url.replace(/^ws/, 'http').replace(/\/$/, '')}/health`;
-  const slow = setTimeout(() => useNetStore.setState({ waking: true }), 2500);
-  const end = Date.now() + WAKE_MS;
+  const slow = local ? undefined : setTimeout(() => useNetStore.setState({ waking: true }), 2500);
+  const end = Date.now() + (local ? LOCAL_MS : WAKE_MS);
   try {
     for (;;) {
       try {
@@ -104,8 +113,8 @@ async function wake(url: string) {
       } catch {
         // Asleep or offline: ask again.
       }
-      if (Date.now() > end) throw new Error('unreachable');
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (Date.now() > end) throw new Unreachable(`Server not reachable at ${url}`);
+      await new Promise((resolve) => setTimeout(resolve, local ? 500 : 2000));
     }
   } finally {
     clearTimeout(slow);

@@ -35,9 +35,14 @@ Po 15 minutách nečinnosti server usne; první připojení ho budí asi minutu 
 - Hláška o jiné verzi: oba klikněte **Update the game** a hostitel založí hru znovu.
 - Push do `packages/` nebo `apps/server/` znovu nasadí server a ukončí běžící zápasy. Během hraní nepushovat.
 
-## Lokálně
+## Lokální test (dvě okna)
 
-`npx pnpm@10 dev:all` (klient <http://localhost:5173>, server `ws://localhost:2567`), dvě okna prohlížeče.
+1. V kořeni projektu spusť `npx pnpm@10 dev`. Nastartuje klienta (<http://localhost:5173>) i server (`ws://localhost:2567`); v terminálu musí být `Realms of Eternia relay listening on port 2567`. Zastaví se přes Ctrl+C.
+2. První okno: <http://localhost:5173> → **Play with a friend → Host a game → Copy invite link**.
+3. Druhé okno (samostatné okno vedle prvního, klidně jiný prohlížeč): vlož odkaz → **Join** → **Ready**.
+4. První okno: **Start match**.
+
+Samostatně jdou spustit `npx pnpm@10 dev:client` a `npx pnpm@10 dev:server`. Hláška **Server not reachable at ws://localhost:2567** znamená, že server neběží: podívej se do terminálu na jeho chybu (třeba obsazený port 2567 starým serverem).
 
 | Kde    | Proměnná          | Hodnota                                            |
 | ------ | ----------------- | -------------------------------------------------- |
