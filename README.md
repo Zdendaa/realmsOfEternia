@@ -126,6 +126,8 @@ Packages depend on each other in one direction only:
 
 The client also separates rendering (`render/`), UI (`ui/`), input (`input/`) and state (`state/`). Networking will get its own `net/` folder when it is added.
 
+To play with a friend (deployment and how-to), see [docs/multiplayer.md](docs/multiplayer.md).
+
 For the full rationale, including the multiplayer model and how workspace packages are resolved, see [docs/architecture.md](docs/architecture.md). For the current progress and known limitations, see [docs/status.md](docs/status.md).
 
 ## Tech stack

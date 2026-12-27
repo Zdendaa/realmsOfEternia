@@ -1,0 +1,46 @@
+# Hraní s kamarádem
+
+Dva lidé (a počítačoví hráči) přes internet. Každý prohlížeč počítá celou hru, server jen řadí rozkazy.
+
+## Jednorázové nastavení
+
+### 1. Server na Renderu (zdarma)
+
+1. Na <https://dashboard.render.com> se přihlas přes GitHub.
+2. **New → Blueprint**, u repozitáře `Zdendaa/realmsOfEternia` klikni **Connect**, větev `main`.
+3. **Deploy Blueprint**. Vše potřebné je v `render.yaml` (Frankfurt, plán Free, proměnné `NODE_VERSION` a `ALLOWED_ORIGINS`).
+4. Počkej na stav **Live** a zkopíruj adresu služby, např. `https://realms-of-eternia-server.onrender.com`.
+5. Ověř: `<adresa>/health` vrátí `{"ok":true}`.
+
+### 2. Klient na Vercelu
+
+1. Projekt → **Settings → Environment Variables**: přidej `VITE_SERVER_URL` = `wss://<adresa služby bez https://>` pro **Production**.
+2. **Deployments** → u posledního nasazení **⋯ → Redeploy** (proměnná se zapéká do buildu).
+3. V hlavním menu hry se objeví **Play with a friend**.
+
+## Hraní
+
+1. Ty: **Play with a friend → Host a game → Copy invite link**, pošli odkaz kamarádovi.
+2. Kamarád: otevře odkaz → **Join** → vybere si národ a barvu → **Ready**.
+3. Ty: vybereš mapu, týmy, počítačové hráče → **Start match**.
+
+Po 15 minutách nečinnosti server usne; první připojení ho budí asi minutu („Waking the server…“).
+
+## Co čekat
+
+- Rozkaz se projeví po odezvě sítě plus až 0,1 s.
+- Pauzu dá kdokoli (Esc → **Pause for both**), pokračovat může kdokoli.
+- Krátký výpadek sítě se zahojí sám. Zavřená nebo obnovená karta se zatím připojit zpět neumí: po 2 minutách zápas končí bez vítěze.
+- Když se obě hry rozejdou (desync), zápas skončí; oba si stáhněte report (**Download report**).
+- Hláška o jiné verzi: oba klikněte **Update the game** a hostitel založí hru znovu.
+- Push do `packages/` nebo `apps/server/` znovu nasadí server a ukončí běžící zápasy. Během hraní nepushovat.
+
+## Lokálně
+
+`npx pnpm@10 dev:all` (klient <http://localhost:5173>, server `ws://localhost:2567`), dvě okna prohlížeče.
+
+| Kde    | Proměnná          | Hodnota                                            |
+| ------ | ----------------- | -------------------------------------------------- |
+| Klient | `VITE_SERVER_URL` | `wss://…`; v produkci bez ní se multiplayer skryje |
+| Server | `PORT`            | nastaví hosting                                    |
+| Server | `ALLOWED_ORIGINS` | povolené weby oddělené čárkou; prázdné = kterýkoli |

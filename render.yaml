@@ -1,0 +1,25 @@
+# Render Blueprint: the multiplayer relay server (docs/multiplayer.md).
+services:
+  - type: web
+    name: realms-of-eternia-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: >-
+      npx pnpm@10 install --frozen-lockfile --prod=false
+      --filter realms-of-eternia --filter "@roe/server..." &&
+      npx pnpm@10 --filter "@roe/server..." build
+    startCommand: node apps/server/dist/index.js
+    healthCheckPath: /health
+    # A deploy restarts the server and ends running matches: only for what it is made of.
+    buildFilter:
+      paths:
+        - apps/server/**
+        - packages/**
+        - pnpm-lock.yaml
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: ALLOWED_ORIGINS
+        value: https://realms-of-eternia.vercel.app

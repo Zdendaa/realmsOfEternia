@@ -2,7 +2,7 @@
 
 Original 3D fantasy RTS for the browser (later Steam): Settlers-style economy plus Warcraft-style factions, heroes and combat; 2–4 player lockstep multiplayer through a relay server. Humans are the first faction.
 
-Read as needed: [docs/game-design.md](docs/game-design.md) (vision, systems, roadmap) · [docs/architecture.md](docs/architecture.md) (how the code works) · [docs/status.md](docs/status.md) (current phase, known limitations).
+Read as needed: [docs/game-design.md](docs/game-design.md) (vision, systems, roadmap) · [docs/architecture.md](docs/architecture.md) (how the code works) · [docs/status.md](docs/status.md) (current phase, known limitations) · [docs/multiplayer.md](docs/multiplayer.md) (deploying and playing with a friend).
 
 ## Stack
 
