@@ -1,4 +1,5 @@
 export * from './constants.js';
+export { dmath } from './dmath.js';
 export * from './math.js';
 export * from './noise.js';
 export * from './path.js';

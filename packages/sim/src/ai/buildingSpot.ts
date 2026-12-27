@@ -2,6 +2,7 @@ import { BUILDINGS, depositOf, type BuildingId } from '@roe/game-data';
 import { factionOf } from '../factions/seats.js';
 import { isBuildingRole } from './roles.js';
 import {
+  dmath,
   distanceToFootprint,
   entrancePoint,
   sampleFootprint,
@@ -70,7 +71,7 @@ function ring(center: Vec2, r: number, step: number): Vec2[] {
 }
 
 /** From a footprint's center to its corners. */
-const halfDiagonal = ({ footprint }: PlacedFootprint) => Math.hypot(footprint.w, footprint.d) / 2;
+const halfDiagonal = ({ footprint }: PlacedFootprint) => dmath.hypot(footprint.w, footprint.d) / 2;
 
 /**
  * Whether `area` keeps `SPOT_RULES.gap` to every one of `others` (sampled, since

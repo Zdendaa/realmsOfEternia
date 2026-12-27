@@ -6,6 +6,7 @@ import { depositAt, openDeposits } from './deposits.js';
 import type { ManagerInput } from './manager.js';
 import { isUnsafe } from './memory.js';
 import { rallyPoint } from './targets.js';
+import { dmath } from '@roe/shared';
 
 /** Towers keep this far inside the line of the wall. */
 const WALL_CLEARANCE = 4;
@@ -85,7 +86,7 @@ export function siteFor(input: ManagerInput, building: BuildingId, from: number)
     const near = rallyPoint(hall, towerDistance);
     // Towers stay behind its wall, so they don't take the wall's ground.
     const inside = (spot: Vec2) =>
-      !wall || Math.hypot(spot.x - hall.x, spot.z - hall.z) < wall.distance - WALL_CLEARANCE;
+      !wall || dmath.hypot(spot.x - hall.x, spot.z - hall.z) < wall.distance - WALL_CLEARANCE;
     const accept = (spot: Vec2) => isSafe(spot) && inside(spot);
     return findSpot(building, { near, radius: AI_RULES.towerRadius, accept }, from);
   }

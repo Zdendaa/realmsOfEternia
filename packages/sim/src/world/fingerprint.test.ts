@@ -13,7 +13,7 @@ import { createWorld } from './createWorld.js';
 describe('world fingerprints', () => {
   it('the prototype map comes out as it did', () => {
     expect(worldFingerprint(createWorld(PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT))).toBe(
-      '1becbb743b0012',
+      '24c90b5812553',
     );
   });
 
@@ -24,6 +24,6 @@ describe('world fingerprints', () => {
   });
 
   it('Four Corners comes out as it did', () => {
-    expect(worldFingerprint(createWorld(SKIRMISH_MAP, SKIRMISH_SETTLEMENT))).toBe('1131e8627e5dee');
+    expect(worldFingerprint(createWorld(SKIRMISH_MAP, SKIRMISH_SETTLEMENT))).toBe('12f8aaee99cd77');
   });
 });

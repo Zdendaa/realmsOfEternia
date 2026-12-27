@@ -1,5 +1,5 @@
 import { COMBAT_RULES, towerOf, UNITS, type AttackDefinition } from '@roe/game-data';
-import { isInPlayableArea, type EntityId, type Vec2 } from '@roe/shared';
+import { dmath, isInPlayableArea, type EntityId, type Vec2 } from '@roe/shared';
 import type { SimContext } from '../context/simContext.js';
 import { cellCenter, nearestWalkableCell } from '../nav/navGrid.js';
 import { seaDetour } from '../nav/zones.js';
@@ -94,7 +94,7 @@ export function isRetreating(unit: UnitInstance, tower: BuildingInstance, range:
     !!goal &&
     anchor.x === goal.x &&
     anchor.z === goal.z &&
-    Math.hypot(anchor.x - tower.x, anchor.z - tower.z) > range
+    dmath.hypot(anchor.x - tower.x, anchor.z - tower.z) > range
   );
 }
 
@@ -122,4 +122,4 @@ export function retreatPoint(
  * tower's range and a bit. Farther off, the usual leash applies again.
  */
 export const nearShooter = (unit: Vec2, tower: BuildingInstance, range: number) =>
-  Math.hypot(unit.x - tower.x, unit.z - tower.z) <= range + COMBAT_RULES.retreatMargin;
+  dmath.hypot(unit.x - tower.x, unit.z - tower.z) <= range + COMBAT_RULES.retreatMargin;

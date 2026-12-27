@@ -5,6 +5,7 @@ import type { BuildingInstance } from '../state/gameState.js';
 import { createUnit, type UnitInstance } from '../state/units.js';
 import { formationOffsets, moveTo } from '../units/orders.js';
 import { MONSTER_PLAYER } from './hostility.js';
+import { dmath } from '@roe/shared';
 
 type Wave = Extract<TriggerAction, { type: 'wave' }>;
 
@@ -86,17 +87,17 @@ const SPAWN_TURNS = [0, 30, -30, 60, -60, 90, -90, 135, -135, 180];
  * aside until that is open ground (on a map with a sea the straight line may be water).
  */
 export function waveSpawnPoint(hall: Vec2, distance: number, nav: NavGrid | null): Vec2 {
-  const length = Math.hypot(hall.x, hall.z);
-  const base = length < 1 ? Math.PI / 2 : Math.atan2(-hall.z, -hall.x);
+  const length = dmath.hypot(hall.x, hall.z);
+  const base = length < 1 ? Math.PI / 2 : dmath.atan2(-hall.z, -hall.x);
   for (const turn of SPAWN_TURNS) {
     const angle = base + (turn * Math.PI) / 180;
     const point = {
-      x: Math.round(hall.x + Math.cos(angle) * distance),
-      z: Math.round(hall.z + Math.sin(angle) * distance),
+      x: Math.round(hall.x + dmath.cos(angle) * distance),
+      z: Math.round(hall.z + dmath.sin(angle) * distance),
     };
     if (!nav) return point;
     const open = nearestWalkablePoint(nav, point.x, point.z, null, 3);
-    if (open && Math.hypot(open.x - point.x, open.z - point.z) < 3) return open;
+    if (open && dmath.hypot(open.x - point.x, open.z - point.z) < 3) return open;
   }
   return { x: hall.x, z: hall.z };
 }

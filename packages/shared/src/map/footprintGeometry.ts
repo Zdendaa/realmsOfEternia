@@ -1,6 +1,7 @@
 import type { Vec2 } from '../types.js';
 import type { PlacedFootprint } from './flatten.js';
 import type { HeightField } from './terrain.js';
+import { dmath } from '../dmath.js';
 
 export interface Bounds2D {
   minX: number;
@@ -11,8 +12,8 @@ export interface Bounds2D {
 
 /** World-space directions of a footprint's local X (width) and Z (depth) axes. */
 export function footprintAxes(area: PlacedFootprint) {
-  const cos = Math.cos(area.rotation);
-  const sin = Math.sin(area.rotation);
+  const cos = dmath.cos(area.rotation);
+  const sin = dmath.sin(area.rotation);
   // three.js rotation.y: local (1,0,0) → (cos, 0, -sin), local (0,0,1) → (sin, 0, cos).
   return { ax: { x: cos, z: -sin }, az: { x: sin, z: cos } };
 }
@@ -35,7 +36,7 @@ export function footprintCorners(area: PlacedFootprint, margin = 0): Vec2[] {
 
 /** From a footprint's center to its corners, grown by `margin`. */
 const cornerRadius = ({ footprint }: PlacedFootprint, margin: number) =>
-  Math.hypot(footprint.w / 2 + margin, footprint.d / 2 + margin);
+  dmath.hypot(footprint.w / 2 + margin, footprint.d / 2 + margin);
 
 /** Axis-aligned bounds of a footprint grown by `margin`. */
 export function footprintBounds(area: PlacedFootprint, margin = 0): Bounds2D {

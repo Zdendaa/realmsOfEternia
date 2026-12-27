@@ -8,6 +8,7 @@ import {
 } from './terrain.js';
 import { createWaterMap } from './water.js';
 import type { Decoration, DecorationKind, DecorationRule, MapDefinition } from './types.js';
+import { dmath } from '../dmath.js';
 
 /** Distance kept free on both sides of the playable-area edge. */
 const EDGE_MARGIN = 3;
@@ -43,7 +44,7 @@ function createSpacingGrid(spacing: number) {
       for (let dx = -1; dx <= 1; dx++) {
         for (let dz = -1; dz <= 1; dz++) {
           for (const p of cells.get(key(cx + dx, cz + dz)) ?? []) {
-            if (Math.hypot(p.x - x, p.z - z) < spacing) return false;
+            if (dmath.hypot(p.x - x, p.z - z) < spacing) return false;
           }
         }
       }
@@ -79,7 +80,7 @@ function createBodyGrid(bodies: Readonly<Record<DecorationKind, number>>) {
       for (let dx = -reach; dx <= reach; dx++) {
         for (let dz = -reach; dz <= reach; dz++) {
           for (const p of cells.get(key(cx + dx, cz + dz)) ?? []) {
-            if (p.kind !== kind && Math.hypot(p.x - x, p.z - z) < p.radius + radius) return false;
+            if (p.kind !== kind && dmath.hypot(p.x - x, p.z - z) < p.radius + radius) return false;
           }
         }
       }
@@ -173,7 +174,7 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
   const groves = map.groves ?? [];
   // Groves are clearings: the scattered rules leave them to their own trees or rocks.
   const inGrove = (x: number, z: number) =>
-    groves.some((g) => Math.hypot(x - g.x, z - g.z) < g.radius + g.minSpacing);
+    groves.some((g) => dmath.hypot(x - g.x, z - g.z) < g.radius + g.minSpacing);
   const result: Decoration[] = [];
 
   for (const rule of map.decorations) {
@@ -205,13 +206,13 @@ export function scatterDecorations(map: MapDefinition, options: ScatterOptions =
     const grid = createSpacingGrid(grove.minSpacing);
     const reach = grove.radius + grove.minSpacing;
     for (const d of result) {
-      if (Math.hypot(d.x - grove.x, d.z - grove.z) <= reach) grid.add(d.x, d.z);
+      if (dmath.hypot(d.x - grove.x, d.z - grove.z) <= reach) grid.add(d.x, d.z);
     }
     let placed = 0;
     for (let attempt = 0; attempt < grove.count * 40 && placed < grove.count; attempt++) {
       const x = grove.x + randomRange(rng, -grove.radius, grove.radius);
       const z = grove.z + randomRange(rng, -grove.radius, grove.radius);
-      if (Math.hypot(x - grove.x, z - grove.z) > grove.radius || isBlocked(x, z)) continue;
+      if (dmath.hypot(x - grove.x, z - grove.z) > grove.radius || isBlocked(x, z)) continue;
       if (water.isWater(x, z, WATER_MARGIN) || !grid.isFree(x, z)) continue;
       if (!bodies.isClear(grove.kind, x, z, bodyOf(grove.kind, grove.maxScale))) continue;
       grid.add(x, z);

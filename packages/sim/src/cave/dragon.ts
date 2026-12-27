@@ -8,8 +8,9 @@ import { moveTo } from '../units/orders.js';
 import type { SimWorld } from '../world/createWorld.js';
 import { minerNoise, stepNoise } from './noise.js';
 import type { CaveState, DragonState } from './state.js';
+import { dmath } from '@roe/shared';
 
-const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: Vec2, b: Vec2) => dmath.hypot(a.x - b.x, a.z - b.z);
 
 /** The Town Hall of `player` the dragon goes for: the first (lowest id) they have. */
 const hallOf = (buildings: readonly BuildingInstance[], player: PlayerId) =>

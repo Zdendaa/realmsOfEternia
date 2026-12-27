@@ -78,7 +78,7 @@ describe('The Deep', () => {
       worldFingerprint(world),
     );
     // Pinned: a change of the map or of how caves are carved shows up here.
-    expect(worldFingerprint(world)).toMatchInlineSnapshot(`"143e53b5a5939f"`);
+    expect(worldFingerprint(world)).toMatchInlineSnapshot(`"12bda0dd4346a0"`);
   });
 
   it('stops every road at the mountain: none crosses the cave', () => {

@@ -1,5 +1,5 @@
 import { COMBAT_RULES, isWall } from '@roe/game-data';
-import { distanceToFootprint, type EntityId, type Vec2 } from '@roe/shared';
+import { dmath, distanceToFootprint, type EntityId, type Vec2 } from '@roe/shared';
 import {
   toPlacedFootprint,
   type BuildingInstance,
@@ -43,8 +43,8 @@ export const buildingReach = (unit: Vec2, radius: number, building: BuildingInst
  */
 export function approachPoint(unit: Vec2, building: BuildingInstance): Vec2 {
   const { w, d } = toPlacedFootprint(building).footprint;
-  const cos = Math.cos(building.rotation);
-  const sin = Math.sin(building.rotation);
+  const cos = dmath.cos(building.rotation);
+  const sin = dmath.sin(building.rotation);
   const dx = unit.x - building.x;
   const dz = unit.z - building.z;
   // Into the building's local frame (rotation about Y), clamp, and out again.

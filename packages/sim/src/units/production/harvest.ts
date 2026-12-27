@@ -1,5 +1,5 @@
 import { RESOURCE_NODES, type HarvestProduction } from '@roe/game-data';
-import { SIMULATION_TICK_RATE } from '@roe/shared';
+import { dmath, SIMULATION_TICK_RATE } from '@roe/shared';
 import { remaining, take, type EconomyDraft } from '../../economy/draft.js';
 import type { BuildingInstance } from '../../state/gameState.js';
 import { gatherReach, nodeById, nodesNear } from '../../state/resourceNodes.js';
@@ -74,7 +74,7 @@ export function updateHarvester(
       const node = nodeById(economy.world, task.target);
       if (!node || remaining(economy, node.id) <= 0)
         return goToNextNode(unit, task, building, production, economy);
-      if (Math.hypot(unit.x - node.x, unit.z - node.z) <= gatherReach(node)) {
+      if (dmath.hypot(unit.x - node.x, unit.z - node.z) <= gatherReach(node)) {
         setPhase(unit, task, 'working');
       } else {
         setPhase(unit, task, 'waiting', -1); // unreachable for now

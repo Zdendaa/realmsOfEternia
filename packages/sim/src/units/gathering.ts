@@ -1,5 +1,6 @@
 import { GATHER_RULES, RESOURCE_NODES, STORAGE_BUILDINGS } from '@roe/game-data';
 import {
+  dmath,
   distanceToFootprint,
   entrancePoint,
   SIMULATION_TICK_RATE,
@@ -120,7 +121,7 @@ export function updateGatherer(
     case 'toNode': {
       if (remaining(economy, node.id) <= 0) return moveOn(unit, node, economy);
       if (unit.movement) return;
-      const distance = Math.hypot(unit.x - node.x, unit.z - node.z);
+      const distance = dmath.hypot(unit.x - node.x, unit.z - node.z);
       // Arrived next to it, or the route ended as close as the ground allows.
       unit.task = distance <= gatherReach(node) ? { ...task, phase: 'working', progress: 0 } : IDLE;
       return;

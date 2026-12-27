@@ -1,4 +1,5 @@
 import {
+  dmath,
   distanceToFootprint,
   isInPlayableArea,
   type Decoration,
@@ -200,7 +201,7 @@ function addWallCell(grid: NavGrid, i: number, wall: WallCell): boolean {
  * only a cell covered by nothing but one owner's walls can be breached.
  */
 export function addBuilding(grid: NavGrid, { area, gateOwner, wall }: BuildingStamp): void {
-  const reach = Math.hypot(area.footprint.w, area.footprint.d) / 2 + NAV_RULES.clearance;
+  const reach = dmath.hypot(area.footprint.w, area.footprint.d) / 2 + NAV_RULES.clearance;
   forEachCellNear(grid, area.x, area.z, reach, (i, c) => {
     if (distanceToFootprint(area, c.x, c.z, NAV_RULES.clearance) !== 0) return;
     let flag = BUILDING;

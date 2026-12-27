@@ -29,7 +29,7 @@ pnpm isn't installed globally and Corepack can't download it (custom npm registr
 ## Architecture rules
 
 - Gameplay rules live in `@roe/sim` and must be deterministic (seeded RNG only). Client and server run the same code.
-- Multiplayer is lockstep ([docs/phase-10-plan.md](docs/phase-10-plan.md)): every client runs the whole simulation and the server only orders commands into ticks. Anything that could differ between two machines or browsers is a bug.
+- Multiplayer is lockstep ([docs/phase-10-plan.md](docs/phase-10-plan.md)): every client runs the whole simulation and the server only orders commands into ticks. Anything that could differ between two machines or browsers is a bug. In `shared`, `sim` and `game-data` use `dmath` instead of `Math.sin/cos/atan2/hypot` (lint enforces it); after changes that could matter run `npx pnpm@10 determinism` (Node, Chrome, Firefox, Safari engine).
 - Commands never carry the player; the receiver attaches the issuer (server: `client.sessionId`). Parse untrusted input with `parseCommand`.
 - Game state is plain, immutable data changed only through `applyCommand`. Rendering reads state; it never decides outcomes.
 - Keep simulation state (`gameStore`) separate from UI-only state (`placementStore`, settings).

@@ -199,7 +199,8 @@ describe('saving a match', () => {
       hashData(createWorld(map, settlement).decorations),
     );
     // If this fails, saves made before your change no longer fit: raise SAVE_VERSION,
-    // then update the snapshot.
+    // then update the snapshot. (M.1 moved it without one: the maps' own maths changed the
+    // last bit of a few trees' places, which leaves every old save playing the same.)
     expect({
       version: SAVE_VERSION,
       state: keys([state]),
@@ -251,7 +252,7 @@ describe('saving a match', () => {
         ],
         "decorations": [
           "1ab4522f4dd1a7",
-          "1f2d591fa0b107",
+          "7cefc745013bc",
         ],
         "heroes": [
           "cooldowns",

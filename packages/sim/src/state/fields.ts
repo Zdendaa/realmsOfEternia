@@ -1,6 +1,7 @@
 import { BUILDINGS, tileOffsets, type BuildingDefinition, type BuildingId } from '@roe/game-data';
 import type { EntityId, Vec2 } from '@roe/shared';
 import type { BuildingInstance } from './gameState.js';
+import { dmath } from '@roe/shared';
 
 /**
  * Where a field is in its cycle. `sowing`: the farmer sows plot by plot; `growing`: every
@@ -61,8 +62,8 @@ export const FIELD_RULES = {
 
 /** Rotates a local (x, z) offset of `building` into world space. */
 function toWorld(building: Pick<BuildingInstance, 'x' | 'z' | 'rotation'>, x: number, z: number) {
-  const cos = Math.cos(building.rotation);
-  const sin = Math.sin(building.rotation);
+  const cos = dmath.cos(building.rotation);
+  const sin = dmath.sin(building.rotation);
   return { x: building.x + x * cos + z * sin, z: building.z - x * sin + z * cos };
 }
 

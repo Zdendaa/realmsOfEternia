@@ -1,5 +1,5 @@
 import { PROFESSIONS, type FarmProduction } from '@roe/game-data';
-import { SIMULATION_TICK_RATE } from '@roe/shared';
+import { dmath, SIMULATION_TICK_RATE } from '@roe/shared';
 import { setField, type EconomyDraft } from '../../economy/draft.js';
 import {
   FIELD_RULES,
@@ -95,7 +95,7 @@ export function updateFarmer(
         return nextStep(unit, task, building, production, tick, buildings, economy);
       }
       const at = plotWorkPoint(building, task.target);
-      if (Math.hypot(unit.x - at.x, unit.z - at.z) > FIELD_RULES.reach) {
+      if (dmath.hypot(unit.x - at.x, unit.z - at.z) > FIELD_RULES.reach) {
         setPhase(unit, task, 'waiting', -1); // unreachable for now
         return;
       }

@@ -17,6 +17,7 @@
     "icons": "pnpm --filter @roe/client icons",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
+    "determinism": "pnpm --filter @roe/client determinism",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

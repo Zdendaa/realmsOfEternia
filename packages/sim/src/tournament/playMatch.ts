@@ -13,7 +13,7 @@ import {
   type AiPersonalityId,
   type FactionId,
 } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
+import { dmath, SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { isSoldier, totalStrength } from '../ai/strength.js';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import { createSimContext } from '../context/simContext.js';
@@ -238,11 +238,11 @@ export function playMatch(
         x: units.reduce((s, u) => s + u.x, 0) / units.length,
         z: units.reduce((s, u) => s + u.z, 0) / units.length,
       };
-      const there = Math.hypot(at.x - mission.target.x, at.z - mission.target.z) < 12;
+      const there = dmath.hypot(at.x - mission.target.x, at.z - mission.target.z) < 12;
       if (
         there ||
         !mine.still ||
-        Math.hypot(at.x - mine.still.at.x, at.z - mine.still.at.z) > STILL
+        dmath.hypot(at.x - mine.still.at.x, at.z - mine.still.at.z) > STILL
       ) {
         mine.still = there ? null : { at, since: state.tick };
         return;

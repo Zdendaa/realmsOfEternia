@@ -11,7 +11,13 @@ import {
   type AbilityId,
   type UnitKind,
 } from '@roe/game-data';
-import { SIMULATION_TICK_RATE, type EntityId, type MapDefinition, type Vec2 } from '@roe/shared';
+import {
+  dmath,
+  SIMULATION_TICK_RATE,
+  type EntityId,
+  type MapDefinition,
+  type Vec2,
+} from '@roe/shared';
 import { MONSTER_PLAYER } from '../combat/hostility.js';
 import type { Command } from '../commands/types.js';
 import { createSimContext } from '../context/simContext.js';
@@ -35,7 +41,7 @@ export interface SkirmishResult {
   seconds: number;
 }
 
-const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: Vec2, b: Vec2) => dmath.hypot(a.x - b.x, a.z - b.z);
 
 /** The spell worth casting now for `hero`, if any. */
 function pickCast(

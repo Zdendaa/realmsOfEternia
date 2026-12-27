@@ -2,6 +2,7 @@ import { smoothstep, valueNoise2D } from '../noise.js';
 import { isSeaWater, resolveSea, type Sea } from './sea.js';
 import type { HeightField } from './terrain.js';
 import type { LakeDefinition, MapDefinition } from './types.js';
+import { dmath } from '../dmath.js';
 
 /** Seed offset for shoreline noise. */
 const SHORE_SEED = 0x1a4e;
@@ -25,13 +26,13 @@ export interface Lake extends LakeDefinition {
  * 0 at the center, 1 on the shoreline.
  */
 export function lakeDistance(lake: Lake, x: number, z: number): number {
-  const angle = Math.atan2(z - lake.z, x - lake.x);
+  const angle = dmath.atan2(z - lake.z, x - lake.x);
   // Sample the noise on a circle, so the shoreline wobbles but closes seamlessly.
   const wobble =
-    valueNoise2D(lake.seed + SHORE_SEED, 3 + Math.cos(angle) * 1.6, 3 + Math.sin(angle) * 1.6) -
+    valueNoise2D(lake.seed + SHORE_SEED, 3 + dmath.cos(angle) * 1.6, 3 + dmath.sin(angle) * 1.6) -
     0.5;
   const radius = lake.radius * (1 + wobble * 2 * lake.irregularity);
-  return Math.hypot(x - lake.x, z - lake.z) / radius;
+  return dmath.hypot(x - lake.x, z - lake.z) / radius;
 }
 
 /**
@@ -43,8 +44,8 @@ export function resolveLakes(map: MapDefinition, base: HeightField): Lake[] {
     let lowest = Infinity;
     for (let i = 0; i < SHORE_SAMPLES; i++) {
       const angle = (i / SHORE_SAMPLES) * Math.PI * 2;
-      const x = lake.x + Math.cos(angle) * lake.radius;
-      const z = lake.z + Math.sin(angle) * lake.radius;
+      const x = lake.x + dmath.cos(angle) * lake.radius;
+      const z = lake.z + dmath.sin(angle) * lake.radius;
       lowest = Math.min(lowest, base.getHeightAt(x, z));
     }
     return { ...lake, level: lowest - LEVEL_BELOW_SHORE, seed: map.seed };

@@ -10,7 +10,7 @@ import {
   type TechnologyDefinition,
   type UnitKind,
 } from '@roe/game-data';
-import { startSlotsOf, type Vec2 } from '@roe/shared';
+import { dmath, startSlotsOf, type Vec2 } from '@roe/shared';
 import {
   cellCenter,
   createNavGrid,
@@ -157,7 +157,7 @@ function neckWidth(
   moatOuter: number,
   half: number,
 ): number {
-  const length = Math.hypot(slot.x, slot.z);
+  const length = dmath.hypot(slot.x, slot.z);
   const along = { x: slot.x / length, z: slot.z / length };
   const across = { x: -along.z, z: along.x };
   const reach = half + 10;
@@ -197,7 +197,7 @@ function waterGap(nav: NavGrid, zones: LandZones, homes: readonly number[]): num
     for (let b = a + 1; b < shores.length; b++) {
       const q = shores[b] as (typeof shores)[number];
       if (p.zone === q.zone) continue;
-      gap = Math.min(gap, Math.hypot(p.at.x - q.at.x, p.at.z - q.at.z));
+      gap = Math.min(gap, dmath.hypot(p.at.x - q.at.x, p.at.z - q.at.z));
     }
   }
   return gap;

@@ -1,6 +1,7 @@
 import { BUILDINGS } from '@roe/game-data';
 import type { Vec2 } from '@roe/shared';
 import { footprintOf, type BuildingInstance } from '../state/gameState.js';
+import { dmath } from '@roe/shared';
 
 /** Builders stand this far outside the site's footprint. */
 const SLOT_MARGIN = 0.9;
@@ -16,8 +17,8 @@ export function workSlots(site: Pick<BuildingInstance, 'type' | 'x' | 'z' | 'rot
   const hd = footprint.d / 2 + SLOT_MARGIN;
   const perimeter = 4 * (hw + hd);
   const count = definition.maxBuilders;
-  const cos = Math.cos(site.rotation);
-  const sin = Math.sin(site.rotation);
+  const cos = dmath.cos(site.rotation);
+  const sin = dmath.sin(site.rotation);
   const slots: Vec2[] = [];
   for (let k = 0; k < count; k++) {
     const local = pointOnOutline(hw, hd, (k / count) * perimeter);

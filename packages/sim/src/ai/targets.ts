@@ -7,6 +7,7 @@ import type { ManagerInput } from './manager.js';
 import type { AiSighting } from './state.js';
 import { firstAttackTick, isEndgame } from './timing.js';
 import { distanceSq, within } from './strength.js';
+import { dmath } from '@roe/shared';
 
 /** Towers this close to a building defend it. */
 const TOWER_COVER = 14;
@@ -21,7 +22,7 @@ const ECONOMY_PULL = 50;
 
 /** Where its army waits: before its Town Hall, toward the middle of the map. */
 export function rallyPoint(hall: Vec2, distance: number = AI_RULES.rallyDistance): Vec2 {
-  const length = Math.hypot(hall.x, hall.z);
+  const length = dmath.hypot(hall.x, hall.z);
   if (length < 1) return { x: hall.x, z: hall.z + distance };
   return {
     x: Math.round(hall.x - (hall.x / length) * distance),

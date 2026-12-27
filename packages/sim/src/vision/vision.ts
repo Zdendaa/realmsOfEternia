@@ -3,6 +3,7 @@ import type { EntityId, MapDefinition, PlayerId, Vec2 } from '@roe/shared';
 import { areAllies } from '../combat/hostility.js';
 import { toPlacedFootprint, type BuildingInstance, type GameState } from '../state/gameState.js';
 import { isAlive } from '../state/units.js';
+import { dmath } from '@roe/shared';
 
 /** Edge of one vision cell in world units. */
 export const VISION_CELL = 2;
@@ -121,8 +122,8 @@ function place(vision: Vision, id: EntityId, cell: number, radius: number, seen:
 function footprintPoints(building: BuildingInstance): Vec2[] {
   const { x, z, rotation } = building;
   const { w, d } = toPlacedFootprint(building).footprint;
-  const cos = Math.cos(rotation);
-  const sin = Math.sin(rotation);
+  const cos = dmath.cos(rotation);
+  const sin = dmath.sin(rotation);
   const corner = (lx: number, lz: number) => ({
     x: x + cos * lx + sin * lz,
     z: z - sin * lx + cos * lz,

@@ -258,6 +258,7 @@ client B ── command ──►  one ordered list per tick               ─�
 - A client runs tick N only when the server has sent it. The server is the only clock.
 - The simulation must give bit-identical results in every browser: seeded randomness, own maths (`@roe/shared`), no dependence on frame rate or on who is watching.
 - Clients compare state hashes to detect a desync.
+- Own maths: `dmath` (`@roe/shared`, fdlibm polynomials) instead of `Math.sin`, `cos`, `atan2`, `hypot`, which engines round differently. A lint rule bans them (and `**` other than `** 2`) in `shared`, `sim` and `game-data`; `npx pnpm@10 determinism` replays computer matches in Node, Chrome, Firefox and JavaScriptCore.
 - Procedural content such as map decorations is generated from seeds, so it never has to be sent over the network.
 
 PostgreSQL will store persistent player data (accounts, profiles, match history). Live match state stays in memory in the room.

@@ -1,4 +1,4 @@
-import { entrancePoint, type Vec2 } from '@roe/shared';
+import { dmath, entrancePoint, type Vec2 } from '@roe/shared';
 import type { BuildingInstance } from './gameState.js';
 import { toPlacedFootprint } from './gameState.js';
 
@@ -18,8 +18,8 @@ export function spawnPoint(building: BuildingInstance, index: number): Vec2 {
   const lateral = ((slot % SPAWN_ROW) - (SPAWN_ROW - 1) / 2) * SPAWN_SPACING;
   const forward = Math.floor(slot / SPAWN_ROW) * SPAWN_SPACING;
   // Entrance faces local +Z: forward = (sin r, cos r), sideways = (cos r, -sin r).
-  const sin = Math.sin(building.rotation);
-  const cos = Math.cos(building.rotation);
+  const sin = dmath.sin(building.rotation);
+  const cos = dmath.cos(building.rotation);
   return {
     x: door.x + sin * forward + cos * lateral,
     z: door.z + cos * forward - sin * lateral,

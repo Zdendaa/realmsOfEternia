@@ -1,4 +1,5 @@
 import type { Vec2 } from './types.js';
+import { dmath } from './dmath.js';
 
 /**
  * Samples a uniform Catmull-Rom spline through `points` at roughly `spacing` world
@@ -15,7 +16,7 @@ export function sampleCatmullRom(points: readonly Vec2[], spacing: number): Vec2
     const p1 = at(i);
     const p2 = at(i + 1);
     const p3 = at(i + 2);
-    const steps = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / spacing));
+    const steps = Math.max(1, Math.ceil(dmath.hypot(p2.x - p1.x, p2.z - p1.z) / spacing));
 
     for (let s = 0; s < steps; s++) {
       const t = s / steps;
@@ -42,7 +43,7 @@ export function distanceToPolyline(points: readonly Vec2[], x: number, z: number
     const lengthSq = abx * abx + abz * abz;
     const t =
       lengthSq === 0 ? 0 : Math.min(1, Math.max(0, ((x - a.x) * abx + (z - a.z) * abz) / lengthSq));
-    best = Math.min(best, Math.hypot(x - (a.x + abx * t), z - (a.z + abz * t)));
+    best = Math.min(best, dmath.hypot(x - (a.x + abx * t), z - (a.z + abz * t)));
   }
   return best;
 }

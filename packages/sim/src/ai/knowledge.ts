@@ -8,6 +8,7 @@ import {
 import { factionOf } from '../factions/seats.js';
 import { isBuildingRole } from './roles.js';
 import {
+  dmath,
   caveZoneAt,
   startSlotsOf,
   type Decoration,
@@ -189,7 +190,7 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
     const regions = ctx.regions(player);
     if (regions.of[cell] !== regions.main) return false;
     const at = cellCenterOf(ctx.nav, cell % ctx.nav.cols, Math.floor(cell / ctx.nav.cols));
-    return Math.hypot(at.x - node.x, at.z - node.z) <= gatherReach(node);
+    return dmath.hypot(at.x - node.x, at.z - node.z) <= gatherReach(node);
   };
 
   return {
@@ -236,12 +237,12 @@ export function aiKnowledge(ctx: SimContext, state: GameState, player: PlayerId)
       state.outcome[owner]?.result !== 'lost' &&
       areEnemies(state.teams, player, owner),
     alongRoute: (from, to, distance) => {
-      if (Math.hypot(to.x - from.x, to.z - from.z) <= distance) return { x: to.x, z: to.z };
+      if (dmath.hypot(to.x - from.x, to.z - from.z) <= distance) return { x: to.x, z: to.z };
       const route = ctx.paths.findPath(from, to, { passer: player });
       let at: Vec2 = from;
       let left = distance;
       for (const point of route.waypoints) {
-        const step = Math.hypot(point.x - at.x, point.z - at.z);
+        const step = dmath.hypot(point.x - at.x, point.z - at.z);
         if (step >= left) {
           const share = left / step;
           return { x: at.x + (point.x - at.x) * share, z: at.z + (point.z - at.z) * share };

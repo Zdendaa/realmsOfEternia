@@ -62,9 +62,9 @@ describe('maps without caves play as they did before the cave work', () => {
       seats: [{ player: 'human', slot: 0, team: 1, color: 'blue', controller: { kind: 'human' } }],
     };
     expect(hashesAt(PROTOTYPE_MAP, PROTOTYPE_SETTLEMENT, setup, [1, 600, 5400])).toEqual({
-      1: '16374a3adb7966',
-      600: '185f138a0eaade',
-      5400: '10490282bfa402',
+      1: '10af2bd906db10',
+      600: 'db00559f092b2',
+      5400: '1f77ee18e8d182',
     });
   }, 120_000);
 
@@ -74,7 +74,7 @@ describe('maps without caves play as they did before the cave work', () => {
       1: '1142a0db1c2130',
       600: '1d62638efd2e8f',
       4000: 'c466dd260319f',
-      12000: '86d00d59fab0e',
+      12000: '14a534db7ed499',
     });
   }, 300_000);
 
@@ -84,7 +84,7 @@ describe('maps without caves play as they did before the cave work', () => {
       1: 'd311e699e7bcd',
       600: '1227562a99f29d',
       4000: '5bedb86b2c492',
-      12000: '81680891aea72',
+      12000: '1e2bf4e9fd4a77',
     });
   }, 300_000);
 });

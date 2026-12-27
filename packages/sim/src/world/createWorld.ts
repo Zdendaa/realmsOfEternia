@@ -9,6 +9,7 @@ import {
   type SettlementLayout,
 } from '@roe/game-data';
 import {
+  dmath,
   createBaseHeightField,
   createHeightField,
   caveZoneAt,
@@ -197,7 +198,7 @@ export function createWorld(
   });
   const deposits = map.deposits ?? [];
   const onDeposit = (x: number, z: number) =>
-    deposits.some((d) => Math.hypot(d.x - x, d.z - z) < d.radius + DEPOSIT_CLEARANCE);
+    deposits.some((d) => dmath.hypot(d.x - x, d.z - z) < d.radius + DEPOSIT_CLEARANCE);
   const isBlocked = (x: number, z: number) =>
     onDeposit(x, z) ||
     settlementChecks.some(
@@ -214,7 +215,7 @@ export function createWorld(
   const clearings = (map.landmarks ?? []).map((l) => ({ ...l, radius: l.clearing ?? 0 }));
   const onLandmark = (x: number, z: number) =>
     landmarks.some((f) => distanceToFootprint(f, x, z, BUILDING_CLEARANCE) === 0) ||
-    clearings.some((c) => Math.hypot(c.x - x, c.z - z) < c.radius);
+    clearings.some((c) => dmath.hypot(c.x - x, c.z - z) < c.radius);
   // The same for a sea's necks: they stay open ground.
   const water = createWaterMap(map, createBaseHeightField(map));
   const { sea } = water;

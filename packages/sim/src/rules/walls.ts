@@ -12,6 +12,7 @@ import { toPlacedFootprint, type BuildingInstance, type GameState } from '../sta
 import { createStateHeights } from '../state/stateHeights.js';
 import type { SimWorld } from '../world/createWorld.js';
 import { checkGround, type PlacementIssue } from './placement.js';
+import { dmath } from '@roe/shared';
 
 /** Why a whole wall line can't be drawn (single segments fail with placement issues). */
 export type WallIssue =
@@ -70,7 +71,7 @@ export function snapWallLine(from: Vec2, to: Vec2): { from: Vec2; to: Vec2 } {
   const still = Math.round(to.x) === start.x && Math.round(to.z) === start.z;
   const dx = still ? 0 : to.x - start.x;
   const dz = still ? 0 : to.z - start.z;
-  const turn = Math.round(Math.atan2(-dz, dx) / (Math.PI / 4));
+  const turn = Math.round(dmath.atan2(-dz, dx) / (Math.PI / 4));
   const [ux, uz] = DIRECTIONS[((turn % 8) + 8) % 8] as readonly [number, number];
   // Steps along the direction: the drag projected onto one step's vector.
   const along = (dx * ux + dz * uz) / ((ux * ux + uz * uz) * STEP);

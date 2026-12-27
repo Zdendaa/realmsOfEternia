@@ -1,5 +1,6 @@
 import { smoothstep } from '../noise.js';
 import type { HeightField } from './terrain.js';
+import { dmath } from '../dmath.js';
 
 /** Width × depth of a rectangular footprint, in world units. */
 export interface Footprint {
@@ -46,8 +47,8 @@ interface PreparedArea {
 export function toFootprintLocal(area: PlacedFootprint, x: number, z: number) {
   const dx = x - area.x;
   const dz = z - area.z;
-  const cos = Math.cos(area.rotation);
-  const sin = Math.sin(area.rotation);
+  const cos = dmath.cos(area.rotation);
+  const sin = dmath.sin(area.rotation);
   return { lx: dx * cos - dz * sin, lz: dx * sin + dz * cos };
 }
 
@@ -56,7 +57,7 @@ export function distanceToFootprint(area: PlacedFootprint, x: number, z: number,
   const { lx, lz } = toFootprintLocal(area, x, z);
   const ox = Math.max(Math.abs(lx) - area.footprint.w / 2 - margin, 0);
   const oz = Math.max(Math.abs(lz) - area.footprint.d / 2 - margin, 0);
-  return Math.hypot(ox, oz);
+  return dmath.hypot(ox, oz);
 }
 
 /**
@@ -76,12 +77,12 @@ export function flattenHeightField(
   const prepared: PreparedArea[] = areas.map((area) => {
     const halfW = area.footprint.w / 2 + padding;
     const halfD = area.footprint.d / 2 + padding;
-    const reach = Math.hypot(halfW, halfD) + blend;
+    const reach = dmath.hypot(halfW, halfD) + blend;
     return {
       x: area.x,
       z: area.z,
-      cos: Math.cos(area.rotation),
-      sin: Math.sin(area.rotation),
+      cos: dmath.cos(area.rotation),
+      sin: dmath.sin(area.rotation),
       halfW,
       halfD,
       reachSq: reach * reach,
@@ -122,7 +123,7 @@ export function flattenHeightField(
 
         const lx = dx * a.cos - dz * a.sin;
         const lz = dx * a.sin + dz * a.cos;
-        const outside = Math.hypot(
+        const outside = dmath.hypot(
           Math.max(Math.abs(lx) - a.halfW, 0),
           Math.max(Math.abs(lz) - a.halfD, 0),
         );
@@ -149,7 +150,7 @@ export function flattenHeightField(
 export function entrancePoint(area: PlacedFootprint, offset: number): { x: number; z: number } {
   const distance = area.footprint.d / 2 + offset;
   return {
-    x: area.x + Math.sin(area.rotation) * distance,
-    z: area.z + Math.cos(area.rotation) * distance,
+    x: area.x + dmath.sin(area.rotation) * distance,
+    z: area.z + dmath.cos(area.rotation) * distance,
   };
 }
