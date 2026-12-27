@@ -31,7 +31,7 @@ import { checkPlacement } from '../rules/placement.js';
 import { planWall } from '../rules/walls.js';
 import { createInitialState, type BuildingInstance, type GameState } from '../state/gameState.js';
 import { stepGame } from '../tick/stepGame.js';
-import { worldFingerprint } from '../test/fingerprint.js';
+import { worldFingerprint } from './fingerprint.js';
 import { createWorld } from './createWorld.js';
 
 const world = createWorld(THE_DEEP_MAP, SKIRMISH_SETTLEMENT);

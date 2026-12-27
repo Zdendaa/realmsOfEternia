@@ -6,7 +6,7 @@ import { takeResume } from './resume';
 import { SaveError } from './saveError';
 import { saveSlots } from './saveSlots';
 
-export { aiPlayerId, humanPlayerId, SOLO_PLAYER, type MatchConfig } from './matchFromQuery';
+export { aiPlayerId, SOLO_PLAYER, type MatchConfig } from './matchFromQuery';
 
 /** Who a saved match is played as: the solo human, or the first human of several. */
 const localOf = (setup: MatchSetup): PlayerId =>

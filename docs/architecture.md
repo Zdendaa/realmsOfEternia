@@ -243,11 +243,15 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 
 ### `@roe/server`: the relay server
 
-A Colyseus server. It uses only `@colyseus/core`, `@colyseus/ws-transport` and `@colyseus/schema`, not the `colyseus` meta-package, which would pull in Redis, the monitor and other extras. `MatchRoom` is a placeholder 2–4 player room whose synchronized `MatchState` holds the map id and the player list. The client names the map in the room's options (`{ mapId }`); `rooms/roomMap.ts` looks it up in `SKIRMISH_MAPS` (none: the prototype map) and refuses an unknown id, so map data never comes from a client. Rooms on the same map share one `SimWorld` (static and deterministic).
+A Colyseus server (`@colyseus/core` and `ws-transport`, not the `colyseus` meta-package). It never simulates. `server.ts` builds it (with `GET /health`); `rooms/MatchRoom.ts` is one match: a lobby, then the relay. The room id is the 5-letter code a friend types; rooms are private. `onAuth` requires the same protocol, client build and `SAVE_VERSION` as the host and, with `ALLOWED_ORIGINS` set, an allowed web page. `PORT` and `ALLOWED_ORIGINS` are the only settings.
 
-The room runs `stepGame` at `SIMULATION_TICK_RATE` via `setSimulationInterval`. It accepts `command` messages: it parses the payload with `parseCommand`, takes the issuer from `client.sessionId` (never from the message), queues the command for the next tick, and replies with `commandResult` once the tick has applied it. Its starting settlement is neutral for now, so nobody can recruit there yet. Syncing the state to clients comes with the multiplayer phase.
+The rules it applies are pure modules in `@roe/sim` (`net/`), tested without a network: `messages.ts` (the protocol and its constants), `lobby.ts` (seats, teams, computer players, ready, start; client input goes through `parseLobbyAction`), `relay.ts` (orders commands into ticks with the issuer from the session, watches lag and compares state hashes), `lockstep.ts` (the client's queue of ticks) and `fingerprint.ts` (two machines built the same world and first state).
 
-## Multiplayer model (lockstep; being built, [phase-10-plan.md](phase-10-plan.md))
+Flow: `lobby` ↔ … → host's `start` → every client builds the match and answers `loaded` with its fingerprint → `go` → a `tick` every 100 ms (also when empty) → clients report `progress` every second, with a state hash every 5 s. No ticks while someone paused, is more than 5 s behind, or dropped (their seat is held for 2 minutes, `since` resends what they missed). A player who leaves for good ends the match with no winner; so does a desync.
+
+`apps/server/src/test/` plays two headless clients through a real server: 20,000 ticks with hundreds of random orders and uneven delays, a forced desync, a pause.
+
+## Multiplayer model (lockstep, [phase-10-plan.md](phase-10-plan.md))
 
 ```text
 client A ── command ──►  relay server: issuer from the session,  ── tick N: [commands] ──► client A

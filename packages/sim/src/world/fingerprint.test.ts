@@ -6,7 +6,7 @@ import {
 } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { hashText } from '../save/hash.js';
-import { worldFingerprint } from '../test/fingerprint.js';
+import { worldFingerprint } from './fingerprint.js';
 import { createWorld } from './createWorld.js';
 
 // Pinned before the sea existed (W.1): water maps must leave the older maps untouched.

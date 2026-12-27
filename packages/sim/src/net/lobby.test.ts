@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyLobbyAction,
+  createLobby,
+  joinLobby,
+  leaveLobby,
+  lobbySetup,
+  parseLobbyAction,
+  type LobbyAction,
+  type LobbyState,
+} from './lobby.js';
+
+const apply = (lobby: LobbyState, by: number, action: LobbyAction) => {
+  const result = applyLobbyAction(lobby, by, action);
+  if (!result.ok) throw new Error(result.why);
+  return result.lobby;
+};
+
+/** A host and a friend who joined. */
+function two(): LobbyState {
+  const joined = joinLobby(createLobby(1));
+  if (!joined) throw new Error('no seat');
+  return joined.lobby;
+}
+
+const colors = (lobby: LobbyState) => lobby.slots.map((s) => ('color' in s ? s.color : null));
+
+describe('the lobby', () => {
+  it('seats the host and waits for a friend', () => {
+    const lobby = createLobby(1);
+    expect(lobby.slots.map((s) => s.kind)).toEqual(['human', 'open', 'closed', 'closed']);
+    expect(lobbySetup(lobby)).toMatchObject({ ok: false });
+  });
+
+  it('starts once the friend is ready', () => {
+    let lobby = two();
+    expect(joinLobby(lobby)).toBeNull();
+    expect(lobbySetup(lobby)).toEqual({ ok: false, why: 'Not everyone is ready.' });
+    lobby = apply(lobby, 1, { type: 'me', faction: 'orc', ready: true });
+    const start = lobbySetup(lobby);
+    if (!start.ok) throw new Error(start.why);
+    expect(start.setup.seats.map((s) => [s.player, s.faction])).toEqual([
+      ['p1', 'human'],
+      ['p2', 'orc'],
+    ]);
+  });
+
+  it('adds computer players, and takes ready back when the match changes', () => {
+    let lobby = apply(two(), 1, { type: 'me', ready: true });
+    lobby = apply(lobby, 0, { type: 'slot', slot: 2, kind: 'ai', difficulty: 'hard' });
+    expect(lobbySetup(lobby)).toEqual({ ok: false, why: 'Not everyone is ready.' });
+    lobby = apply(lobby, 1, { type: 'me', ready: true });
+    const start = lobbySetup(lobby);
+    expect(start.ok && start.setup.seats.map((s) => s.player)).toEqual(['p1', 'p2', 'ai-2']);
+  });
+
+  it('keeps colors apart by swapping them', () => {
+    const lobby = apply(two(), 1, { type: 'me', color: 'blue' });
+    expect(colors(lobby).slice(0, 2)).toEqual(['red', 'blue']);
+  });
+
+  it('lets only the host change the match, and nobody take a friend’s seat', () => {
+    expect(applyLobbyAction(two(), 1, { type: 'seed', seed: 2 }).ok).toBe(false);
+    expect(applyLobbyAction(two(), 1, { type: 'start' }).ok).toBe(false);
+    expect(applyLobbyAction(two(), 0, { type: 'slot', slot: 1, kind: 'closed' }).ok).toBe(false);
+  });
+
+  it('needs two sides', () => {
+    let lobby = apply(two(), 0, { type: 'team', slot: 1, team: 1 });
+    lobby = apply(lobby, 1, { type: 'me', ready: true });
+    expect(lobbySetup(lobby)).toEqual({ ok: false, why: 'A match needs two sides.' });
+  });
+
+  it('keeps the people when the map changes', () => {
+    const lobby = apply(two(), 0, { type: 'map', mapId: 'shrine-isles' });
+    expect(lobby.mapId).toBe('shrine-isles');
+    expect(lobby.slots.slice(0, 2).map((s) => s.kind)).toEqual(['human', 'human']);
+  });
+
+  it('passes the host on and reopens the seat when someone leaves', () => {
+    const lobby = leaveLobby(two(), 0);
+    expect(lobby.host).toBe(1);
+    expect(lobby.slots[0]).toEqual({ kind: 'open' });
+  });
+
+  it('reads nothing but lobby actions from a client', () => {
+    expect(parseLobbyAction(null)).toBeNull();
+    expect(parseLobbyAction({ type: 'slot', slot: 99, kind: 'ai' })).toBeNull();
+    expect(parseLobbyAction({ type: 'slot', slot: 1, kind: 'ai', difficulty: 'x' })).toEqual({
+      type: 'slot',
+      slot: 1,
+      kind: 'ai',
+    });
+    expect(parseLobbyAction({ type: 'me', color: 'mauve', ready: 'yes' })).toEqual({ type: 'me' });
+  });
+});

@@ -269,3 +269,23 @@ export {
   type SaveInfo,
   type SaveIssue,
 } from './save/save.js';
+
+// Lockstep multiplayer (docs/phase-10-plan.md).
+export { worldFingerprint } from './world/fingerprint.js';
+export { matchFingerprint } from './net/fingerprint.js';
+export {
+  AI_CHOICES,
+  applyLobbyAction,
+  createLobby,
+  humanPlayerId,
+  joinLobby,
+  leaveLobby,
+  lobbySetup,
+  parseLobbyAction,
+  type LobbyAction,
+  type LobbySlot,
+  type LobbyState,
+} from './net/lobby.js';
+export { createTickQueue, type TickQueue } from './net/lockstep.js';
+export * from './net/messages.js';
+export { createRelay, type Relay } from './net/relay.js';

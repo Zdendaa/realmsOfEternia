@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { createTickQueue } from './lockstep.js';
+import { HASH_EVERY, MAX_LAG_TICKS } from './messages.js';
+import { createRelay } from './relay.js';
+
+const move = { type: 'moveUnits', unitIds: [1], x: 1, z: 2 };
+
+describe('the tick relay', () => {
+  it('hands out commands in arrival order, with the issuer it was given', () => {
+    const relay = createRelay(['p1', 'p2']);
+    expect(relay.command('p2', move)).toBe(true);
+    expect(relay.command('p1', { ...move, issuer: 'p2' })).toBe(true);
+    expect(relay.command('p1', { type: 'nonsense' })).toBe(false);
+    expect(relay.command('p3', move)).toBe(false);
+    const first = relay.tick();
+    expect(first.n).toBe(1);
+    expect(first.commands.map((c) => c.issuer)).toEqual(['p2', 'p1']);
+    expect(relay.tick()).toEqual({ n: 2, commands: [] });
+  });
+
+  it('sends the ticks after a short drop again', () => {
+    const relay = createRelay(['p1']);
+    relay.command('p1', move);
+    const sent = [relay.tick(), relay.tick(), relay.tick()];
+    expect(relay.since(0)).toEqual(sent);
+    expect(relay.since(2)).toEqual(sent.slice(2));
+  });
+
+  it('names whoever falls too far behind', () => {
+    const relay = createRelay(['p1', 'p2']);
+    for (let i = 0; i <= MAX_LAG_TICKS; i++) relay.tick();
+    relay.progress('p1', relay.tickNumber);
+    expect(relay.behind()).toBe('p2');
+    relay.progress('p2', relay.tickNumber - 1);
+    expect(relay.behind()).toBeNull();
+  });
+
+  it('finds the tick at which the games differ', () => {
+    const relay = createRelay(['p1', 'p2']);
+    for (let i = 0; i < HASH_EVERY * 2; i++) relay.tick();
+    expect(relay.progress('p1', HASH_EVERY, 'a')).toBeNull();
+    expect(relay.progress('p2', HASH_EVERY, 'a')).toBeNull();
+    expect(relay.progress('p1', HASH_EVERY * 2, 'a')).toBeNull();
+    expect(relay.progress('p2', HASH_EVERY * 2, 'b')).toBe(HASH_EVERY * 2);
+  });
+
+  it('refuses reports about ticks that have not happened', () => {
+    const relay = createRelay(['p1', 'p2']);
+    expect(relay.progress('p1', 1000, 'a')).toBeNull();
+    expect(relay.behind()).toBeNull();
+  });
+});
+
+describe('the tick queue', () => {
+  it('keeps ticks in order, ignores repeats and reports a gap', () => {
+    const queue = createTickQueue();
+    expect(queue.push({ n: 1, commands: [] })).toBe(true);
+    expect(queue.push({ n: 1, commands: [] })).toBe(true);
+    expect(queue.push({ n: 3, commands: [] })).toBe(false);
+    expect(queue.push({ n: 2, commands: [] })).toBe(true);
+    expect([queue.take()?.n, queue.take()?.n, queue.take()]).toEqual([1, 2, null]);
+    expect(queue.received).toBe(2);
+  });
+});

@@ -9,7 +9,7 @@ import {
   type PlayerColorId,
 } from '@roe/game-data';
 import { MAX_PLAYERS, startSlotsOf, type PlayerId } from '@roe/shared';
-import type { MatchContent, MatchSetup, SeatSetup } from '@roe/sim';
+import { humanPlayerId, type MatchContent, type MatchSetup, type SeatSetup } from '@roe/sim';
 import { PROTOTYPE } from './matchContents';
 
 // Pure: no page, no storage (tested in Node).
@@ -19,9 +19,6 @@ import { PROTOTYPE } from './matchContents';
  * instead (`humanPlayerId`).
  */
 export const SOLO_PLAYER: PlayerId = 'local';
-
-/** The id of the human in seat `index` (0-based) when a match has several humans. */
-export const humanPlayerId = (index: number): PlayerId => `p${index + 1}`;
 
 /** The computer player in seat `index` (1-based among the others). */
 export const aiPlayerId = (index: number): PlayerId => `ai-${index}`;

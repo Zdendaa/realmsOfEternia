@@ -1,0 +1,77 @@
+/**
+ * The lockstep protocol between a match room and its clients. The server never simulates:
+ * it seats the players, then hands everyone the same list of commands for every tick.
+ */
+import type { PlayerId } from '@roe/shared';
+import type { MatchSetup } from '../match/setup.js';
+import type { IssuedCommand } from '../commands/types.js';
+import type { LobbyState } from './lobby.js';
+
+/** Raised with every change to these messages: both sides must speak the same. */
+export const NET_PROTOCOL = 1;
+export const ROOM_NAME = 'match';
+
+/** Ticks between a client's state hashes (5 s). */
+export const HASH_EVERY = 50;
+/** Ticks between a client's progress reports. */
+export const PROGRESS_EVERY = 10;
+/** The server waits while a client is further behind than this (5 s). */
+export const MAX_LAG_TICKS = 50;
+/** How long a dropped player's seat is held. */
+export const RECONNECT_SECONDS = 120;
+
+/** What must be equal for two machines to compute the same match. */
+export interface Versions {
+  protocol: number;
+  /** The client build (its commit). */
+  build: string;
+  /** `SAVE_VERSION`: the shape of the state. */
+  save: number;
+}
+
+/** One tick: the commands to apply, in this order. */
+export interface TickMessage {
+  n: number;
+  commands: readonly IssuedCommand[];
+}
+
+/** Why no ticks are coming. */
+export type Hold =
+  | { kind: 'paused'; by: PlayerId }
+  /** Somebody can't keep up. */
+  | { kind: 'behind'; player: PlayerId }
+  /** Somebody's connection broke; their seat is held until `until` (ms since 1970). */
+  | { kind: 'dropped'; player: PlayerId; seconds: number };
+
+export type EndReason =
+  /** A player left for good: nobody wins. */
+  | 'left'
+  /** The machines computed different games. */
+  | 'desync'
+  /** The two browsers built different worlds. */
+  | 'mismatch';
+
+/** Server to client, by message type. */
+export interface ServerMessages {
+  lobby: { lobby: LobbyState; you: number };
+  start: { setup: MatchSetup; mapId: string; you: PlayerId };
+  /** Everybody has built the same world: ticks begin. */
+  go: Record<string, never>;
+  tick: TickMessage;
+  hold: { hold: Hold | null };
+  desync: { tick: number };
+  ended: { reason: EndReason; player?: PlayerId };
+  /** The lobby refused something; nothing changed. */
+  refused: { why: string };
+}
+
+/** Client to server, by message type. `lobby` and `command` are parsed, never trusted. */
+export interface ClientMessages {
+  lobby: unknown;
+  loaded: { fingerprint: string };
+  command: unknown;
+  progress: { tick: number; hash?: string };
+  pause: { paused: boolean };
+  /** After a short drop: send again every tick after this one. */
+  since: { tick: number };
+}

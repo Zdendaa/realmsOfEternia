@@ -1,7 +1,7 @@
 import { createBuildRules } from '@roe/shared';
 import { hashData } from '../save/hash.js';
 import { createNavGrid } from '../nav/navGrid.js';
-import type { SimWorld } from '../world/createWorld.js';
+import type { SimWorld } from './createWorld.js';
 
 /** Sample spacing of the height and water samples, in world units. */
 const STEP = 2;

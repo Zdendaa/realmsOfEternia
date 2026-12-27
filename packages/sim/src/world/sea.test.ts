@@ -10,7 +10,7 @@ import {
 } from '../nav/navGrid.js';
 import { findRegions } from '../nav/regions.js';
 import { findLandZones, HUB_ZONE, NO_ZONE, zoneHubOf } from '../nav/zones.js';
-import { worldFingerprint } from '../test/fingerprint.js';
+import { worldFingerprint } from './fingerprint.js';
 import { SEA_MAP, TOWN } from '../test/fixtures.js';
 import { createWorld } from './createWorld.js';
 

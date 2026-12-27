@@ -1,0 +1,71 @@
+/**
+ * The server's side of a running lockstep match: orders commands into ticks, watches that
+ * everyone keeps up, and that everyone computes the same game. No clock and no network
+ * of its own, so it is tested without either.
+ */
+import type { PlayerId } from '@roe/shared';
+import { parseCommand, type IssuedCommand } from '../commands/types.js';
+import { HASH_EVERY, MAX_LAG_TICKS, type TickMessage } from './messages.js';
+
+/** More commands than a person gives in one tick (100 ms): the rest are dropped. */
+const MAX_COMMANDS_PER_TICK = 50;
+
+export function createRelay(players: readonly PlayerId[]) {
+  let n = 0;
+  let queue: IssuedCommand[] = [];
+  /** Ticks that carried commands, to send again after a short drop. */
+  const log = new Map<number, readonly IssuedCommand[]>();
+  const reached = new Map<PlayerId, number>(players.map((player) => [player, 0]));
+  const hashes = new Map<number, Map<PlayerId, string>>();
+  const tickAt = (at: number): TickMessage => ({ n: at, commands: log.get(at) ?? [] });
+
+  return {
+    /** The number of the last tick handed out. */
+    get tickNumber() {
+      return n;
+    },
+    /** Queues what `player` sent; false for anything that isn't a command. */
+    command(player: PlayerId, input: unknown): boolean {
+      const command = parseCommand(input);
+      if (!command || !reached.has(player)) return false;
+      if (queue.filter((c) => c.issuer === player).length >= MAX_COMMANDS_PER_TICK) return false;
+      queue.push({ issuer: player, command });
+      return true;
+    },
+    /** The next tick, with everything queued since the last one. */
+    tick(): TickMessage {
+      n += 1;
+      if (queue.length > 0) log.set(n, queue);
+      queue = [];
+      return tickAt(n);
+    },
+    /** The player furthest behind, if further than allowed: no tick until they catch up. */
+    behind(): PlayerId | null {
+      for (const [player, at] of reached) if (n - at > MAX_LAG_TICKS) return player;
+      return null;
+    },
+    /**
+     * A client's report: the tick it has run and, every `HASH_EVERY` ticks, its state's
+     * hash. Returns the tick at which the clients' hashes differ, once all are in.
+     */
+    progress(player: PlayerId, at: number, hash?: string): number | null {
+      const before = reached.get(player);
+      if (before === undefined || !Number.isInteger(at) || at > n) return null;
+      reached.set(player, Math.max(before, at));
+      if (typeof hash !== 'string' || at % HASH_EVERY !== 0) return null;
+      const seen = hashes.get(at) ?? new Map<PlayerId, string>();
+      seen.set(player, hash);
+      hashes.set(at, seen);
+      if (seen.size < players.length) return null;
+      hashes.delete(at);
+      return new Set(seen.values()).size > 1 ? at : null;
+    },
+    /** Every tick after `after`, again. */
+    since(after: number): TickMessage[] {
+      const from = Number.isInteger(after) ? Math.max(0, after) : n;
+      return Array.from({ length: Math.max(0, n - from) }, (_, i) => tickAt(from + 1 + i));
+    },
+  };
+}
+
+export type Relay = ReturnType<typeof createRelay>;

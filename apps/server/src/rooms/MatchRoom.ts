@@ -1,84 +1,261 @@
-import { Room, type Client } from '@colyseus/core';
-import { MAX_PLAYERS, SIMULATION_TICK_MS } from '@roe/shared';
+import { matchMaker, Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
+import { MAX_PLAYERS, SIMULATION_TICK_MS, type PlayerId } from '@roe/shared';
 import {
-  createInitialState,
-  createSimContext,
-  dropVision,
-  ensureVision,
-  parseCommand,
-  stepGame,
-  type GameState,
-  type IssuedCommand,
-  type SimContext,
+  applyLobbyAction,
+  createLobby,
+  createRelay,
+  humanPlayerId,
+  joinLobby,
+  leaveLobby,
+  lobbySetup,
+  NET_PROTOCOL,
+  parseLobbyAction,
+  RECONNECT_SECONDS,
+  type ClientMessages,
+  type EndReason,
+  type Hold,
+  type LobbyState,
+  type Relay,
+  type ServerMessages,
+  type Versions,
 } from '@roe/sim';
-import { MatchState, PlayerState, type MatchStateInstance } from './MatchState.js';
-import { roomWorld } from './roomMap.js';
+import { config } from '../config.js';
 
-interface QueuedCommand extends IssuedCommand {
-  client: Client;
+/** Letters and digits that can't be mistaken for each other when read out. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 5;
+
+const randomCode = () =>
+  Array.from(
+    { length: CODE_LENGTH },
+    () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)],
+  ).join('');
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+function versionsOf(options: unknown): Versions | null {
+  const versions = isObject(options) ? options.versions : null;
+  if (!isObject(versions)) return null;
+  const { protocol, build, save } = versions;
+  return typeof protocol === 'number' && typeof build === 'string' && typeof save === 'number'
+    ? { protocol, build, save }
+    : null;
 }
 
+type Phase = 'lobby' | 'loading' | 'running' | 'over';
+
 /**
- * Match room. Runs the shared `@roe/sim` tick at `SIMULATION_TICK_RATE`. Commands from
- * clients are parsed, queued and applied at the start of the next tick, in arrival order,
- * with the issuer always taken from the network session, never from the message.
- * (Syncing the game state to clients comes with the multiplayer phase; for now the
- * server keeps it privately and replies with each command's result.) The room is made for
- * the map its options name by id (`{ mapId }`, `roomMapOf`); an unknown id refuses it.
+ * One match: a lobby, then a lockstep relay (`createRelay`). The room never runs the
+ * simulation. Who a client is comes from its network session, never from a message. The
+ * room's id is the code a friend types to join.
  */
-export class MatchRoom extends Room<{ state: MatchStateInstance }> {
+export class MatchRoom extends Room {
+  /** Milliseconds between ticks; tests run faster. */
+  static tickMs = SIMULATION_TICK_MS;
+
   override maxClients = MAX_PLAYERS;
-  override state = new MatchState({ mapId: '' });
-  private game!: GameState;
-  private ctx!: SimContext;
-  private queue: QueuedCommand[] = [];
+  private phase: Phase = 'lobby';
+  private lobby!: LobbyState;
+  private versions!: Versions;
+  /** Each session's start slot: its seat in the lobby and, from it, its player id. */
+  private readonly seats = new Map<string, number>();
+  private relay: Relay | null = null;
+  private readonly fingerprints = new Map<string, string>();
+  private paused: PlayerId | null = null;
+  private readonly dropped = new Map<PlayerId, number>();
+  private sentHold = 'null';
 
-  override onCreate(options: unknown): void {
-    const world = roomWorld(options);
-    this.state.mapId = world.map.id;
-    // The starting settlements stay neutral until rooms seat players (Phase 10).
-    this.game = createInitialState(world);
-    this.ctx = createSimContext(world, this.game);
-    this.onMessage('command', (client: Client, message: unknown) => {
-      const command = parseCommand(message);
-      if (!command) {
-        client.send('commandResult', { ok: false, issues: ['malformed'] });
-        return;
+  override async onCreate(options: unknown) {
+    const versions = versionsOf(options);
+    if (!versions || versions.protocol !== NET_PROTOCOL) {
+      throw new ServerError(4001, 'version');
+    }
+    this.versions = versions;
+    let code = randomCode();
+    while ((await matchMaker.query({ roomId: code })).length > 0) code = randomCode();
+    this.roomId = code;
+    // Joined by code only.
+    await this.setPrivate();
+    this.lobby = createLobby(Math.floor(Math.random() * 1_000_000));
+
+    this.on('lobby', (slot, message, client) => this.onLobby(slot, message, client));
+    this.on('loaded', (_slot, message, client) => this.onLoaded(client, message));
+    this.on('command', (slot, message) => {
+      if (this.phase === 'running' && !this.paused) {
+        this.relay?.command(humanPlayerId(slot), message);
       }
-      this.queue.push({ client, issuer: client.sessionId, command });
     });
-    this.setSimulationInterval(() => this.tick(), SIMULATION_TICK_MS);
-  }
-
-  private tick(): void {
-    const queued = this.queue;
-    this.queue = [];
-    const { state, results } = stepGame(this.ctx, this.game, queued);
-    this.game = state;
-    results.forEach((result, i) => {
-      const { client } = queued[i] as QueuedCommand;
-      client.send(
-        'commandResult',
-        result.ok ? { ok: true } : { ok: false, issues: result.check.issues },
+    this.on('progress', (slot, message) => {
+      if (this.phase !== 'running' || !isObject(message)) return;
+      const { tick, hash } = message;
+      const desync = this.relay?.progress(
+        humanPlayerId(slot),
+        Number(tick),
+        typeof hash === 'string' ? hash : undefined,
       );
+      if (desync === null || desync === undefined) return;
+      this.say('desync', { tick: desync });
+      this.end('desync');
+    });
+    this.on('pause', (slot, message) => {
+      if (this.phase !== 'running' || !isObject(message)) return;
+      this.paused = message.paused === true ? humanPlayerId(slot) : null;
+      this.announceHold();
+    });
+    this.on('since', (_slot, message, client) => {
+      if (!this.relay || !isObject(message)) return;
+      for (const tick of this.relay.since(Number(message.tick))) client.send('tick', tick);
+      client.send('hold', { hold: this.hold() });
     });
   }
 
-  override onJoin(client: Client): void {
-    const playerNumber = this.state.players.size + 1;
-    this.state.players.set(
-      client.sessionId,
-      new PlayerState({ name: `Player ${playerNumber}`, ready: false }),
-    );
-    // Fog of war: the server knows what each player sees (filtering what clients receive,
-    // and checking that attacks target something visible). Views are sent with Phase 10.
-    ensureVision(this.ctx, client.sessionId, this.game);
-    console.log(`[match ${this.roomId}] ${client.sessionId} joined`);
+  override onAuth(_client: Client, options: unknown, context: AuthContext) {
+    const origin = context.headers.get('origin');
+    if (origin && config.allowedOrigins.length > 0 && !config.allowedOrigins.includes(origin)) {
+      throw new ServerError(4003, 'origin');
+    }
+    const theirs = versionsOf(options);
+    if (
+      !theirs ||
+      theirs.protocol !== this.versions.protocol ||
+      theirs.build !== this.versions.build ||
+      theirs.save !== this.versions.save
+    ) {
+      throw new ServerError(4001, 'version');
+    }
+    return true;
   }
 
-  override onLeave(client: Client): void {
-    this.state.players.delete(client.sessionId);
-    dropVision(this.ctx, client.sessionId);
-    console.log(`[match ${this.roomId}] ${client.sessionId} left`);
+  override onJoin(client: Client) {
+    if (this.phase !== 'lobby') throw new ServerError(4002, 'started');
+    let slot = this.lobby.host;
+    if (this.seats.size > 0) {
+      const joined = joinLobby(this.lobby);
+      if (!joined) throw new ServerError(4002, 'full');
+      this.lobby = joined.lobby;
+      slot = joined.slot;
+    }
+    this.seats.set(client.sessionId, slot);
+    // The joiner's handlers aren't attached yet: send once the join has gone out.
+    this.clock.setTimeout(() => this.sendLobby(), 0);
+    console.log(`[match ${this.roomId}] ${humanPlayerId(slot)} joined`);
+  }
+
+  /** A broken connection: hold the seat and wait. */
+  override onDrop(client: Client) {
+    const slot = this.seats.get(client.sessionId);
+    if (slot === undefined || this.phase === 'over') return;
+    // A lobby or a loading screen is simply joined again.
+    if (this.phase !== 'running') return;
+    this.dropped.set(humanPlayerId(slot), Date.now() + RECONNECT_SECONDS * 1000);
+    this.announceHold();
+    this.allowReconnection(client, RECONNECT_SECONDS).catch(() => undefined);
+  }
+
+  override onReconnect(client: Client) {
+    const slot = this.seats.get(client.sessionId);
+    if (slot === undefined) return;
+    this.dropped.delete(humanPlayerId(slot));
+    this.announceHold();
+  }
+
+  /** Gone for good: in the lobby the seat frees up, in a match nobody wins. */
+  override onLeave(client: Client) {
+    const slot = this.seats.get(client.sessionId);
+    if (slot === undefined) return;
+    this.seats.delete(client.sessionId);
+    console.log(`[match ${this.roomId}] ${humanPlayerId(slot)} left`);
+    if (this.phase === 'lobby') {
+      this.lobby = leaveLobby(this.lobby, slot);
+      this.sendLobby();
+    } else if (this.phase !== 'over') {
+      this.end('left', humanPlayerId(slot));
+    }
+  }
+
+  private on(
+    type: keyof ClientMessages,
+    handle: (slot: number, message: unknown, client: Client) => void,
+  ) {
+    this.onMessage(type, (client: Client, message: unknown) => {
+      const slot = this.seats.get(client.sessionId);
+      if (slot !== undefined) handle(slot, message, client);
+    });
+  }
+
+  private say<T extends keyof ServerMessages>(type: T, message: ServerMessages[T]) {
+    this.broadcast(type, message);
+  }
+
+  private sendLobby() {
+    if (this.phase !== 'lobby') return;
+    for (const client of this.clients) {
+      const you = this.seats.get(client.sessionId);
+      if (you !== undefined) client.send('lobby', { lobby: this.lobby, you });
+    }
+  }
+
+  private onLobby(slot: number, message: unknown, client: Client) {
+    const action = parseLobbyAction(message);
+    if (this.phase !== 'lobby' || !action) return;
+    const applied = applyLobbyAction(this.lobby, slot, action);
+    if (!applied.ok) return client.send('refused', { why: applied.why });
+    this.lobby = applied.lobby;
+    if (action.type !== 'start') return this.sendLobby();
+    const start = lobbySetup(this.lobby);
+    if (!start.ok) return client.send('refused', { why: start.why });
+    this.phase = 'loading';
+    void this.lock();
+    for (const each of this.clients) {
+      const mine = this.seats.get(each.sessionId);
+      if (mine === undefined) continue;
+      const you = humanPlayerId(mine);
+      each.send('start', { setup: start.setup, mapId: this.lobby.mapId, you });
+    }
+  }
+
+  private onLoaded(client: Client, message: unknown) {
+    if (this.phase !== 'loading' || !isObject(message)) return;
+    this.fingerprints.set(client.sessionId, String(message.fingerprint));
+    if (this.fingerprints.size < this.seats.size) return;
+    if (new Set(this.fingerprints.values()).size > 1) return this.end('mismatch');
+    this.phase = 'running';
+    this.relay = createRelay([...this.seats.values()].sort().map(humanPlayerId));
+    this.say('go', {});
+    this.setSimulationInterval(() => this.tick(), MatchRoom.tickMs);
+  }
+
+  private hold(): Hold | null {
+    const [drop] = this.dropped;
+    if (drop) {
+      const [player, until] = drop;
+      return { kind: 'dropped', player, seconds: Math.ceil((until - Date.now()) / 1000) };
+    }
+    if (this.paused) return { kind: 'paused', by: this.paused };
+    const behind = this.relay?.behind();
+    return behind ? { kind: 'behind', player: behind } : null;
+  }
+
+  /** Tells everyone when the reason for waiting changes. */
+  private announceHold() {
+    const hold = this.hold();
+    // The countdown runs on the clients.
+    const key = JSON.stringify(hold?.kind === 'dropped' ? { ...hold, seconds: 0 } : hold);
+    if (key !== this.sentHold) this.say('hold', { hold });
+    this.sentHold = key;
+  }
+
+  private tick() {
+    if (this.phase !== 'running' || !this.relay) return;
+    this.announceHold();
+    if (this.sentHold === 'null') this.say('tick', this.relay.tick());
+  }
+
+  private end(reason: EndReason, player?: PlayerId) {
+    if (this.phase === 'over') return;
+    this.phase = 'over';
+    this.say('ended', { reason, player });
+    void this.lock();
   }
 }

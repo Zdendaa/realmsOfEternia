@@ -10,7 +10,7 @@ import { createSimContext } from '../context/simContext.js';
 import { createMatch, type MatchSetup } from '../match/setup.js';
 import { hashState } from '../save/hash.js';
 import { stepGame } from '../tick/stepGame.js';
-import { worldFingerprint } from './fingerprint.js';
+import { worldFingerprint } from '../world/fingerprint.js';
 
 const COLORS = ['blue', 'red', 'green', 'yellow'] as const;
 const PERSONALITIES = Object.keys(AI_PERSONALITIES) as AiPersonalityId[];
