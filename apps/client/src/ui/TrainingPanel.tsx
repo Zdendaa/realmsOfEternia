@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { missingTech, useResearched } from './research/useResearch';
 import { rounded } from './research/rounded';
+import { ISSUE_TEXT } from './issueText';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
 import { TileQueue } from './tiles/TileQueue';
@@ -123,7 +124,9 @@ export function TrainingPanel({ buildingId, type }: { buildingId: number; type: 
           <UnitTile key={unit} unit={unit} onTrain={() => train(unit)} />
         ))}
       </div>
-      {rejected && <p className="selection-issue">{ISSUE_MESSAGES[rejected] ?? rejected}</p>}
+      {rejected && (
+        <p className="selection-issue">{ISSUE_MESSAGES[rejected] ?? ISSUE_TEXT[rejected]}</p>
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
 import { useState } from 'react';
 import { useLocalFaction } from '../../state/localFaction';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
+import { ISSUE_TEXT } from '../issueText';
 import { IconTile } from '../tiles/IconTile';
 import { InfoCard } from '../tiles/InfoCard';
 import { TileQueue } from '../tiles/TileQueue';
@@ -169,7 +170,7 @@ export function LibraryPanel({ buildingId }: { buildingId: EntityId }) {
           </div>
         </section>
       ))}
-      {rejected && <p className="selection-issue">{MESSAGES[rejected] ?? rejected}</p>}
+      {rejected && <p className="selection-issue">{MESSAGES[rejected] ?? ISSUE_TEXT[rejected]}</p>}
     </div>
   );
 }

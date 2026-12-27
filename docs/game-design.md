@@ -168,9 +168,9 @@ Planned for Phase 9 (Building upgrades and technologies), after military and for
 
 **Victory conditions:** destroy enemy capitals, control key map locations, or complete special objectives.
 
-**Multiplayer is server-authoritative.** Clients never decide resources, damage, construction validity or any other important game state.
+**Multiplayer is lockstep through a relay server** (decided in Phase 10; [phase-10-plan.md](phase-10-plan.md)). Every client runs the whole deterministic simulation; the server collects commands, attaches the issuer, stamps them with a tick and sends everyone the same list. No client can change the game for the others: a command is judged by the same rules on every machine, and a modified client only desyncs itself, which is detected. This replaces the earlier server-authoritative decision.
 
-**Fog of war in multiplayer (anti-cheat):** the server never sends a client the state of enemy units and buildings that client can't see. Hiding them only in rendering isn't enough: a modified client could show everything it receives.
+**Fog of war in multiplayer (accepted limit):** every client holds the whole state, so a modified client could show the whole map. That is acceptable for games between friends. Should strangers ever play each other, the server can run the same simulation as a referee and send each client only its view (`viewOf`, `eventsFor`).
 
 ## 5. User interface
 
@@ -270,7 +270,7 @@ Orcs, with their own buildings, units, heroes and look, played by humans and com
 
 ### Phase 10 – Multiplayer
 
-Server-authoritative simulation for 2–4 players, matchmaking, synchronization, combat validation and multiplayer testing.
+Lockstep multiplayer through a relay server: first two people and computer players ([phase-10-plan.md](phase-10-plan.md)); matchmaking later.
 
 ### Phase 11 – Polish and release
 

@@ -19,7 +19,7 @@ import { answerOrder } from '../audio/answers';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { exposeForBench } from '../dev/benchHandle';
-import { LOCAL_PLAYER, MATCH, SAVED } from './matchConfig';
+import { LOCAL_PLAYER, MATCH, SAVED, VIEWERS } from './matchConfig';
 import { isPaused } from './pause';
 import { publishSimEvents } from './simEvents';
 
@@ -54,8 +54,7 @@ const initialState = SAVED?.state ?? freshState;
 // Dev builds accept dev-only commands (the spawn panel); production and the server never do.
 const ctx = createSimContext(world, initialState, {
   dev: import.meta.env.DEV,
-  // The fog of war shows what the local player sees.
-  visions: [LOCAL_PLAYER],
+  visions: VIEWERS,
 });
 if (SAVED) restoreVisions(ctx, SAVED);
 let queue: IssuedCommand[] = [...(SAVED?.commands ?? [])];

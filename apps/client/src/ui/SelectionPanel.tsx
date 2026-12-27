@@ -40,6 +40,7 @@ import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useSelectionStore } from '../state/selectionStore';
 import { CostList } from './CostList';
 import { DemolishAction } from './DemolishAction';
+import { ISSUE_TEXT } from './issueText';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
 import { MarketPanel } from './market/MarketPanel';
@@ -133,7 +134,9 @@ function TownHallActions({ buildingId }: { buildingId: number }) {
         </button>
         <CostList cost={cost} stock={stock} />
       </div>
-      {issue && <p className="selection-issue">{issueMessages(faction)[issue] ?? issue}</p>}
+      {issue && (
+        <p className="selection-issue">{issueMessages(faction)[issue] ?? ISSUE_TEXT[issue]}</p>
+      )}
     </>
   );
 }
@@ -370,7 +373,7 @@ function GateAction({ building }: { building: BuildingInstance }) {
         </button>
         <CostList cost={BUILDINGS[gate].cost} stock={stock} />
       </div>
-      {issue && <p className="selection-issue">{GATE_MESSAGES[issue] ?? issue}</p>}
+      {issue && <p className="selection-issue">{GATE_MESSAGES[issue] ?? ISSUE_TEXT[issue]}</p>}
     </>
   );
 }

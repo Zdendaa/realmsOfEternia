@@ -1,6 +1,6 @@
 # Realms of Eternia
 
-Original 3D fantasy RTS for the browser (later Steam): Settlers-style economy plus Warcraft-style factions, heroes and combat; 2–4 player server-authoritative multiplayer. Humans are the first faction.
+Original 3D fantasy RTS for the browser (later Steam): Settlers-style economy plus Warcraft-style factions, heroes and combat; 2–4 player lockstep multiplayer through a relay server. Humans are the first faction.
 
 Read as needed: [docs/game-design.md](docs/game-design.md) (vision, systems, roadmap) · [docs/architecture.md](docs/architecture.md) (how the code works) · [docs/status.md](docs/status.md) (current phase, known limitations).
 
@@ -29,6 +29,7 @@ pnpm isn't installed globally and Corepack can't download it (custom npm registr
 ## Architecture rules
 
 - Gameplay rules live in `@roe/sim` and must be deterministic (seeded RNG only). Client and server run the same code.
+- Multiplayer is lockstep ([docs/phase-10-plan.md](docs/phase-10-plan.md)): every client runs the whole simulation and the server only orders commands into ticks. Anything that could differ between two machines or browsers is a bug.
 - Commands never carry the player; the receiver attaches the issuer (server: `client.sessionId`). Parse untrusted input with `parseCommand`.
 - Game state is plain, immutable data changed only through `applyCommand`. Rendering reads state; it never decides outcomes.
 - Keep simulation state (`gameStore`) separate from UI-only state (`placementStore`, settings).

@@ -97,7 +97,7 @@ realms-of-eternia/
 │   │       ├── ui/             2D HTML overlay (HUD, menus)
 │   │       ├── input/          keyboard and mouse input hooks
 │   │       └── state/          Zustand stores (client-side state)
-│   └── server/                 @roe/server: authoritative Colyseus server
+│   └── server/                 @roe/server: Colyseus relay server
 │       └── src/rooms/          match rooms and networked state schemas
 ├── packages/
 │   ├── shared/                 @roe/shared: types and deterministic game rules
@@ -122,7 +122,7 @@ Packages depend on each other in one direction only:
 - **`@roe/game-data`** contains declarative definitions of maps and, later, races, buildings, units and spells. It holds data, not logic.
 - **`@roe/sim`** contains the game simulation: world creation, and (from Phase 3) game state, commands and their validation. The client and the server run the same code.
 - **`@roe/client`** renders the game state and collects player input. It never decides gameplay outcomes on its own.
-- **`@roe/server`** owns the authoritative match state. It will validate player commands against the rules in `@roe/shared`.
+- **`@roe/server`** relays multiplayer matches: it collects the players’ commands and hands everyone the same list every tick (lockstep).
 
 The client also separates rendering (`render/`), UI (`ui/`), input (`input/`) and state (`state/`). Networking will get its own `net/` folder when it is added.
 

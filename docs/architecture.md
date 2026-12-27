@@ -241,24 +241,23 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 - **Settings** (`state/audioSettings.ts`): Zustand `persist` under `roe.audio.v1`, with storage that never throws and saved data sanitized.
 - `audioDebug()` gives browser checks the counters, the latest requests and the output level.
 
-### `@roe/server`: the authoritative server
+### `@roe/server`: the relay server
 
 A Colyseus server. It uses only `@colyseus/core`, `@colyseus/ws-transport` and `@colyseus/schema`, not the `colyseus` meta-package, which would pull in Redis, the monitor and other extras. `MatchRoom` is a placeholder 2–4 player room whose synchronized `MatchState` holds the map id and the player list. The client names the map in the room's options (`{ mapId }`); `rooms/roomMap.ts` looks it up in `SKIRMISH_MAPS` (none: the prototype map) and refuses an unknown id, so map data never comes from a client. Rooms on the same map share one `SimWorld` (static and deterministic).
 
 The room runs `stepGame` at `SIMULATION_TICK_RATE` via `setSimulationInterval`. It accepts `command` messages: it parses the payload with `parseCommand`, takes the issuer from `client.sessionId` (never from the message), queues the command for the next tick, and replies with `commandResult` once the tick has applied it. Its starting settlement is neutral for now, so nobody can recruit there yet. Syncing the state to clients comes with the multiplayer phase.
 
-## Multiplayer model (planned)
+## Multiplayer model (lockstep; being built, [phase-10-plan.md](phase-10-plan.md))
 
 ```text
-client input ──► command ──► server validates (shared rules) ──► applies to state
-                                                                       │
-client renders ◄──────────── state patches (Colyseus schema) ◄─────────┘
+client A ── command ──►  relay server: issuer from the session,  ── tick N: [commands] ──► client A
+client B ── command ──►  one ordered list per tick               ── tick N: [commands] ──► client B
 ```
 
-- Clients send **commands** ("build X at Y", "move units to Z") and never send state.
-- The server checks every command against `@roe/shared` rules: resources, placement, ownership and cooldowns.
-- The simulation runs at a fixed tick (`SIMULATION_TICK_RATE`).
-- The client may predict locally using the same shared rules, then reconcile with the server state.
+- Every client runs the whole simulation from the same match setup; only **commands** travel.
+- A client runs tick N only when the server has sent it. The server is the only clock.
+- The simulation must give bit-identical results in every browser: seeded randomness, own maths (`@roe/shared`), no dependence on frame rate or on who is watching.
+- Clients compare state hashes to detect a desync.
 - Procedural content such as map decorations is generated from seeds, so it never has to be sent over the network.
 
 PostgreSQL will store persistent player data (accounts, profiles, match history). Live match state stays in memory in the room.

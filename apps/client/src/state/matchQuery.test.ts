@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { matchFromQuery } from './matchFromQuery';
 import { hasMatch } from './matchQuery';
 import { DEFAULT_SKIRMISH_MAP, defaultSeats, formIssue, skirmishQuery } from './skirmishForm';
 
@@ -37,5 +38,25 @@ describe('a map with three starts', () => {
     expect(formIssue(seats, 3)).toMatch(/room for 3 players/);
     expect(formIssue(seats, 4)).toBeNull();
     expect(formIssue(seats)).toBeNull();
+  });
+});
+
+describe('a match with two humans', () => {
+  const query = '?map=skirmish&teams=1,2,3&humans=2';
+
+  it('names the humans by seat and plays the first one', () => {
+    const match = matchFromQuery(query);
+    expect(match.setup.seats.map((s) => s.player)).toEqual(['p1', 'p2', 'ai-2']);
+    expect(match.local).toBe('p1');
+  });
+
+  it('can play the second seat', () => {
+    expect(matchFromQuery(`${query}&you=2`).local).toBe('p2');
+  });
+
+  it('leaves a single-human match as it was', () => {
+    const match = matchFromQuery('?map=skirmish&teams=1,2&you=2');
+    expect(match.setup.seats.map((s) => s.player)).toEqual(['local', 'ai-1']);
+    expect(match.local).toBe('local');
   });
 });

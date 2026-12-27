@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useLocalFaction } from '../state/localFaction';
 import { missingTech, useResearched } from './research/useResearch';
+import { ISSUE_TEXT } from './issueText';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
 
@@ -107,7 +108,7 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
           );
         })}
       </div>
-      {rejected && <p className="selection-issue">{MESSAGES[rejected] ?? rejected}</p>}
+      {rejected && <p className="selection-issue">{MESSAGES[rejected] ?? ISSUE_TEXT[rejected]}</p>}
     </div>
   );
 }
