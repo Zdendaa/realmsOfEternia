@@ -241,6 +241,10 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 - **Settings** (`state/audioSettings.ts`): Zustand `persist` under `roe.audio.v1`, with storage that never throws and saved data sanitized.
 - `audioDebug()` gives browser checks the counters, the latest requests and the output level.
 
+#### Network play (`net/`, `ui/net/`)
+
+`net/session.ts` is the page's connection: a Zustand store with the lobby and match status (read by `ui/net/FriendGame.tsx` and `NetStatus.tsx`) and `netGame`, which the game store plays through. `@colyseus/sdk` is imported only when hosting or joining. When the host starts, `App` renders the game; `matchConfig` takes the match from the session instead of the address, the game store reports its fingerprint, sends commands instead of queueing them and runs the server's ticks. The clock (`createNetworkStepper`) runs a tick when it is due and catches up when several wait; a page that draws no frames (hidden tab) runs ticks as they arrive, because browsers don't throttle network messages the way they throttle timers (the plan's Web Worker clock wasn't needed). The server is found by `VITE_SERVER_URL` (development: `ws://localhost:2567`; unset in production: no multiplayer in the menu); `__BUILD_ID__` (the commit) must match between players. Network matches aren't saved.
+
 ### `@roe/server`: the relay server
 
 A Colyseus server (`@colyseus/core` and `ws-transport`, not the `colyseus` meta-package). It never simulates. `server.ts` builds it (with `GET /health`); `rooms/MatchRoom.ts` is one match: a lobby, then the relay. The room id is the 5-letter code a friend types; rooms are private. `onAuth` requires the same protocol, client build and `SAVE_VERSION` as the host and, with `ALLOWED_ORIGINS` set, an allowed web page. `PORT` and `ALLOWED_ORIGINS` are the only settings.

@@ -1,12 +1,13 @@
 import type { MatchSetup } from '@roe/sim';
-import { MATCH } from './matchConfig';
+import { MATCH, NETWORKED } from './matchConfig';
 import { useMenuStore } from './menuStore';
 
 /** Only a match with a single human can stop: nobody else is kept waiting. */
 export const canPause = (setup: MatchSetup) =>
   setup.seats.filter((seat) => seat.controller.kind === 'human').length === 1;
 
-const PAUSABLE = canPause(MATCH.setup);
+// A match on the server is paused there, for everyone (`netGame.setPaused`).
+const PAUSABLE = !NETWORKED && canPause(MATCH.setup);
 
 const pausedOn = (page: unknown) => PAUSABLE && page !== null;
 

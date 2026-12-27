@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
-import { createFrameStepper, simClock } from './simClock';
+import { describe, expect, it } from 'vitest';
+import { createFrameStepper, createNetworkStepper, simClock } from './simClock';
 
 it('runs no ticks and moves no clock while paused, and goes on where it stopped', () => {
   let ticks = 0;
@@ -17,4 +17,41 @@ it('runs no ticks and moves no clock while paused, and goes on where it stopped'
   step(0.06, options);
   expect(ticks).toBe(2);
   expect(simClock.alpha).toBeCloseTo(0.1);
+});
+
+describe('the clock of a network match', () => {
+  const run = (frames: readonly number[], arrive: (frame: number) => number) => {
+    const step = createNetworkStepper();
+    let waiting = 0;
+    const ran: number[] = [];
+    frames.forEach((delta, i) => {
+      waiting += arrive(i);
+      let now = 0;
+      step(delta, {
+        waiting: () => waiting,
+        advance: () => {
+          waiting -= 1;
+          now += 1;
+        },
+      });
+      ran.push(now);
+    });
+    return { ran, waiting };
+  };
+
+  it('runs each tick when its time has come, not before', () => {
+    const { ran } = run([0.05, 0.05, 0.05, 0.05], (i) => (i % 2 === 0 ? 1 : 0));
+    expect(ran).toEqual([0, 1, 0, 1]);
+  });
+
+  it('holds still with nothing to run', () => {
+    expect(run([0.2, 0.2], () => 0).ran).toEqual([0, 0]);
+    expect(simClock.alpha).toBe(1);
+  });
+
+  it('catches up when ticks have piled up, keeping a little back', () => {
+    const { ran, waiting } = run([0.016], () => 10);
+    expect(ran).toEqual([8]);
+    expect(waiting).toBe(2);
+  });
 });

@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
+import { buildId } from './build/buildId.ts';
 import { gameFiles } from './build/gameFiles.ts';
 
 export default defineConfig({
   plugins: [react(), gameFiles()],
+  define: { __BUILD_ID__: JSON.stringify(buildId()) },
   resolve: {
     // Resolve workspace packages (@roe/*) straight to their TypeScript sources.
     conditions: ['@roe/source', ...defaultClientConditions],

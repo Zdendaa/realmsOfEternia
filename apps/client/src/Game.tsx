@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';
 import { startAutosave } from './state/autosave';
-import { LOCAL_PLAYER } from './state/matchConfig';
+import { LOCAL_PLAYER, NETWORKED } from './state/matchConfig';
 import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
 import { ConstructionMenu } from './ui/ConstructionMenu';
@@ -25,12 +25,14 @@ import { ShrineAlert } from './ui/shrine/ShrineAlert';
 import { GameMenu } from './ui/menu/GameMenu';
 import { ResearchToast } from './ui/research/ResearchToast';
 import { CommitCounter, PerfHud } from './dev/PerfHud';
+import { NetStatus } from './ui/net/NetStatus';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
   useAudio();
   useEffect(() => startFightWatch(LOCAL_PLAYER), []);
-  useEffect(startAutosave, []);
+  // A network match can't be loaded later, so it isn't saved.
+  useEffect(() => (NETWORKED ? undefined : startAutosave()), []);
   const game = (
     <div className="app">
       <GameCanvas />
@@ -50,7 +52,8 @@ export default function Game() {
       <ResearchToast />
       <OutcomeOverlay />
       <GameMenu />
-      {import.meta.env.DEV && <DevSpawnPanel />}
+      {NETWORKED && <NetStatus />}
+      {import.meta.env.DEV && !NETWORKED && <DevSpawnPanel />}
       {import.meta.env.DEV && <AiInspector />}
       {import.meta.env.DEV && <PerfHud />}
     </div>

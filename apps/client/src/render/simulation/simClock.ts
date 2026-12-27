@@ -22,6 +22,14 @@ const MAX_CATCH_UP = 0.25;
  */
 const FAST_BUDGET_MS = 24;
 
+/** When the last frame ran the clock. */
+let lastFrame = 0;
+/** No frame for this long: the page isn't drawing (a hidden tab, a covered window). */
+const STALE_MS = 500;
+
+export const frameIsStale = (now = performance.now()) =>
+  now - lastFrame > STALE_MS || (typeof document !== 'undefined' && document.hidden);
+
 export interface FrameOptions {
   paused: boolean;
   /** Times real time (the dev panel). */
@@ -44,6 +52,48 @@ export function createFrameStepper() {
       advance();
       if (speed > 1 && performance.now() - started > FAST_BUDGET_MS) accumulator %= TICK_SECONDS;
     }
+    simClock.alpha = accumulator / TICK_SECONDS;
+  };
+}
+
+export interface NetworkFrame {
+  /** Ticks received from the server and not yet run. */
+  waiting: () => number;
+  advance: () => void;
+}
+
+/** Ticks kept back against uneven delivery; more than this and the game catches up. */
+const BUFFERED = 2;
+
+/**
+ * The clock of a network match: the server decides when a tick happens, this runs each
+ * when its time has come here. With nothing to run it holds still on the newest state;
+ * fallen behind, it runs several a frame.
+ */
+export function createNetworkStepper() {
+  let accumulator = 0;
+  /** Seconds since the last tick ran. */
+  let quiet = 0;
+  return (delta: number, { waiting, advance }: NetworkFrame) => {
+    lastFrame = performance.now();
+    const frame = Math.min(delta, MAX_CATCH_UP);
+    accumulator += frame;
+    quiet += delta;
+    const started = lastFrame;
+    while (
+      waiting() > 0 &&
+      (accumulator >= TICK_SECONDS || waiting() > BUFFERED) &&
+      performance.now() - started <= FAST_BUDGET_MS
+    ) {
+      accumulator = Math.max(0, accumulator - TICK_SECONDS);
+      quiet = 0;
+      advance();
+    }
+    accumulator = Math.min(accumulator, TICK_SECONDS);
+    // Waiting for the server: animation stands still, as in a pause.
+    const moving = quiet < STALE_MS / 1000 ? frame : 0;
+    simClock.delta = moving;
+    simClock.time += moving;
     simClock.alpha = accumulator / TICK_SECONDS;
   };
 }

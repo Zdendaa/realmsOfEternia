@@ -56,7 +56,15 @@ function MapPreview({ map }: { map: MapDefinition }) {
 }
 
 /** The skirmish maps to choose from, one card each. */
-export function MapPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function MapPicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+}) {
   return (
     <div className="setup-maps" role="group" aria-label="Map">
       {SKIRMISH_MAPS.map(({ map, description }) => (
@@ -65,6 +73,7 @@ export function MapPicker({ value, onChange }: { value: string; onChange: (id: s
           type="button"
           className="setup-map"
           aria-pressed={map.id === value}
+          disabled={disabled}
           onClick={() => onChange(map.id)}
         >
           <MapPreview map={map} />

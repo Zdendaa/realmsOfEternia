@@ -1425,3 +1425,44 @@ body,
   opacity: 0.45;
   text-decoration: line-through;
 }
+
+/* Playing with a friend: the code to read out, and joining by one. */
+.friend-code,
+.friend-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.friend-code strong {
+  color: var(--hud-accent);
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+
+.friend-join {
+  margin-top: 14px;
+}
+
+.friend-join input {
+  width: 7em;
+  margin-left: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--hud-border);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 30%);
+  color: var(--hud-text);
+  font: inherit;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.net-status {
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, 90vw);
+  text-align: center;
+}

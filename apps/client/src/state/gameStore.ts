@@ -3,6 +3,7 @@ import {
   createMatch,
   createSimContext,
   eventsFor,
+  matchFingerprint,
   restoreVisions,
   saveGame,
   stepGame,
@@ -19,7 +20,9 @@ import { answerOrder } from '../audio/answers';
 import { commandCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { exposeForBench } from '../dev/benchHandle';
-import { LOCAL_PLAYER, MATCH, SAVED, VIEWERS } from './matchConfig';
+import { netGame, useNetStore } from '../net/session';
+import { frameIsStale } from '../render/simulation/simClock';
+import { LOCAL_PLAYER, MATCH, NETWORKED, SAVED, VIEWERS } from './matchConfig';
 import { isPaused } from './pause';
 import { publishSimEvents } from './simEvents';
 
@@ -27,8 +30,9 @@ export { LOCAL_PLAYER };
 
 /**
  * Simulation state on the client. Commands are validated immediately (for UI feedback)
- * and queued; `advance` applies them at the start of the next tick, exactly like the
- * server does. Later `dispatch` will also send the command to the server.
+ * and queued; `advance` applies them at the start of the next tick. In a network match
+ * they are sent to the server instead, and `advance` runs the tick the server sends back,
+ * with everyone's commands in it (lockstep).
  *
  * The store changes once per tick (10 Hz). Subscribers should select narrowly:
  * `state.buildings` and `heights` keep their references unless buildings change.
@@ -45,19 +49,34 @@ interface GameStore {
   heights: HeightField;
   /** Validates and queues a command for the next tick. */
   dispatch: (command: Command) => CommandCheck;
-  /** Runs one simulation tick with the queued commands. */
+  /**
+   * Runs one simulation tick with the queued commands; in a network match the server's
+   * next tick, and nothing when it hasn't arrived.
+   */
   advance: () => void;
 }
 
 const { world, state: freshState } = createMatch(MATCH.map, MATCH.settlement, MATCH.setup);
 const initialState = SAVED?.state ?? freshState;
-// Dev builds accept dev-only commands (the spawn panel); production and the server never do.
+// Both machines must have built the same match before the first tick.
+if (NETWORKED) netGame.loaded(matchFingerprint({ world, state: initialState }));
+// Dev builds accept dev-only commands (the spawn panel); production and network matches
+// never do.
 const ctx = createSimContext(world, initialState, {
-  dev: import.meta.env.DEV,
+  dev: import.meta.env.DEV && !NETWORKED,
   visions: VIEWERS,
 });
 if (SAVED) restoreVisions(ctx, SAVED);
 let queue: IssuedCommand[] = [...(SAVED?.commands ?? [])];
+
+/**
+ * A network match stopped by a pause or a broken connection. (A short wait for the slower
+ * machine isn't that: orders given then go into the next tick.)
+ */
+function heldStill() {
+  const kind = useNetStore.getState().hold?.kind;
+  return kind === 'paused' || kind === 'dropped';
+}
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   world,
@@ -67,12 +86,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   heights: ctx.heights,
   dispatch: (command) => {
     // A paused game takes no orders: they would only show once it goes on.
-    if (isPaused()) {
+    if (isPaused() || (NETWORKED && heldStill())) {
       playSound('uiError');
       return { ok: false, issues: [] };
     }
     const check = validateCommand(ctx, get().state, LOCAL_PLAYER, command);
-    if (check.ok) queue.push({ issuer: LOCAL_PLAYER, command });
+    if (check.ok) {
+      if (NETWORKED) netGame.command(command);
+      else queue.push({ issuer: LOCAL_PLAYER, command });
+    }
     // Only the local player's commands come through here (computer players' don't).
     const cue = commandCue(command, check);
     if (cue) playSound(cue);
@@ -80,11 +102,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return check;
   },
   advance: () => {
-    const commands = queue;
-    queue = [];
+    let commands: readonly IssuedCommand[] = queue;
+    if (NETWORKED) {
+      const tick = netGame.take();
+      if (!tick) return;
+      commands = tick.commands;
+    } else queue = [];
     const previous = get().state;
     const { state, events } = stepGame(ctx, previous, commands);
     set({ previous, state, heights: ctx.heights });
+    if (NETWORKED) netGame.ran(state.tick, state);
     // Only what the local player may know leaves the store, as a server would send it.
     const vision = ctx.visions.get(LOCAL_PLAYER);
     if (vision) publishSimEvents(eventsFor(state, vision, events), previous.tick, state);
@@ -92,6 +119,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 }));
 
 exposeForBench('store', useGameStore);
+
+// A hidden tab draws no frames: run the server's ticks as they arrive, or the friend
+// would be kept waiting.
+if (NETWORKED) {
+  netGame.onTick(() => {
+    if (!frameIsStale()) return;
+    while (netGame.waiting > 0) useGameStore.getState().advance();
+  });
+}
 
 /** The match as it is now, to be saved. */
 export const currentSave = () =>

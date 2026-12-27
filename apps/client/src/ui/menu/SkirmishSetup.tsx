@@ -1,8 +1,6 @@
 import {
   AI_DIFFICULTIES,
   AI_PERSONALITIES,
-  FACTION_IDS,
-  FACTIONS,
   PLAYER_COLOR_IDS,
   PLAYER_COLORS,
   SKIRMISH_MAP,
@@ -23,6 +21,8 @@ import {
   type SeatForm,
 } from '../../state/skirmishForm';
 import { MapPicker } from './MapPicker';
+import { FACTION_OPTIONS, named, TEAMS } from './options';
+import { Select } from './Select';
 
 /** What each personality does, in a line, for whoever chooses. */
 const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
@@ -30,41 +30,6 @@ const PERSONALITY_HINTS: Readonly<Record<AiPersonalityId, string>> = {
   aggressive: 'No towers. Masses soldiers early, attacks often, rarely turns back to defend.',
   defensive: 'Walls and many towers, one late, big attack. Comes home when attacked.',
 };
-
-interface SelectProps<T extends string> {
-  label: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  disabled?: boolean;
-  onChange: (value: T) => void;
-}
-
-function Select<T extends string>({ label, value, options, disabled, onChange }: SelectProps<T>) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value as T)}
-    >
-      {options.map(([id, name]) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-const named = <T extends string>(catalog: Readonly<Record<T, { name: string }>>) =>
-  (Object.keys(catalog) as T[]).map((id) => [id, catalog[id].name] as const);
-
-/** The factions that can be played (the interface leaves out those that are data only). */
-const FACTION_OPTIONS = FACTION_IDS.filter((id) => FACTIONS[id].playable).map(
-  (id) => [id, FACTIONS[id].name] as const,
-);
-
-const TEAMS = ['1', '2', '3', '4'].map((t) => [t, `Team ${t}`] as const);
 
 interface SeatRowProps {
   index: number;

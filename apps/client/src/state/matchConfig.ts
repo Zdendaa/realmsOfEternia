@@ -1,5 +1,7 @@
 import type { PlayerId } from '@roe/shared';
+import { skirmishMapById } from '@roe/game-data';
 import { decodeSave, type MatchSetup, type MatchContent, type SavedGame } from '@roe/sim';
+import { useNetStore } from '../net/session';
 import { CONTENTS } from './matchContents';
 import { matchFromQuery, SOLO_PLAYER, type MatchConfig } from './matchFromQuery';
 import { takeResume } from './resume';
@@ -28,6 +30,17 @@ interface Start {
   resumed: string | null;
 }
 
+/** The match the lobby's host started. */
+function networkStart(): Start | null {
+  const start = useNetStore.getState().start;
+  if (!start) return null;
+  const entry = skirmishMapById(start.mapId);
+  if (!entry) throw new Error(`Unknown map "${start.mapId}"`);
+  const { map, settlement } = entry;
+  const match = { map, settlement, setup: start.setup, local: start.you };
+  return { match, save: null, resumed: null };
+}
+
 /**
  * What this page plays: after a refresh, the match it was playing; else what the address
  * says, a save (`?load=`) or a new match.
@@ -48,7 +61,11 @@ function findStart(): Start {
   return { match: loadedMatch(content, save.setup), save, resumed: null };
 }
 
-const START = findStart();
+const network = networkStart();
+const START = network ?? findStart();
+
+/** A match with a friend, over the server. */
+export const NETWORKED = network !== null;
 
 /** This page's match. */
 export const MATCH: MatchConfig = START.match;
