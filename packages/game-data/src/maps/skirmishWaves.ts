@@ -14,14 +14,24 @@ export const SKIRMISH_WAVE_RULES = {
   count: 10,
   /** How far from each Town Hall, toward the middle of the map, a wave appears. */
   distance: 40,
+  /**
+   * What a wave is made of: `base` of each kind in the first, `growth` more with every
+   * wave after it (rounded down): 8 skeletons at 12 minutes, 18 at 39. Twice this growth
+   * handed Orcs most matches (docs/neutral-waves-plan.md).
+   */
+  units: [
+    { unit: 'skeletonMinion', base: 6, growth: 0.5 },
+    { unit: 'skeletonWarrior', base: 1, growth: 0.5 },
+    { unit: 'skeletonArcher', base: 1, growth: 0.25 },
+  ],
 } as const;
 
 /** The units of wave `n` (0 is the first). */
-export const skirmishWaveUnits = (n: number) => [
-  { unit: 'skeletonMinion', count: 6 + n },
-  { unit: 'skeletonWarrior', count: 1 + n },
-  { unit: 'skeletonArcher', count: 1 + Math.floor(n / 2) },
-];
+export const skirmishWaveUnits = (n: number) =>
+  SKIRMISH_WAVE_RULES.units.map(({ unit, base, growth }) => ({
+    unit,
+    count: base + Math.floor(n * growth),
+  }));
 
 export const SKIRMISH_WAVES: readonly TriggerDefinition[] = Array.from(
   { length: SKIRMISH_WAVE_RULES.count },

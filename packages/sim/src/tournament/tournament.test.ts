@@ -30,6 +30,7 @@ describe.skipIf(!env.TOURNAMENT)('tournament', () => {
           fixture.seed,
           Number(env.LIMIT ?? 45),
           env.MAP ?? 'skirmish',
+          env.WAVES !== 'off',
         );
         host.process.stdout.write(`MATCH ${JSON.stringify({ index: i, ...fixture, ...report })}\n`);
       }

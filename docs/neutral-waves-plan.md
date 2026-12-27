@@ -91,3 +91,44 @@ Honest reading:
 - They do **not** shorten computer-player matches (medians +1 to +3 minutes) and do not fix the defensive stalemate between computer players (option A did that); the benefit is for a _person_ who turtles, which the tournaments cannot show.
 - **Balance moved:** balanced Human–Orc went from Human 8–4 to Orc 8–4 (aggressive Orc 9–3 → 10–2). Cheap Orc masses cope with waves better. Small samples (12 matches), but both runs of the waves (D2a, D2b) say the same, so it is not noise alone. Not tuned away here: it belongs with the later balance pass.
 - Waves wear armies down late (soldiers at minute 30 down a third or more). If that proves too harsh in play, lower the growth after the first playtest.
+
+## Tuning before the first playtest (2026-12-27)
+
+**Change (data only, `maps/skirmishWaves.ts`):** the waves grow half as fast. Wave n (from 0) has 6+floor(n/2) minions, 1+floor(n/2) warriors and 1+floor(n/4) crossbowmen: 8 skeletons at minute 12 and 18 at minute 39 (was 8 to 30). First wave, interval and count are unchanged. No unit or faction value changed.
+
+**Method:** Human against Orc, both Normal with the same personality, 12 seeds from both corners (24 matches per cell), 45-minute limit, `--jobs 8`. The control plays the same maps without the waves (`WAVES=off`). Wins are Human–Orc among decided matches. The match report now says who killed what, and who was attacking a Town Hall in the minute before it fell.
+
+| Map, pairing             | Before: decided, H–O, median min | After              | No waves          |
+| ------------------------ | -------------------------------- | ------------------ | ----------------- |
+| Four Corners, balanced   | 23/24, 6–17, 30.9                | 23/24, 11–12, 29.7 | 24/24, 16–8, 29.9 |
+| Shrine Isles, balanced   | 21/24, 7–14, 31.5                | 23/24, 13–10, 30.8 | 22/24, 7–15, 34.6 |
+| Four Corners, aggressive | 24/24, 5–19, 13.4                | 24/24, 8–16, 13.4  | 24/24, 6–18, 13.3 |
+| Shrine Isles, aggressive | 23/24, 13–10, 28.8               | 22/24, 9–13, 28.1  | 22/24, 14–8, 28.3 |
+| Four Corners, defensive  | 15/24, 5–10, 33.5                | 14/24, 4–10, 33.1  | 15/24, 9–6, 34.1  |
+| Shrine Isles, defensive  | 11/24, 3–8, 32.9                 | 5/24, 0–5, 41.2    | 15/24, 2–13, 42.2 |
+| **Balanced, both maps**  | **13–31**                        | **24–22**          | **23–23**         |
+| Aggressive, both maps    | 18–29                            | 17–29              | 20–26             |
+| Defensive, both maps     | 8–18                             | 4–15               | 11–19             |
+
+Balanced on fresh seeds 13–24 (after): 11–13 and 8–12, so **43–49 over 96 matches**.
+
+| Waves                                                    | Before    | After    |
+| -------------------------------------------------------- | --------- | -------- |
+| Town Halls fallen to skeletons alone, duels              | 6 of 117  | 1 of 111 |
+| The same, four-player and 2 v 2 (`crowd`, 6 seeds)       | 15 of 102 | 0 of 97  |
+| Units a player loses to waves per match, balanced        | 33–48     | 14–22    |
+| Units a player loses to the other player, balanced       | 28–47     | 34–47    |
+| Skeletons the computer players kill                      | 89–99%    | 93–100%  |
+| Four-player and 2 v 2 matches decided (both maps, of 48) | 21        | 17       |
+
+**What this shows:**
+
+- The Orc lead in balanced play came from the big waves: without waves it is exactly even. (The 8–4 measured in D.2 was 12 matches and understated it.) Variants tried on the balanced pairing: half growth 24–22 (kept); a smaller first wave with slow growth 23–20, but only about 12 units lost per player, close to trivial; full growth that stops after the fifth wave 14–31.
+- The computer players cope: they kill nearly every skeleton and give no refused orders.
+- **Aggressive and defensive play still favour the Orcs** with or without waves. That is a unit and AI matter, left for after the playtest.
+- **Shrine Isles, defensive against defensive, decides less often** (seeds 1–12: 11 → 5 of 24; seeds 13–24: 9 → 8). Mostly noise, possibly a small real effect: smaller waves wear the walled-in armies down less.
+- Four-player and 2 v 2 decided counts moved within what 48 matches can show (Four Corners 11 → 11, Shrine Isles 10 → 6).
+- Not measured again: the kills per phase and the silent minutes of D.2. With smaller waves the middle of a match has less fighting than those numbers.
+- Saves of Four Corners and Shrine Isles made before this are refused (the map data changed).
+
+Re-recorded: the tournament gate, the minute-20 invariance hashes of the two maps and the Four Corners data fingerprint. `ai/shrine.test.ts` moved to seeds 1, 8, 9: the holder mines beside the Shrine on 4 of seeds 1–12 (6 before, 6 without waves), and the old three seeds miss all four.

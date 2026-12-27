@@ -1,6 +1,7 @@
 /** Test-only: whole matches between computer players, played headless, and what came of them. */
 import {
   isFlying,
+  isHallBuilding,
   isWall,
   towerOf,
   trainsOf,
@@ -14,6 +15,7 @@ import {
 } from '@roe/game-data';
 import { SIMULATION_TICK_RATE, type PlayerId, type Vec2 } from '@roe/shared';
 import { isSoldier, totalStrength } from '../ai/strength.js';
+import { MONSTER_PLAYER } from '../combat/hostility.js';
 import { createSimContext } from '../context/simContext.js';
 import { createMatch, type MatchSetup } from '../match/setup.js';
 import { now } from '../test/bench.js';
@@ -73,7 +75,15 @@ export interface MatchReport {
      */
     stuck: number;
     stuckAt: Vec2 | null;
+    /** Its units killed by skeleton waves, and by other players (camp guards are neither). */
+    lostToWaves: number;
+    lostToPlayers: number;
+    /** Who was attacking its hall in the last minute before it fell (absent: it stands). */
+    fellTo?: 'waves' | 'players' | 'both' | 'unseen';
   }[];
+  /** Skeletons the waves sent, and how many of them were killed. */
+  waveSent: number;
+  waveKilled: number;
   refused: number;
   /** Path searches (not breaches) that hit the search cap without reaching their goal. */
   capped: number;
@@ -98,9 +108,12 @@ export function playMatch(
   seed: number,
   limit: number,
   mapId = 'skirmish',
+  /** False: the map without its mission (no skeleton waves), as a control. */
+  waves = true,
 ): MatchReport {
-  const map = skirmishMapById(mapId)?.map;
-  if (!map) throw new Error(`no skirmish map "${mapId}"`);
+  const found = skirmishMapById(mapId)?.map;
+  if (!found) throw new Error(`no skirmish map "${mapId}"`);
+  const map = waves ? found : { ...found, mission: undefined };
   const id = (i: number): PlayerId => `ai-${i + 1}`;
   const setup: MatchSetup = {
     seed,
@@ -129,6 +142,56 @@ export function playMatch(
     return route;
   };
   let state = first;
+  // Monsters that appear after the start are a wave's (camp guards are there from the start).
+  const guards = new Set(first.units.map((u) => u.id));
+  const waveIds = new Set<number>();
+  let waveKilled = 0;
+  const lost = contenders.map(() => ({ waves: 0, players: 0 }));
+  /** Attackers seen at each hall, once a second. */
+  const sieges = contenders.map(() => [] as { tick: number; waves: number; players: number }[]);
+  const fellTo: MatchReport['players'][number]['fellTo'][] = [];
+  const hallOf = (s: typeof state, player: PlayerId) =>
+    s.buildings.find((b) => isHallBuilding(b.type) && b.ownerId === player);
+  /** Who of `before` was after `target`: skeletons of a wave, and other players' units. */
+  const attackersOf = (before: typeof state, target: number, owner: PlayerId) => {
+    let fromWaves = 0;
+    let fromPlayers = 0;
+    for (const u of before.units) {
+      if (u.combat?.targetId !== target || u.ownerId === owner || !isAlive(u)) continue;
+      if (waveIds.has(u.id)) fromWaves++;
+      else if (u.ownerId !== MONSTER_PLAYER) fromPlayers++;
+    }
+    return { waves: fromWaves, players: fromPlayers };
+  };
+  /** Notes the deaths of this tick and the attacks on halls. */
+  const watchFighting = (before: typeof state) => {
+    for (const u of state.units) {
+      if (u.ownerId === MONSTER_PLAYER && !guards.has(u.id)) waveIds.add(u.id);
+    }
+    const living = new Set(state.units.filter(isAlive).map((u) => u.id));
+    for (const u of before.units) {
+      if (!isAlive(u) || living.has(u.id)) continue;
+      if (waveIds.has(u.id)) waveKilled++;
+      const mine = lost[Number(u.ownerId?.slice(3)) - 1];
+      if (!mine || !u.ownerId) continue;
+      const by = attackersOf(before, u.id, u.ownerId);
+      if (by.waves > by.players) mine.waves++;
+      else if (by.players > 0) mine.players++;
+    }
+    contenders.forEach((_, i) => {
+      const player = id(i);
+      const hall = hallOf(before, player);
+      if (!hall || fellTo[i]) return;
+      const gone = !hallOf(state, player);
+      if (!gone && state.tick % SIMULATION_TICK_RATE !== 0) return;
+      sieges[i]?.push({ tick: state.tick, ...attackersOf(before, hall.id, player) });
+      if (!gone) return;
+      const last = (sieges[i] ?? []).filter((s) => s.tick > state.tick - 60 * SIMULATION_TICK_RATE);
+      const w = last.reduce((sum, s) => sum + s.waves, 0);
+      const p = last.reduce((sum, s) => sum + s.players, 0);
+      fellTo[i] = w + p === 0 ? 'unseen' : w >= 3 * p ? 'waves' : p >= 3 * w ? 'players' : 'both';
+    });
+  };
   let refused = 0;
   let spent = 0;
   let slowest = 0;
@@ -241,6 +304,7 @@ export function playMatch(
     slowest = Math.max(slowest, took);
     refused += result.ai.filter((c) => !c.result.ok).length;
     state = result.state;
+    watchFighting(before);
     contenders.forEach((_, i) => {
       const mine = track[i];
       const was = before.ai[id(i)]?.army;
@@ -290,8 +354,13 @@ export function playMatch(
         shrineAt: track[i]?.shrineAt ?? null,
         stuck: track[i]?.stuck ?? 0,
         stuckAt: track[i]?.stuckAt ?? null,
+        lostToWaves: lost[i]?.waves ?? 0,
+        lostToPlayers: lost[i]?.players ?? 0,
+        ...(fellTo[i] ? { fellTo: fellTo[i] } : {}),
       };
     }),
+    waveSent: waveIds.size,
+    waveKilled,
     refused,
     capped,
     tickMean: Math.round((spent / Math.max(1, state.tick)) * 100) / 100,

@@ -4,6 +4,8 @@
  *   node scripts/tournament.mjs <set> [--seeds 2] [--first-seed 1] [--limit 45]
  *                                [--jobs 6] [--json out.json] [--map skirmish]
  *
+ * WAVES=off in the environment plays the maps without their skeleton waves (a control).
+ *
  * Sets: difficulty, personality, mirror, crowd, pair:..., faction:<a>:<b>:<difficulty>:<personality a>:<personality b> (src/tournament/matchups.ts).
  */
 import { spawn } from 'node:child_process';
@@ -135,6 +137,16 @@ const worst = stuck.reduce((a, b) => ((b.stuck ?? 0) > (a?.stuck ?? 0) ? b : a),
 if (worst?.stuckAt) {
   console.log(
     `\nlongest march standing still: ${worst.stuck} s at ${worst.stuckAt.x}, ${worst.stuckAt.z} (match ${worst.index})`,
+  );
+}
+const fallen = matches.flatMap((m) => m.players.map((p) => p.fellTo)).filter(Boolean);
+const sent = matches.reduce((sum, m) => sum + m.waveSent, 0);
+if (sent > 0) {
+  const killed = matches.reduce((sum, m) => sum + m.waveKilled, 0);
+  console.log(
+    `\nwaves: ${killed}/${sent} skeletons killed · halls fallen ${fallen.length}, ` +
+      `to waves alone ${fallen.filter((f) => f === 'waves').length}, ` +
+      `to waves and players ${fallen.filter((f) => f === 'both').length}`,
   );
 }
 const decided = matches.filter((m) => m.winners).length;

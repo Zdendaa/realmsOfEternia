@@ -20,7 +20,7 @@ describe('world fingerprints', () => {
   it('Four Corners has the same data as before, bar its skeleton waves (saves check it)', () => {
     // The waves (D.2) are the only change: without them it is the map saves were made on.
     expect(hashText(JSON.stringify({ ...SKIRMISH_MAP, mission: undefined }))).toBe('60649518d9394');
-    expect(hashText(JSON.stringify(SKIRMISH_MAP))).toBe('49cf741ddb240');
+    expect(hashText(JSON.stringify(SKIRMISH_MAP))).toBe('1ad2065f00e03d');
   });
 
   it('Four Corners comes out as it did', () => {

@@ -4,7 +4,8 @@
  * pins `hashState` at a few ticks, recorded at the commit before the cave work started
  * (after F.4). Re-recorded once for the Humans' starting ore (a person's seat starts with
  * 8 iron and 5 more gold; the computer seats are untouched) and once for the skeleton waves of Four
- * Corners and Shrine Isles (D.2: only the checkpoint at minute 20 moves; the first wave is at 12).
+ * Corners and Shrine Isles (D.2: only the checkpoint at minute 20 moves; the first wave is at 12), and once when
+ * the waves' growth was halved (the same checkpoint).
  *
  * A failure means a change reached a map it should not touch. Don't update the numbers to
  * make it pass: find what leaked. Update them only for a change meant to alter these maps
@@ -73,7 +74,7 @@ describe('maps without caves play as they did before the cave work', () => {
       1: '1142a0db1c2130',
       600: '1d62638efd2e8f',
       4000: 'c466dd260319f',
-      12000: '343eb8fe7cd9a',
+      12000: '86d00d59fab0e',
     });
   }, 300_000);
 
@@ -83,7 +84,7 @@ describe('maps without caves play as they did before the cave work', () => {
       1: 'd311e699e7bcd',
       600: '1227562a99f29d',
       4000: '5bedb86b2c492',
-      12000: '143f35fcceb020',
+      12000: '81680891aea72',
     });
   }, 300_000);
 });
