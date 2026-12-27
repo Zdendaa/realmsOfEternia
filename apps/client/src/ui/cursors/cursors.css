@@ -1,105 +1,107 @@
 /*
  * Canvas cursors, chosen by useHoverCursor via the canvas data-cursor attribute.
- * The SVGs are drawn on a 32-unit grid and exported at 64 px: image-set(... 2x) shows
- * them at 32 CSS px, crisp on retina screens. Hotspots are in CSS px. The plain url()
- * line is a fallback for browsers without image-set in cursor (shown at 64 px).
+ * Every cursor is 32 CSS px: a 32 px PNG for 1x screens and a 64 px one for denser
+ * screens (image-set), generated from the SVGs by scripts/render-cursors.mjs. Raster
+ * images, because browsers size them as pixels / image-set resolution, while SVG cursors
+ * are rasterized per device. Hotspots are in CSS px. The plain url() line is the
+ * fallback for browsers without image-set in cursor (32 px too).
  */
 
 .game-canvas canvas,
 .game-canvas canvas[data-cursor='default'] {
   cursor:
-    url('./pointer.svg') 8 6,
+    url('./pointer.png') 4 3,
     default;
   cursor:
-    -webkit-image-set(url('./pointer.svg') 2x) 4 3,
+    -webkit-image-set(url('./pointer.png') 1x, url('./pointer@2x.png') 2x) 4 3,
     default;
   cursor:
-    image-set(url('./pointer.svg') 2x) 4 3,
+    image-set(url('./pointer.png') 1x, url('./pointer@2x.png') 2x) 4 3,
     default;
 }
 
 .game-canvas canvas[data-cursor='select'] {
   cursor:
-    url('./select.svg') 8 6,
+    url('./select.png') 4 3,
     pointer;
   cursor:
-    -webkit-image-set(url('./select.svg') 2x) 4 3,
+    -webkit-image-set(url('./select.png') 1x, url('./select@2x.png') 2x) 4 3,
     pointer;
   cursor:
-    image-set(url('./select.svg') 2x) 4 3,
+    image-set(url('./select.png') 1x, url('./select@2x.png') 2x) 4 3,
     pointer;
 }
 
 .game-canvas canvas[data-cursor='move'] {
   cursor:
-    url('./move.svg') 32 32,
+    url('./move.png') 16 16,
     crosshair;
   cursor:
-    -webkit-image-set(url('./move.svg') 2x) 16 16,
+    -webkit-image-set(url('./move.png') 1x, url('./move@2x.png') 2x) 16 16,
     crosshair;
   cursor:
-    image-set(url('./move.svg') 2x) 16 16,
+    image-set(url('./move.png') 1x, url('./move@2x.png') 2x) 16 16,
     crosshair;
 }
 
 .game-canvas canvas[data-cursor='build'] {
   cursor:
-    url('./build.svg') 20 20,
+    url('./build.png') 10 10,
     pointer;
   cursor:
-    -webkit-image-set(url('./build.svg') 2x) 10 10,
+    -webkit-image-set(url('./build.png') 1x, url('./build@2x.png') 2x) 10 10,
     pointer;
   cursor:
-    image-set(url('./build.svg') 2x) 10 10,
+    image-set(url('./build.png') 1x, url('./build@2x.png') 2x) 10 10,
     pointer;
 }
 
 .game-canvas canvas[data-cursor='blocked'] {
   cursor:
-    url('./blocked.svg') 32 32,
+    url('./blocked.png') 16 16,
     not-allowed;
   cursor:
-    -webkit-image-set(url('./blocked.svg') 2x) 16 16,
+    -webkit-image-set(url('./blocked.png') 1x, url('./blocked@2x.png') 2x) 16 16,
     not-allowed;
   cursor:
-    image-set(url('./blocked.svg') 2x) 16 16,
+    image-set(url('./blocked.png') 1x, url('./blocked@2x.png') 2x) 16 16,
     not-allowed;
 }
 
 .game-canvas canvas[data-cursor='chop'] {
   cursor:
-    url('./chop.svg') 34 20,
+    url('./chop.png') 17 10,
     pointer;
   cursor:
-    -webkit-image-set(url('./chop.svg') 2x) 17 10,
+    -webkit-image-set(url('./chop.png') 1x, url('./chop@2x.png') 2x) 17 10,
     pointer;
   cursor:
-    image-set(url('./chop.svg') 2x) 17 10,
+    image-set(url('./chop.png') 1x, url('./chop@2x.png') 2x) 17 10,
     pointer;
 }
 
 .game-canvas canvas[data-cursor='mine'] {
   cursor:
-    url('./mine.svg') 24 24,
+    url('./mine.png') 12 12,
     pointer;
   cursor:
-    -webkit-image-set(url('./mine.svg') 2x) 12 12,
+    -webkit-image-set(url('./mine.png') 1x, url('./mine@2x.png') 2x) 12 12,
     pointer;
   cursor:
-    image-set(url('./mine.svg') 2x) 12 12,
+    image-set(url('./mine.png') 1x, url('./mine@2x.png') 2x) 12 12,
     pointer;
 }
 
 /* Attack: a sword pointing up-left; the hotspot is its tip. */
 .game-canvas canvas[data-cursor='attack'] {
   cursor:
-    url('./attack.svg') 8 8,
+    url('./attack.png') 4 4,
     crosshair;
   cursor:
-    -webkit-image-set(url('./attack.svg') 2x) 4 4,
+    -webkit-image-set(url('./attack.png') 1x, url('./attack@2x.png') 2x) 4 4,
     crosshair;
   cursor:
-    image-set(url('./attack.svg') 2x) 4 4,
+    image-set(url('./attack.png') 1x, url('./attack@2x.png') 2x) 4 4,
     crosshair;
 }
 
@@ -111,12 +113,12 @@
 /* Revive a fallen hero: a golden ring with an arrow rising from it. */
 .game-canvas canvas[data-cursor='revive'] {
   cursor:
-    url('./revive.svg') 32 32,
+    url('./revive.png') 16 16,
     pointer;
   cursor:
-    -webkit-image-set(url('./revive.svg') 2x) 16 16,
+    -webkit-image-set(url('./revive.png') 1x, url('./revive@2x.png') 2x) 16 16,
     pointer;
   cursor:
-    image-set(url('./revive.svg') 2x) 16 16,
+    image-set(url('./revive.png') 1x, url('./revive@2x.png') 2x) 16 16,
     pointer;
 }

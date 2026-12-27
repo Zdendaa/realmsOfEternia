@@ -363,7 +363,7 @@ Minor:
 
 ### Input
 
-- **Cursor crispness on retina is unverified:** the cursors use `image-set(... 2x)` with 64 px SVGs. Headless Chrome screenshots don't include the OS cursor, so the cursor images, hotspots and sharpness were not seen live; the `data-cursor` states and the computed CSS were checked.
+- **Cursor size on screen is unverified:** the cursors are 32 CSS px (1x and 2x PNGs through `image-set`). Headless Chrome screenshots don’t include the OS cursor, so size, hotspots and sharpness were not seen live; the computed CSS, image sizes and which file is fetched at 1x and 2x were checked in Chrome only. The operating system still decides the physical size: 32 px looks larger on a low-density monitor than on a Retina screen, like the system arrow, and the accessibility pointer size scales it too.
 
 ### Siege
 
