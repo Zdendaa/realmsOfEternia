@@ -44,6 +44,34 @@ describe('the clock of a network match', () => {
     expect(ran).toEqual([0, 1, 0, 1]);
   });
 
+  /** Ticks every 100 ms at 60 fps, one of them `late` ms late; how long the last waited. */
+  const waitAfterHiccup = (late: number) => {
+    const step = createNetworkStepper();
+    let arrived = 0;
+    let ran = 0;
+    let waited = 0;
+    for (let now = 0; now < 8000; now += 1000 / 60) {
+      // Tick 30 is late; the ones behind it in the stream come with it.
+      while (arrived < 75 && now >= Math.max(arrived * 100, arrived >= 30 ? 3000 + late : 0)) {
+        arrived += 1;
+      }
+      step(1 / 60, {
+        waiting: () => arrived - ran,
+        advance: () => {
+          waited = now - ran * 100;
+          ran += 1;
+        },
+      });
+    }
+    expect(ran).toBe(75);
+    return waited;
+  };
+
+  it('wins back the delay a late tick left behind', () => {
+    expect(waitAfterHiccup(90)).toBeLessThan(40);
+    expect(waitAfterHiccup(390)).toBeLessThan(40);
+  });
+
   it('holds still with nothing to run', () => {
     expect(run([0.2, 0.2], () => 0).ran).toEqual([0, 0]);
     expect(simClock.alpha).toBe(1);

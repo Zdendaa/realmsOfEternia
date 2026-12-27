@@ -62,22 +62,45 @@ export interface NetworkFrame {
   advance: () => void;
 }
 
-/** Ticks kept back against uneven delivery; more than this and the game catches up. */
+/** More ticks waiting than this (a hiccup, a slow frame) are run at once. */
 const BUFFERED = 2;
+/** How many ticks back the delay the clock adds of its own is measured (2 s). */
+const WINDOW = 20;
+/** Delay worth keeping against uneven delivery, in seconds: under a frame. */
+const SLACK = 0.012;
+/** How much faster than real time the clock may run to shed the rest. */
+const MAX_HASTE = 0.25;
 
 /**
  * The clock of a network match: the server decides when a tick happens, this runs each
  * when its time has come here. With nothing to run it holds still on the newest state;
  * fallen behind, it runs several a frame.
+ *
+ * A tick that arrived late leaves this clock late too, and every order after it would
+ * wait that much longer. So it watches how long ticks lie here before they run: when even
+ * the shortest of the last `WINDOW` waits was needless, it runs a little fast until it
+ * isn't. The wait thereby settles at what the connection's jitter asks for. Only the time
+ * a tick is run changes, never which tick an order is in, so this can't desync.
  */
 export function createNetworkStepper() {
   let accumulator = 0;
   /** Seconds since the last tick ran. */
   let quiet = 0;
+  /** Seconds of frames seen, and when each tick not yet run was first seen. */
+  let now = 0;
+  let arrived: number[] = [];
+  /** How long each of the last ticks waited. */
+  const waits: number[] = [];
   return (delta: number, { waiting, advance }: NetworkFrame) => {
     lastFrame = performance.now();
     const frame = Math.min(delta, MAX_CATCH_UP);
-    accumulator += frame;
+    now += delta;
+    while (arrived.length < waiting()) arrived.push(now);
+    // Ticks run elsewhere meanwhile (a hidden tab) are no longer waiting.
+    arrived = arrived.slice(arrived.length - waiting());
+    const excess = waits.length < WINDOW ? 0 : Math.min(...waits) - SLACK;
+    const haste = Math.min(MAX_HASTE, Math.max(0, excess) * 2);
+    accumulator += frame * (1 + haste);
     quiet += delta;
     const started = lastFrame;
     while (
@@ -87,11 +110,13 @@ export function createNetworkStepper() {
     ) {
       accumulator = Math.max(0, accumulator - TICK_SECONDS);
       quiet = 0;
+      waits.push(now - (arrived.shift() ?? now));
+      if (waits.length > WINDOW) waits.shift();
       advance();
     }
     accumulator = Math.min(accumulator, TICK_SECONDS);
     // Waiting for the server: animation stands still, as in a pause.
-    const moving = quiet < STALE_MS / 1000 ? frame : 0;
+    const moving = quiet < STALE_MS / 1000 ? frame * (1 + haste) : 0;
     simClock.delta = moving;
     simClock.time += moving;
     simClock.alpha = accumulator / TICK_SECONDS;

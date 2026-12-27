@@ -7,13 +7,19 @@ export type CommandFeedback =
   | { kind: 'build'; site: BuildingInstance; groundY: number };
 
 const queue: CommandFeedback[] = [];
+let lastAt = -Infinity;
 
 /**
  * Hand-off from input handlers to `CommandMarkers`: input pushes, the marker renderer
  * drains the queue in its next frame. A plain module, so no React state changes.
  */
 export const commandFeedback = {
+  /** When the latest order was given (`performance.now()`): the selection rings react. */
+  get lastAt() {
+    return lastAt;
+  },
   push(event: CommandFeedback) {
+    lastAt = performance.now();
     // A burst of clicks in one frame never needs more than a handful of markers.
     if (queue.length < 16) queue.push(event);
   },
