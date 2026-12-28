@@ -37,7 +37,9 @@ export function dirtyAttribute(attribute: BufferAttribute): DirtyAttribute {
     },
     flush() {
       if (last < first) return;
-      attribute.clearUpdateRanges();
+      // A span still waiting for a render stays listed: three.js clears the list when it
+      // uploads. Dropping it here would leave the card stale for good, because the array
+      // already holds the values and writing them again marks nothing.
       attribute.addUpdateRange(first * size, (last - first + 1) * size);
       attribute.needsUpdate = true;
       first = Infinity;

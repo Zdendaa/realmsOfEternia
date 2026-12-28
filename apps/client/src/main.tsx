@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+// Reads ?debug= before the menu leaves the address.
+import './debug/stuckFlag';
 import { installOffline } from './offline';
 import './styles.css';
 import './ui/cursors/cursors.css';

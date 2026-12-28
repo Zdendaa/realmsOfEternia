@@ -30,6 +30,19 @@ describe('dirtyAttribute', () => {
     expect(attribute.version).toBe(1);
   });
 
+  it('keeps a span that no render has uploaded yet', () => {
+    const attribute = make();
+    const dirty = dirtyAttribute(attribute);
+    dirty.write(0, [1, 1]);
+    dirty.flush();
+    dirty.write(3, [2, 2]);
+    dirty.flush();
+    expect(attribute.updateRanges).toEqual([
+      { start: 0, count: 2 },
+      { start: 6, count: 2 },
+    ]);
+  });
+
   it('reads values from an offset', () => {
     const attribute = make();
     const dirty = dirtyAttribute(attribute);

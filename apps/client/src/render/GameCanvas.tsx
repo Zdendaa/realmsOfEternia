@@ -32,6 +32,7 @@ import { SiegeUnits } from './units/siege/SiegeUnits';
 import { UnitFrameDriver } from './units/UnitFrameDriver';
 import { Graves } from './units/Graves';
 import { Units } from './units/Units';
+import { StuckCheck } from '../debug/StuckCheck';
 import { exposeForBench } from '../dev/benchHandle';
 import { CommitCounter } from '../dev/PerfHud';
 import { PerfProbe } from '../dev/PerfProbe';
@@ -91,6 +92,7 @@ export function GameCanvas() {
       <PlacementPreview />
       <RtsCameraControls bounds={world.map.size / 2} start={HOME} heights={heights} />
       {/* Rebuilt when the dev inspector switches whose fog is drawn. */}
+      <StuckCheck />
       <CaveShake />
       <FogPass key={watchSeat ?? 'local'} />
       {showStats && <Stats className="fps-stats" />}

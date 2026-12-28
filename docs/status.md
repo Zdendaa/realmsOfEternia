@@ -451,6 +451,7 @@ Minor:
 
 ### Multiplayer (Phase 10)
 
+- **Stuck serfs online, cause unknown (2026-12-28):** after a build, serfs in a match over the internet keep the building animation and can’t be selected. Not reproduced, also with the production build behind a proxy with latency, jitter, bursts and dropped connections (no anomaly, no missed selection, no desync). **To catch it:** open the game once with `?debug=stuck` (`?debug=off` ends it), play, click the stuck unit and press F8 for a report; the line at the top says what was clicked. Note that a finished production building’s worker takes no orders by design and hammers while processing. Hardened meanwhile: a pending instance upload is no longer discarded by the next one (`render/dirtyRange.ts`; no path that loses one was found).
 - **Not yet tried between two real machines over the internet** by a person: the browser checks ran two browsers on one Mac against a local server. Lag, a free host's sleep and restarts are unknown until then.
 - **Safari itself wasn't driven:** its engine (JavaScriptCore) computes the simulation identically, and Chrome and Firefox played full matches, but nobody has played in Safari.
 - **A page reload or closed tab can't rejoin** (M.6): the friend waits 2 minutes, then the match ends with no winner. A short network drop reconnects by itself.
