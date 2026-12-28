@@ -45,10 +45,17 @@ type SoldierKind =
   | keyof typeof MONSTER_PACK.monsters
   | keyof typeof ORC_PACK.units;
 
+/** Buildings' workers are drawn smaller than serfs: they take no orders. */
+const WORKER_SIZE = 0.82;
+const asWorker = <T extends { scale: number }>(model: T): T => ({
+  ...model,
+  scale: model.scale * WORKER_SIZE,
+});
+
 /** The character model of each villager kind. */
 const VILLAGERS: Record<VillagerKind, CharacterModel> = {
   serf: CHARACTER_PACK.serf,
-  worker: CHARACTER_PACK.worker,
+  worker: asWorker(CHARACTER_PACK.worker),
 };
 const SOLDIERS: Record<SoldierKind, SoldierModel> = {
   ...CHARACTER_PACK.soldiers,
@@ -56,6 +63,7 @@ const SOLDIERS: Record<SoldierKind, SoldierModel> = {
   ...CHARACTER_PACK.monsters,
   ...MONSTER_PACK.monsters,
   ...ORC_PACK.units,
+  peonWorker: asWorker(ORC_PACK.units.peonWorker),
 };
 const SOLDIER_KINDS = Object.keys(SOLDIERS) as SoldierKind[];
 

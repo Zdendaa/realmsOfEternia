@@ -196,7 +196,7 @@ export function UnitFrameDriver() {
       r.y = ctx.heights.getHeightAt(x, z) - sink;
       r.lift = flightLift(unit, simClock.time, r.deathElapsed);
       r.activity = unit.activity;
-      r.work = workOf(unit, world.decorations);
+      r.work = workOf(unit, world.decorations, look.buildings);
       r.profession = professionOf(unit, look.buildings);
       r.inside = isInside(unit, look.buildings);
       r.carrying = unit.carrying?.resource ?? null;

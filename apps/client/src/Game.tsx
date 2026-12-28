@@ -18,6 +18,7 @@ import { Minimap } from './ui/minimap/Minimap';
 import { ResourceBar } from './ui/ResourceBar';
 import { SelectionBox } from './ui/SelectionBox';
 import { SelectionPanel } from './ui/SelectionPanel';
+import { WorkerHint } from './ui/WorkerHint';
 import { OutcomeOverlay } from './ui/OutcomeOverlay';
 import { CaveOmen } from './ui/cave/CaveOmen';
 import { MissionAlert } from './ui/MissionAlert';
@@ -45,6 +46,7 @@ export default function Game() {
       <SelectionPanel />
       <SelectionBox />
       <AimHint />
+      <WorkerHint />
       <FirstMatchGuide />
       <FoodWarning />
       <MissionAlert />

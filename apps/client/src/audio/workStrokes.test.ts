@@ -83,6 +83,17 @@ describe('workStrokes', () => {
     expect(sounds([unit(1, gather(0))], { perceives: () => false })).toEqual([]);
   });
 
+  it('picks at the quarry and never hammers for a worker', () => {
+    const processing = (buildingId: number) =>
+      ({ kind: 'work', buildingId, phase: 'processing', target: 0, progress: 0 }) as const;
+    const buildings = [
+      { id: 6, type: 'quarry' },
+      { id: 7, type: 'lumbermill' },
+    ] as BuildingInstance[];
+    expect(sounds([unit(1, processing(6))], { buildings })).toEqual(['pickStone']);
+    expect(sounds([unit(1, processing(7))], { buildings })).toEqual([]);
+  });
+
   it('is silent for workers inside their building, and for sowing', () => {
     const mill = { id: 5, type: 'mill' } as BuildingInstance;
     const at = (phase: 'processing' | 'sowing') =>

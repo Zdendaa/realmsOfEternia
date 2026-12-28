@@ -14,10 +14,16 @@ export const animationPhase = (id: EntityId, loopSeconds: number) =>
   (id * PHASE_SECONDS_PER_ID) % loopSeconds;
 
 /**
- * Builders and repairers hammer (as do workers processing at their building); gatherers and workers
- * at a node chop trees and pick at rocks; farmers sow and reap.
+ * Builders and repairers hammer; gatherers and workers at a node chop trees and pick at
+ * rocks; farmers sow and reap. No worker ever hammers, or it would pass for a serf: at
+ * its building a stonecutter goes on picking and a woodcutter works with bare hands (the
+ * sowing clip).
  */
-export function workOf(unit: UnitInstance, decorations: readonly Decoration[]): UnitWork {
+export function workOf(
+  unit: UnitInstance,
+  decorations: readonly Decoration[],
+  buildings: ReadonlyMap<EntityId, BuildingInstance>,
+): UnitWork {
   const task = unit.task;
   if (task.kind === 'gather') return decorations[task.nodeId]?.kind === 'rock' ? 'mine' : 'chop';
   if (task.kind !== 'work') return 'build';
@@ -28,8 +34,11 @@ export function workOf(unit: UnitInstance, decorations: readonly Decoration[]): 
       return 'sow';
     case 'harvesting':
       return 'reap';
-    default:
-      return 'build';
+    default: {
+      const building = buildings.get(task.buildingId);
+      const production = building ? productionOf(building.type) : undefined;
+      return production?.kind === 'harvest' && production.node === 'rock' ? 'mine' : 'sow';
+    }
   }
 }
 

@@ -643,7 +643,8 @@ body,
 }
 
 /* While aiming: under the resource bar, below the mission alert's place. */
-.aim-hint {
+.aim-hint,
+.worker-hint {
   top: 100px;
   left: 50%;
   transform: translateX(-50%);

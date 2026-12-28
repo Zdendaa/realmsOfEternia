@@ -16,6 +16,7 @@ import { orderToGround } from './groundOrders';
 import { ownUnitIds, pickPointerTarget } from './pointerTarget';
 import { selectionKinds } from './selectionKinds';
 import { selectNextIdleWorker } from '../ui/guidance/idleWorkers';
+import { showWorkerHint } from './workerClick';
 
 /** Keys typed into a form field are not commands. */
 const isTyping = (target: EventTarget | null) =>
@@ -46,6 +47,8 @@ function clickSelect(element: HTMLElement, camera: Camera, x: number, y: number,
     return;
   }
   if (add) return;
+  // A worker can't be selected: say so, and let the click go on to what is behind it.
+  showWorkerHint(element, camera, x, y);
   selection.selectBuilding(target.building?.id ?? null);
 }
 

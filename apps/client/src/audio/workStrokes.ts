@@ -48,14 +48,14 @@ export function workStrokes(scene: WorkScene, startFrame: number): Wanted[] {
   const wanted: Wanted[] = [];
   for (const unit of scene.units) {
     if (unit.activity !== 'working' || !scene.perceives(unit)) continue;
-    const work = workOf(unit, scene.decorations);
+    buildings ??= new Map(scene.buildings.map((b) => [b.id, b]));
+    const work = workOf(unit, scene.decorations, buildings);
     // Sowing has no blow.
     if (work === 'sow') continue;
     const { sound } = WORK_STROKES[work];
     if (!sound) continue;
     const strikes = strikesInTick(unit.id, work, startFrame);
     if (strikes.length === 0) continue;
-    buildings ??= new Map(scene.buildings.map((b) => [b.id, b]));
     // Millers, bakers and miners work out of sight, inside.
     if (isInside(unit, buildings)) continue;
     for (const delay of strikes) {
