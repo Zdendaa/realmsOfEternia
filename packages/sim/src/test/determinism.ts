@@ -21,6 +21,8 @@ export function determinismProbe(ticks = 15000, every = 1000): string[] {
   for (const { map, settlement } of SKIRMISH_MAPS) {
     const setup: MatchSetup = {
       seed: 7,
+      // Optional in a match; on here so wave spawning is compared too.
+      neutralRaids: true,
       seats: startSlotsOf(map).map((_, i) => ({
         player: `p${i + 1}`,
         slot: i,

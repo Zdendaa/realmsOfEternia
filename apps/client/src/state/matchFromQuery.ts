@@ -64,13 +64,13 @@ const pick = (list: string | null, index: number) => {
 
 /**
  * The match an address asks for:
- * `?map=skirmish&teams=1,2,2,1&colors=blue,red,green,yellow&difficulty=hard,normal&personality=defensive&seed=7`,
+ * `?map=skirmish&teams=1,2,2,1&colors=blue,red,green,yellow&difficulty=hard,normal&personality=defensive&seed=7&waves=on`,
  * or the single-player map (`?map=prototype`). `map` is a skirmish map's id
  * (`SKIRMISH_MAPS`: `skirmish` is Four Corners, `shrine-isles` Shrine Isles). `teams` has one entry per seat (2–4;
  * default `1,2`): the first is you, the rest are computer players. `factions` lists each
  * seat's faction (`human`, `orc`; default: all Human). `difficulty` and
  * `personality` list them in order; a shorter list repeats its last value. Anything
- * unreadable falls back to the default. `bench` (the frame-time benchmark) hands your seat to
+ * unreadable falls back to the default. `waves=on` turns the neutral raids on. `bench` (the frame-time benchmark) hands your seat to
  * a Normal Balanced computer player too, so every seat plays; the view stays yours.
  *
  * Development only: `humans=2` seats two humans (`p1`, `p2`), the shape of a network match,
@@ -126,7 +126,11 @@ export function matchFromQuery(query: string): MatchConfig {
   return {
     map: skirmish.map,
     settlement: skirmish.settlement,
-    setup: { seed: Number.isNaN(seed) ? DEFAULT_SEED : seed, seats },
+    setup: {
+      seed: Number.isNaN(seed) ? DEFAULT_SEED : seed,
+      seats,
+      ...(params.get('waves') === 'on' && { neutralRaids: true }),
+    },
     local,
   };
 }

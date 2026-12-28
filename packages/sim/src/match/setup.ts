@@ -20,6 +20,7 @@ import { MAX_PLAYERS, startSlotsOf, type MapDefinition, type PlayerId } from '@r
 import { mixSeed } from '../ai/schedule.js';
 import { freshAiState, type AiPlayers } from '../ai/state.js';
 import { MONSTER_PLAYER, type Teams } from '../combat/hostility.js';
+import { withoutNeutralRaids } from '../mission/mission.js';
 import { createInitialState, type GameState } from '../state/gameState.js';
 import { createWorld, type SimWorld } from '../world/createWorld.js';
 
@@ -56,6 +57,11 @@ export interface MatchSetup {
   /** Seeds the match's randomness (the computer players'). */
   seed: number;
   seats: readonly SeatSetup[];
+  /**
+   * The optional game mode: recurring neutral waves on every player, on maps that have
+   * them (`hasNeutralRaids`). Absent or false: none.
+   */
+  neutralRaids?: boolean;
 }
 
 /**
@@ -95,6 +101,9 @@ function overridesIssue(overrides: AiOverrides): string | null {
 export function matchSetupIssue(map: MapDefinition, setup: MatchSetup): string | null {
   const { seats, seed } = setup;
   if (!Number.isInteger(seed)) return 'The seed must be a whole number';
+  if (setup.neutralRaids !== undefined && typeof setup.neutralRaids !== 'boolean') {
+    return 'Neutral raids are either on or off';
+  }
   if (seats.length === 0) return 'A match needs a seat';
   if (seats.length > MAX_PLAYERS) return `At most ${MAX_PLAYERS} seats`;
   const slots = startSlotsOf(map).length;
@@ -175,7 +184,7 @@ export function createMatch(
   const issue = matchSetupIssue(map, setup);
   if (issue) throw new Error(`Bad match setup: ${issue}`);
   const world = createWorld(
-    map,
+    setup.neutralRaids ? map : withoutNeutralRaids(map),
     settlement,
     setup.seats.map((seat) => seat.slot),
     (slot) => factionsBySlot(setup)[slot] ?? DEFAULT_FACTION,

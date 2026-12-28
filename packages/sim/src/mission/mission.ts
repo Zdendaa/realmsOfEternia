@@ -27,6 +27,22 @@ export const triggersOf = (map: MapDefinition): readonly TriggerDefinition[] =>
 export const triggerTick = (trigger: TriggerDefinition) =>
   Math.round(trigger.when.at * SIMULATION_TICK_RATE);
 
+/**
+ * A neutral raid: a trigger that sends a wave at every start (`perStart`). It is an
+ * optional game mode: it runs only in a match whose setup asks for `neutralRaids`.
+ */
+const isNeutralRaid = (trigger: TriggerDefinition) =>
+  trigger.actions.some((action) => action.type === 'wave' && action.perStart !== undefined);
+
+export const hasNeutralRaids = (map: MapDefinition): boolean => triggersOf(map).some(isNeutralRaid);
+
+/** The map as a match without neutral raids plays it (the map itself when it has none). */
+export function withoutNeutralRaids(map: MapDefinition): MapDefinition {
+  if (!hasNeutralRaids(map)) return map;
+  const triggers = triggersOf(map).filter((trigger) => !isNeutralRaid(trigger));
+  return { ...map, mission: { ...map.mission, triggers } };
+}
+
 const sendsMonsters = (trigger: TriggerDefinition) =>
   trigger.actions.some((action) => action.type === 'wave');
 

@@ -28,6 +28,9 @@ export const MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
       seats: save.setup.seats.map((seat) => ({ ...seat, faction: seat.faction ?? 'human' })),
     },
   }),
+  // 6 → 7: neutral raids became a choice of the setup. A save that still fits its map was
+  // played with whatever waves the map had, so it keeps them.
+  6: (save) => ({ ...save, setup: { ...save.setup, neutralRaids: true } }),
 };
 
 /** True when a save of this version can be brought to `target`. */

@@ -60,3 +60,19 @@ describe('a match with two humans', () => {
     expect(match.local).toBe('local');
   });
 });
+
+describe('neutral raids', () => {
+  const seats = defaultSeats();
+
+  it('are off unless the address asks', () => {
+    expect(skirmishQuery(seats, 7)).not.toContain('waves');
+    expect(matchFromQuery(skirmishQuery(seats, 7)).setup.neutralRaids).toBeUndefined();
+    expect(matchFromQuery('?map=skirmish&waves=yes').setup.neutralRaids).toBeUndefined();
+  });
+
+  it('are on with ?waves=on, which the setup screen writes', () => {
+    const query = skirmishQuery(seats, 7, 'skirmish', true);
+    expect(query).toContain('waves=on');
+    expect(matchFromQuery(query).setup.neutralRaids).toBe(true);
+  });
+});

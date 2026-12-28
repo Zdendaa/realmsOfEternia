@@ -17,6 +17,7 @@ import {
   type PlayerColorId,
 } from '@roe/game-data';
 import { startSlotsOf, type PlayerId } from '@roe/shared';
+import { hasNeutralRaids } from '../mission/mission.js';
 import { matchSetupIssue, type MatchSetup, type SeatSetup } from '../match/setup.js';
 
 interface Taken {
@@ -38,6 +39,8 @@ export interface LobbyState {
   seed: number;
   /** One per start slot of the map. */
   slots: readonly LobbySlot[];
+  /** The host's choice of `MatchSetup.neutralRaids`; absent: off. */
+  neutralRaids?: boolean;
   /** The slot of the player who runs the lobby. */
   host: number;
 }
@@ -45,6 +48,7 @@ export interface LobbyState {
 export type LobbyAction =
   | { type: 'map'; mapId: string }
   | { type: 'seed'; seed: number }
+  | { type: 'raids'; on: boolean }
   | {
       type: 'slot';
       slot: number;
@@ -76,6 +80,8 @@ export function parseLobbyAction(input: unknown): LobbyAction | null {
       return typeof input.seed === 'number' && Number.isSafeInteger(input.seed)
         ? { type: 'seed', seed: input.seed }
         : null;
+    case 'raids':
+      return typeof input.on === 'boolean' ? { type: 'raids', on: input.on } : null;
     case 'slot': {
       const { slot, kind, difficulty, personality, faction } = input;
       if (!isSlot(slot) || (kind !== 'closed' && kind !== 'open' && kind !== 'ai')) return null;
@@ -179,6 +185,9 @@ export function applyLobbyAction(lobby: LobbyState, by: number, action: LobbyAct
   /** A change of the match itself: everyone looks again. */
   const unready = (slots: readonly LobbySlot[]) =>
     slots.map((s) => (s.kind === 'human' ? { ...s, ready: false } : s));
+  if (action.type === 'raids') {
+    return done({ ...lobby, neutralRaids: action.on, slots: unready(lobby.slots) });
+  }
   if (action.type === 'map') {
     const entry = skirmishMapById(action.mapId);
     if (!entry) return refuse('Unknown map.');
@@ -245,7 +254,9 @@ export function lobbySetup(
   if (new Set(seats.map((s) => s.team)).size < 2) {
     return { ok: false, why: 'A match needs two sides.' };
   }
-  const setup = { seed: lobby.seed, seats };
+  // A choice made on another map is not carried into one without raids.
+  const raids = lobby.neutralRaids === true && hasNeutralRaids(entry.map);
+  const setup = { seed: lobby.seed, seats, ...(raids && { neutralRaids: true }) };
   const issue = matchSetupIssue(entry.map, setup);
   return issue ? { ok: false, why: issue } : { ok: true, setup };
 }

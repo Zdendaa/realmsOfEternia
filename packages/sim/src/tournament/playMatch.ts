@@ -108,15 +108,15 @@ export function playMatch(
   seed: number,
   limit: number,
   mapId = 'skirmish',
-  /** False: the map without its mission (no skeleton waves), as a control. */
-  waves = true,
+  /** True: with the neutral raids (skeleton waves); off by default, as in a new game. */
+  waves = false,
 ): MatchReport {
-  const found = skirmishMapById(mapId)?.map;
-  if (!found) throw new Error(`no skirmish map "${mapId}"`);
-  const map = waves ? found : { ...found, mission: undefined };
+  const map = skirmishMapById(mapId)?.map;
+  if (!map) throw new Error(`no skirmish map "${mapId}"`);
   const id = (i: number): PlayerId => `ai-${i + 1}`;
   const setup: MatchSetup = {
     seed,
+    ...(waves && { neutralRaids: true }),
     seats: contenders.map((c, i) => ({
       player: id(i),
       slot: c.slot ?? i,

@@ -94,3 +94,34 @@ describe('the lobby', () => {
     expect(parseLobbyAction({ type: 'me', color: 'mauve', ready: 'yes' })).toEqual({ type: 'me' });
   });
 });
+
+describe('neutral raids in the lobby', () => {
+  const ready = () => {
+    let lobby = two();
+    const toggled = applyLobbyAction(lobby, 0, { type: 'raids', on: true });
+    if (!toggled.ok) throw new Error(toggled.why);
+    lobby = toggled.lobby;
+    const marked = applyLobbyAction(lobby, 1, { type: 'me', ready: true });
+    if (!marked.ok) throw new Error(marked.why);
+    return marked.lobby;
+  };
+  const setupOfLobby = (lobby: ReturnType<typeof ready>) => {
+    const start = lobbySetup(lobby);
+    if (!start.ok) throw new Error(start.why);
+    return start.setup;
+  };
+
+  it('are off unless the host turns them on, which only the host may', () => {
+    expect(createLobby(1).neutralRaids).toBeUndefined();
+    expect(applyLobbyAction(two(), 1, { type: 'raids', on: true }).ok).toBe(false);
+    expect(setupOfLobby(ready()).neutralRaids).toBe(true);
+    expect(parseLobbyAction({ type: 'raids', on: true })).toEqual({ type: 'raids', on: true });
+    expect(parseLobbyAction({ type: 'raids', on: 'yes' })).toBeNull();
+  });
+
+  it('are left out of a match on a map without them', () => {
+    const lobby = { ...ready(), mapId: 'the-deep' };
+    const slots = lobby.slots.slice(0, 3);
+    expect(setupOfLobby({ ...lobby, slots }).neutralRaids).toBeUndefined();
+  });
+});

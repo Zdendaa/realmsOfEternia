@@ -20,7 +20,7 @@ Dva lidé (a počítačoví hráči) přes internet. Každý prohlížeč počí
 
 ## Hraní
 
-1. Ty: **Play with a friend → Host a game → Copy invite link**, pošli odkaz kamarádovi.
+1. Ty: **Play with a friend → Host a game → Copy invite link**, pošli odkaz kamarádovi. Jako hostitel můžeš v lobby zapnout **Neutral raids** (vlny kostlivců na Four Corners a Shrine Isles); ve výchozím stavu jsou vypnuté.
 2. Kamarád: otevře odkaz → **Join** → vybere si národ a barvu → **Ready**.
 3. Ty: vybereš mapu, týmy, počítačové hráče → **Start match**.
 

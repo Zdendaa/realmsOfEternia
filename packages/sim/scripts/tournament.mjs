@@ -4,7 +4,7 @@
  *   node scripts/tournament.mjs <set> [--seeds 2] [--first-seed 1] [--limit 45]
  *                                [--jobs 6] [--json out.json] [--map skirmish]
  *
- * WAVES=off in the environment plays the maps without their skeleton waves (a control).
+ * WAVES=on in the environment plays with the neutral raids (skeleton waves; off by default).
  *
  * Sets: difficulty, personality, mirror, crowd, pair:..., faction:<a>:<b>:<difficulty>:<personality a>:<personality b> (src/tournament/matchups.ts).
  */

@@ -132,3 +132,13 @@ Balanced on fresh seeds 13–24 (after): 11–13 and 8–12, so **43–49 over 9
 - Saves of Four Corners and Shrine Isles made before this are refused (the map data changed).
 
 Re-recorded: the tournament gate, the minute-20 invariance hashes of the two maps and the Four Corners data fingerprint. `ai/shrine.test.ts` moved to seeds 1, 8, 9: the holder mines beside the Shrine on 4 of seeds 1–12 (6 before, 6 without waves), and the old three seeds miss all four.
+
+## Optional game mode (2026-12-28)
+
+Reverses decision 4 above: the waves are a setup choice, **off by default**.
+
+- **Setup:** `MatchSetup.neutralRaids`. "Neutral raids" checkbox in the skirmish setup and in the friend lobby (the host's choice), `?waves=on` in the address. Maps without raids show it greyed out. The choice is not remembered between visits.
+- **What counts as a raid:** a trigger with a `perStart` wave. The map data is unchanged; `createMatch` drops these triggers when the mode is off. The prototype map's wave always runs.
+- **Saves:** version 7. A version 6 save of Four Corners or Shrine Isles made with the current waves loads with raids on. Saves from before the waves or from before the tuning are refused, as they already were.
+- **Tournaments:** off unless `WAVES=on`. The gate is re-recorded without waves (12, 9, 12 and 9 of 12 decided). The invariance test keeps the minute-20 hashes with raids on (unchanged from before this change) and records new ones with raids off. The determinism probe runs with raids on.
+- **The measurements above were all made with waves on.** The balance with them off was last measured as the "No waves" column of the tuning table, on older code.

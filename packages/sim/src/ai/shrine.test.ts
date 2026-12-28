@@ -75,7 +75,8 @@ describe('computer players in the middle', () => {
    * Three Hard computer players (and an idle human) on a few seeds: one seed alone is too
    * fragile (who gets overrun first changes everything). Measured on seeds 1–12: the Shrine
    * is held at minute 23 on 8, and its holder mines beside it on 4 (8, 9, 11, 12); 9 and 6
-   * with the waves twice as big, 10 and 6 without waves.
+   * with the waves twice as big, 10 and 6 without waves. Measured with the neutral raids on; the
+   * test now runs without them, as a new match does.
    */
   const SEEDS = [1, 8, 9];
   const ids = ['balanced', 'aggressive', 'defensive'] as const;

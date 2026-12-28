@@ -1,6 +1,7 @@
 import { SKIRMISH_MAP, SKIRMISH_SETTLEMENT, THE_DEEP_MAP } from '@roe/game-data';
 import { describe, expect, it } from 'vitest';
 import { createSimContext } from '../context/simContext.js';
+import { triggersOf } from '../mission/mission.js';
 import { stepGame } from '../tick/stepGame.js';
 import { createMatch } from '../match/setup.js';
 import { V4_HASH_300_LATER, V4_HASH_AT_SAVE, V4_SAVE } from './fixtures/v4FourCorners.js';
@@ -14,7 +15,7 @@ import {
 import { V6_HASH_300_LATER, V6_HASH_AT_SAVE, V6_SAVE } from './fixtures/v6TheDeep.js';
 import { hashState } from './hash.js';
 import { canMigrate, MIGRATIONS, OLDEST_SAVE_VERSION } from './migrations.js';
-import { decodeSave, readSaveHead, SAVE_VERSION } from './save.js';
+import { decodeSave, encodeSave, readSaveHead, saveGame, SAVE_VERSION } from './save.js';
 
 // Four Corners as the version 4 save was made on it, before its skeleton waves (D.2): saves
 // check the map's data, so it is the same map minus its mission. The current Four Corners
@@ -107,6 +108,25 @@ describe('save migrations', () => {
       };
       expect(decodeSave(V5_SAVE, [{ map: moved, settlement: SKIRMISH_SETTLEMENT }]).ok).toBe(false);
     });
+  });
+
+  // Version 6 played the skirmish maps with their waves always; the map data is the same
+  // today, so such a save still fits, and must not lose them.
+  it('keeps the waves of a version 6 match on a map that has them', () => {
+    const content = { map: SKIRMISH_MAP, settlement: SKIRMISH_SETTLEMENT };
+    const loaded = decodeSave(V4_SAVE, CONTENTS);
+    if (!loaded.ok) throw new Error(loaded.issue);
+    const { setup } = loaded.save;
+    const { world, state } = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, setup);
+    const ctx = createSimContext(world, state);
+    const save = saveGame(ctx, content, setup, state, []);
+    const info = { name: 'old', savedAt: 0, mapName: 'Four Corners', players: 2, tick: 0 };
+    const old = encodeSave(save, info).replace(`"version":${SAVE_VERSION}`, '"version":6');
+    const again = decodeSave(old, [content]);
+    if (!again.ok) throw new Error(again.issue);
+    expect(again.save.setup.neutralRaids).toBe(true);
+    const played = createMatch(SKIRMISH_MAP, SKIRMISH_SETTLEMENT, again.save.setup);
+    expect(triggersOf(played.world.map)).toHaveLength(10);
   });
 
   it('a version 4 save has no cave and gets none', () => {

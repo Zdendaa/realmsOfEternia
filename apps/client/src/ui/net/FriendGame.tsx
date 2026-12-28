@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { updateGame } from '../../offline';
 import { hostGame, joinGame, leaveGame, sendLobby, useNetStore } from '../../net/session';
 import { MapPicker } from '../menu/MapPicker';
+import { RaidsToggle } from '../menu/RaidsToggle';
 import { FACTION_OPTIONS, named, TEAMS } from '../menu/options';
 import { Select } from '../menu/Select';
 
@@ -143,6 +144,12 @@ function Lobby({ lobby }: { lobby: LobbyState }) {
         value={lobby.mapId}
         disabled={!hosting}
         onChange={(mapId) => sendLobby({ type: 'map', mapId })}
+      />
+      <RaidsToggle
+        mapId={lobby.mapId}
+        checked={lobby.neutralRaids === true}
+        disabled={!hosting}
+        onChange={(on) => sendLobby({ type: 'raids', on })}
       />
       <table className="setup-seats">
         <thead>

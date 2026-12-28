@@ -68,6 +68,7 @@ export function skirmishQuery(
   seats: readonly SeatForm[],
   seed: number,
   mapId: string = DEFAULT_SKIRMISH_MAP,
+  neutralRaids = false,
 ): string {
   const open = seats.filter((s) => s.open);
   const list = (values: readonly (string | number)[]) => values.join(',');
@@ -83,6 +84,7 @@ export function skirmishQuery(
     `difficulty=${list(opponents.map((s) => s.difficulty))}`,
     `personality=${list(opponents.map((s) => s.personality))}`,
     `seed=${seed}`,
+    ...(neutralRaids ? ['waves=on'] : []),
   ];
   return `?${params.join('&')}`;
 }

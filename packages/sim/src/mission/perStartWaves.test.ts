@@ -1,4 +1,5 @@
 import {
+  PROTOTYPE_MAP,
   SHRINE_ISLES_MAP,
   SKIRMISH_MAP,
   SKIRMISH_SETTLEMENT,
@@ -11,7 +12,13 @@ import { createSimContext } from '../context/simContext.js';
 import { createMatch, type MatchSetup } from '../match/setup.js';
 import { isWalkable } from '../nav/navGrid.js';
 import type { UnitInstance } from '../state/units.js';
-import { FRESH_MISSION, missionIssue, runTriggers } from './mission.js';
+import {
+  FRESH_MISSION,
+  hasNeutralRaids,
+  missionIssue,
+  runTriggers,
+  triggersOf,
+} from './mission.js';
 
 const ai = { kind: 'ai', difficulty: 'normal', personality: 'balanced' } as const;
 /** Two players in opposite corners: slots 0 and 3 leave slots 1 and 2 empty. */
@@ -111,5 +118,22 @@ describe('a perStart wave in a mission', () => {
     expect(missionIssue(wave(40))).toBeNull();
     expect(missionIssue(wave(0))).toMatch(/distance/);
     expect(missionIssue(wave(Number.NaN))).toMatch(/distance/);
+  });
+});
+
+describe('neutral raids are a choice of the setup', () => {
+  for (const map of [SKIRMISH_MAP, SHRINE_ISLES_MAP]) {
+    it(`${map.name}: off unless the setup asks`, () => {
+      expect(hasNeutralRaids(map)).toBe(true);
+      const triggers = (neutralRaids?: boolean) =>
+        triggersOf(createMatch(map, SKIRMISH_SETTLEMENT, { ...setup, neutralRaids }).world.map);
+      expect(triggers()).toHaveLength(0);
+      expect(triggers(false)).toHaveLength(0);
+      expect(triggers(true)).toHaveLength(10);
+    });
+  }
+
+  it('leaves the single-player map’s scripted wave alone', () => {
+    expect(hasNeutralRaids(PROTOTYPE_MAP)).toBe(false);
   });
 });

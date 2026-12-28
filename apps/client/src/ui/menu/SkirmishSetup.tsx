@@ -21,6 +21,7 @@ import {
   type SeatForm,
 } from '../../state/skirmishForm';
 import { MapPicker } from './MapPicker';
+import { RaidsToggle } from './RaidsToggle';
 import { FACTION_OPTIONS, named, TEAMS } from './options';
 import { Select } from './Select';
 
@@ -122,6 +123,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
 export function SkirmishSetup({ onStart }: { onStart: (query: string) => void }) {
   const [seats, setSeats] = useState(defaultSeats);
   const [mapId, setMapId] = useState(lastSkirmishMap);
+  const [raids, setRaids] = useState(false);
   const chooseMap = (id: string) => {
     setMapId(id);
     rememberSkirmishMap(id);
@@ -131,7 +133,7 @@ export function SkirmishSetup({ onStart }: { onStart: (query: string) => void })
   const start = () => {
     // Which of the computer players' seeded choices a match gets: any number will do.
     const seed = 1 + (Math.floor(performance.timeOrigin + performance.now()) % 100_000);
-    onStart(skirmishQuery(seats, seed, mapId));
+    onStart(skirmishQuery(seats, seed, mapId, raids));
   };
   const opponents = seats.slice(1).filter((s) => s.open);
   const described = [...new Set(opponents.map((s) => s.personality))];
@@ -161,6 +163,7 @@ export function SkirmishSetup({ onStart }: { onStart: (query: string) => void })
           ))}
         </tbody>
       </table>
+      <RaidsToggle mapId={mapId} checked={raids} onChange={setRaids} />
       <ul className="setup-hints">
         {described.map((id) => (
           <li key={id}>
