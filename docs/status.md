@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-29._
 
-**MP.1, match end (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), committed locally, not pushed or deployed:** a `surrender` command; a player who leaves a running match surrenders (the server queues it) and the others play on; a result screen with every player once the match is decided; no orders while this page is reconnecting. `NET_PROTOCOL` 2.
+**MP.1, match end (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), pushed and deployed (Render and Vercel):** a `surrender` command; a player who leaves a running match surrenders (the server queues it) and the others play on; a result screen with every player once the match is decided; no orders while this page is reconnecting. `NET_PROTOCOL` 2.
 
 **Neutral raids are now optional, off by default (2026-12-28, [neutral-waves-plan.md](neutral-waves-plan.md)):** a “Neutral raids” checkbox in the skirmish setup and the friend lobby (Four Corners and Shrine Isles), or `?waves=on`. Tournaments play without them unless `WAVES=on`. Save version 7; older saves of these maps keep their waves. The entries below that describe the waves as always on are history.
 
