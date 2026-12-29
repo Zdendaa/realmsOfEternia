@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-29._
 
-**MP.2, rejoin (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), committed locally, not pushed or deployed:** a reloaded page or a new tab can take its seat back within 2 minutes; it replays the server's command log from the first tick while everyone waits. Measured catch-up in headless Chrome on this Mac: 29 s and 27 s for a match of about 31 game minutes with two people and two easy computer players. `NET_PROTOCOL` 3.
+**MP.2, rejoin (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), pushed and deployed (Render and Vercel):** a reloaded page or a new tab can take its seat back within 2 minutes; it replays the server's command log from the first tick while everyone waits. Measured catch-up in headless Chrome on this Mac: 29 s and 27 s for a match of about 31 game minutes with two people and two easy computer players. `NET_PROTOCOL` 3.
 
 **MP.1, match end (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), pushed and deployed (Render and Vercel):** a `surrender` command; a player who leaves a running match surrenders (the server queues it) and the others play on; a result screen with every player once the match is decided; no orders while this page is reconnecting. `NET_PROTOCOL` 2.
 
