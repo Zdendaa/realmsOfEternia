@@ -35,6 +35,8 @@ export interface Options {
   name?: string;
   /** Pretends to connect from this address (as a proxy would say). */
   address?: string;
+  /** The address Cloudflare would report, which a client can't fake. */
+  cloudflare?: string;
   /** Never says it has built the match, as a page stuck loading. */
   neverLoads?: boolean;
   /** While true, no progress reports: a page that doesn't keep up. */
@@ -201,8 +203,11 @@ export function headlessClient(url: string, options: Options = {}) {
     room.onReconnect(() => send('since', { tick: queue.received }));
   };
 
-  const headers = options.address ? { 'x-real-ip': options.address } : undefined;
-  const colyseus = new Client(url, headers && { headers });
+  const headers = {
+    ...(options.address && { 'x-real-ip': options.address }),
+    ...(options.cloudflare && { 'cf-connecting-ip': options.cloudflare }),
+  };
+  const colyseus = new Client(url, { headers });
   const joinOptions = (versions: Versions) => ({ versions, name: options.name });
   return {
     seen,

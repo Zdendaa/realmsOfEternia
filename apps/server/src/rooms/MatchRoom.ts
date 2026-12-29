@@ -196,7 +196,9 @@ export class MatchRoom extends Room {
       throw new ServerError(4003, 'origin');
     }
     if (!this.sameVersions(options)) throw new ServerError(4001, 'version');
-    const address = String(context.ip ?? '');
+    // Render is behind Cloudflare, which writes this one itself. `context.ip` comes from
+    // headers a client can set.
+    const address = String(context.headers.get('cf-connecting-ip') ?? context.ip ?? '');
     if (this.banned.has(address)) throw new ServerError(4007, 'kicked');
     // The first to come is who opened the room.
     if (MatchRoom.rooms.get(this) === null) {

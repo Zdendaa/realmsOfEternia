@@ -212,6 +212,14 @@ describe('the public lobby', () => {
     await until(() => host.seen.pausesLeft === 2, 'the host’s pause');
   });
 
+  it('goes by the address Cloudflare reports, whatever else a client claims', async () => {
+    MatchRoom.maxRoomsPerAddress = 1;
+    await client({ cloudflare: '10.0.2.1', address: '10.0.2.2' }).host();
+    const again = client({ cloudflare: '10.0.2.1', address: '10.0.2.3' });
+    await expect(again.host()).rejects.toThrow(/limit/);
+    await client({ cloudflare: '10.0.2.4', address: '10.0.2.2' }).host();
+  });
+
   it('limits the games of one address and of the server', async () => {
     MatchRoom.maxRoomsPerAddress = 2;
     const from = (address: string) => client({ address });
