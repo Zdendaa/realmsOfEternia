@@ -210,8 +210,9 @@ function createFogPass(vision: Vision, stencil: boolean) {
   });
 
   return {
-    setSize(width: number, height: number, pixelRatio: number) {
-      const samples = samplesFor(pixelRatio);
+    setSize(width: number, height: number, pixelRatio: number, lowQuality: boolean) {
+      // Low quality draws below the dense ratio and must not pay for samples instead.
+      const samples = lowQuality ? 0 : samplesFor(pixelRatio);
       if (target.samples !== samples) {
         // Takes effect when the target is set up again on its next use.
         target.samples = samples;
@@ -254,6 +255,7 @@ export function FogPass() {
   const pixelRatio = useThree((s) => s.viewport.dpr);
   // The dev panel's silhouettes switch takes the stencil buffer away too (profiling).
   const stencil = useProfilerStore((s) => s.silhouettes);
+  const lowQuality = useSettingsStore((s) => s.lowQuality);
   const pass = useMemo(() => {
     const vision = localVision();
     return vision ? createFogPass(vision, stencil) : null;
@@ -261,9 +263,9 @@ export function FogPass() {
 
   useEffect(() => {
     const drawing = gl.getDrawingBufferSize(new Vector2());
-    pass?.setSize(drawing.x, drawing.y, pixelRatio);
+    pass?.setSize(drawing.x, drawing.y, pixelRatio, lowQuality);
     // The pixel ratio changes the drawing buffer too (a window moved to another screen).
-  }, [gl, size, pixelRatio, pass]);
+  }, [gl, size, pixelRatio, pass, lowQuality]);
   useEffect(() => () => pass?.dispose(), [pass]);
 
   useFrame(({ scene, camera }, delta) => {

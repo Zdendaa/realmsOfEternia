@@ -13,6 +13,7 @@ import { rounded } from './research/rounded';
 import { Upgraded } from './research/Upgraded';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { useGameStore } from '../state/gameStore';
+import { useInputStore } from '../state/inputStore';
 import { useSelectionStore } from '../state/selectionStore';
 
 /** "Swordsman" → "swordsmen", "Serf" → "serfs". */
@@ -228,6 +229,7 @@ function CommandBar({ ids }: { ids: readonly number[] }) {
  */
 export function UnitPanel({ ids }: { ids: readonly number[] }) {
   usePruneSelection();
+  const touch = useInputStore((s) => s.touch);
   const summary = useSelectionSummary(ids);
   const [groupText = '', actText = ''] = summary.split(';');
   const groups = groupText
@@ -294,8 +296,8 @@ export function UnitPanel({ ids }: { ids: readonly number[] }) {
         <CommandBar ids={ids} />
       ) : (
         <p className="selection-meta">
-          Right-click: move · a construction site: build · a damaged building: repair · a tree or
-          rock: gather · a fallen hero’s grave: revive
+          {touch ? 'Tap' : 'Right-click'}: move · a construction site: build · a damaged building:
+          repair · a tree or rock: gather · a fallen hero’s grave: revive
         </p>
       )}
     </section>

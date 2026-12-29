@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Matrix4 } from 'three';
 import { useGameStore } from '../state/gameStore';
+import { isTouchEvent } from '../state/inputStore';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { usePlacementStore } from '../state/placementStore';
 import { useSelectionStore } from '../state/selectionStore';
@@ -42,6 +43,10 @@ export function useHoverCursor() {
   useEffect(() => {
     const h = hover.current;
     const onMove = (event: PointerEvent) => {
+      if (isTouchEvent(event)) {
+        h.inside = false;
+        return;
+      }
       h.x = event.clientX;
       h.y = event.clientY;
       h.inside = true;

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Vector3, type Camera } from 'three';
 import { usePointerTracker, type PointerTrack } from '../../input/usePointerTracker';
 import { usePressedKeys } from '../../input/usePressedKeys';
+import { isTouchEvent } from '../../state/inputStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { cameraEar, cameraFocus } from './cameraFocus';
 import {
@@ -15,6 +16,7 @@ import {
   startsRotation,
 } from './cameraRotate';
 import { cameraRig } from './cameraRig';
+import { turnOffset, zoomOffset } from './touchCamera';
 
 type MapControlsImpl = ComponentRef<typeof MapControls>;
 
@@ -40,6 +42,8 @@ const EDGE_BAND = 10;
  * `useRotateDrag`), so a right click can never turn the camera. Wheel zoom stays.
  */
 const MOUSE_BUTTONS = {};
+/** Touch is ours too (`useTouchInput`): MapControls can't turn the view by twisting. */
+const TOUCHES = {};
 
 /** The screen's corners in normalized device coordinates, in order around it. */
 const SCREEN_CORNERS = [
@@ -101,7 +105,8 @@ function useRotateDrag(controlsRef: { current: MapControlsImpl | null }) {
     const drag = createRotateDrag();
     let button = -1;
     const onDown = (event: PointerEvent) => {
-      if (button !== -1 || !startsRotation(event.button, event.altKey)) return;
+      if (isTouchEvent(event) || button !== -1 || !startsRotation(event.button, event.altKey))
+        return;
       event.preventDefault(); // no middle-click autoscroll
       button = event.button;
       drag.down(event.clientX, event.clientY);
@@ -149,9 +154,45 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
   useRotateDrag(controlsRef);
 
   const camera = useThree((s) => s.camera);
+  const element = useThree((s) => s.gl.domElement);
 
   useEffect(() => {
+    /** Puts the camera at an offset from its focus. */
+    const place = (next: { x: number; y: number; z: number }) => {
+      const target = controlsRef.current?.target;
+      if (!target) return;
+      camera.position.set(target.x + next.x, target.y + next.y, target.z + next.z);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+    };
+    /** Where the ray through a client position meets the level of the focus point. */
+    const onLevel = (x: number, y: number, height: number, out: Vector3) => {
+      const rect = element.getBoundingClientRect();
+      out.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2, 0.5);
+      out.unproject(camera).sub(camera.position).normalize();
+      if (out.y >= -0.05) return false;
+      out.multiplyScalar((height - camera.position.y) / out.y).add(camera.position);
+      return true;
+    };
+    const from = new Vector3();
+    const to = new Vector3();
     cameraRig.current = {
+      drag: (fromX, fromY, toX, toY) => {
+        const target = controlsRef.current?.target;
+        if (!target) return;
+        camera.updateMatrixWorld();
+        if (!onLevel(fromX, fromY, target.y, from) || !onLevel(toX, toY, target.y, to)) return;
+        from.sub(to).setY(0);
+        target.add(from);
+        camera.position.add(from);
+        camera.updateMatrixWorld();
+      },
+      pinch: (scale, angle) => {
+        const target = controlsRef.current?.target;
+        if (!target) return;
+        const offset = camera.position.clone().sub(target);
+        place(zoomOffset(turnOffset(offset, angle), scale, MIN_DISTANCE, MAX_DISTANCE));
+      },
       viewCorners: () => viewCorners(camera, controlsRef.current?.target.y ?? 0),
       lookAt: (x, z) => {
         const controls = controlsRef.current;
@@ -169,7 +210,7 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
     return () => {
       cameraRig.current = null;
     };
-  }, [camera, bounds]);
+  }, [camera, bounds, element]);
 
   useFrame(({ camera }, delta) => {
     const controls = controlsRef.current;
@@ -234,6 +275,7 @@ export function RtsCameraControls({ bounds, start, heights }: RtsCameraControlsP
       makeDefault
       target={startTarget}
       mouseButtons={MOUSE_BUTTONS}
+      touches={TOUCHES}
       enableDamping
       dampingFactor={0.12}
       zoomSpeed={CAMERA_ZOOM_SPEED}

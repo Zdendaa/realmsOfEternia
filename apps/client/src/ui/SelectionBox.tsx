@@ -3,10 +3,20 @@ import { dragBox } from './dragBox';
 
 /** Overlay for box selection; positioned by the selection input through `dragBox`. */
 export function SelectionBox() {
-  const ref = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    dragBox.attach(ref.current);
-    return () => dragBox.attach(null);
+    dragBox.attach(box.current);
+    dragBox.attachRing(ring.current);
+    return () => {
+      dragBox.attach(null);
+      dragBox.attachRing(null);
+    };
   }, []);
-  return <div ref={ref} className="drag-box" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={box} className="drag-box" aria-hidden="true" />
+      <div ref={ring} className="touch-ring" aria-hidden="true" />
+    </>
+  );
 }

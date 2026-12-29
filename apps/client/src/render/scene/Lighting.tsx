@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { clamp } from '@roe/shared';
 import { useRef } from 'react';
 import { Vector3, type DirectionalLight } from 'three';
-import { useSettingsStore } from '../../state/settingsStore';
+import { drawsShadows, useSettingsStore } from '../../state/settingsStore';
 import { ATMOSPHERE } from './atmosphere';
 
 const SHADOW_MAP_SIZE = 4096;
@@ -55,7 +55,7 @@ function getFocus(controls: unknown): Vector3 {
  * whole shadow-map texels so shadow edges don't shimmer while panning.
  */
 export function Lighting() {
-  const shadows = useSettingsStore((s) => s.shadows);
+  const shadows = useSettingsStore(drawsShadows);
   const lightRef = useRef<DirectionalLight>(null);
   const currentExtent = useRef(0);
 

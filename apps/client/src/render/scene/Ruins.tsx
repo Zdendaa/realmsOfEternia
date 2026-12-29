@@ -4,7 +4,7 @@ import { distanceToFootprint, SIMULATION_TICK_RATE, type HeightField } from '@ro
 import { footprintOf, toPlacedFootprint, type BuildingInstance, type Ruin } from '@roe/sim';
 import { useMemo } from 'react';
 import { useGameStore } from '../../state/gameStore';
-import { useSettingsStore } from '../../state/settingsStore';
+import { drawsEffects, useSettingsStore } from '../../state/settingsStore';
 import { shownAt } from '../fog/knowledge';
 import { publicUrl } from './settlement/modelAssets';
 import { ModelInstances, type ModelInstance } from './settlement/ModelInstances';
@@ -141,7 +141,7 @@ export function Ruins({
       (c) => tick - c.ruin.destroyedAt < limit && shownAt(c.ruin.ownerId, c.x, c.z),
     );
   };
-  const effects = useSettingsStore((s) => s.fireAndSmoke);
+  const effects = useSettingsStore(drawsEffects);
 
   return (
     <>

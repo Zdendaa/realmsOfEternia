@@ -3,11 +3,13 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 import { activeFights } from '../../combat/fightWatch';
 import { orderToGround } from '../../input/groundOrders';
 import { orderPoint } from '../../input/pointerTarget';
+import { LONG_PRESS_MS, TOUCH_SLOP } from '../../input/touch/gestures';
 import { selectionKinds } from '../../input/selectionKinds';
 import { cameraRig } from '../../render/camera/cameraRig';
 import { knownBuildings, localVision, shownAt } from '../../render/fog/knowledge';
 import { useCommandModeStore } from '../../state/commandModeStore';
 import { useGameStore } from '../../state/gameStore';
+import { isTouchEvent } from '../../state/inputStore';
 import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { MINIMAP_FIGHT_REDRAW_MS, MINIMAP_REDRAW_MS, MINIMAP_SIZE } from './constants';
@@ -131,6 +133,12 @@ export function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redrawRef = useRef<() => void>(() => {});
   const dragging = useRef(false);
+  /** A finger that may still be a tap or a long press. */
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null);
+  const endPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -176,13 +184,36 @@ export function Minimap() {
       if (!event.shiftKey) modes.setMode(null);
       return;
     }
-    dragging.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (isTouchEvent(event) && useSelectionStore.getState().units.length > 0) {
+      // With units selected, a finger may be sending them: move the view only on a tap or
+      // a drag, and send them on a long press.
+      endPress();
+      const { x, z } = pointerWorld(event);
+      const timer = window.setTimeout(() => {
+        press.current = null;
+        sendSelected('moveUnits', x, z);
+        navigator.vibrate?.(15);
+      }, LONG_PRESS_MS);
+      press.current = { x: event.clientX, y: event.clientY, timer };
+      return;
+    }
+    dragging.current = true;
     lookAt(event);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const start = press.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > TOUCH_SLOP) {
+      endPress();
+      dragging.current = true;
+    }
+    if (dragging.current) lookAt(event);
   };
 
   const stopDragging = () => {
     dragging.current = false;
+    endPress();
   };
 
   return (
@@ -191,10 +222,12 @@ export function Minimap() {
         ref={canvasRef}
         style={{ width: MINIMAP_SIZE, height: MINIMAP_SIZE }}
         onPointerDown={onPointerDown}
-        onPointerMove={(event) => {
-          if (dragging.current) lookAt(event);
+        onPointerMove={onPointerMove}
+        onPointerUp={(event) => {
+          // Still pending: a short tap.
+          if (press.current) lookAt(event);
+          stopDragging();
         }}
-        onPointerUp={stopDragging}
         onLostPointerCapture={stopDragging}
         onContextMenu={(event) => event.preventDefault()}
       />

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { isTouchDevice } from './inputStore';
 import { safeStorage } from './safeStorage';
 
 /** How fast the dev panel can run the game (times real time). */
@@ -8,6 +9,8 @@ export type GameSpeed = (typeof GAME_SPEEDS)[number];
 
 /** What the player can switch in the settings, and how it starts out. */
 export const DEFAULT_SETTINGS = {
+  /** For phones and tablets: fewer pixels, no shadows, grass or effects. On for touch. */
+  lowQuality: isTouchDevice(),
   shadows: true,
   /** Fire on damaged buildings, collapse dust and ruin smoke (off: cheaper on weak GPUs). */
   fireAndSmoke: true,
@@ -17,10 +20,15 @@ export const DEFAULT_SETTINGS = {
   allHealthBars: false,
   showStats: false,
   /** The checklist of the first minutes of a match. */
-  firstMatchGuide: true,
+  // Off on touch: it names mouse and keys, and would cover a phone's minimap.
+  firstMatchGuide: !isTouchDevice(),
 };
 export type Setting = keyof typeof DEFAULT_SETTINGS;
 export const SETTINGS = Object.keys(DEFAULT_SETTINGS) as Setting[];
+
+/** What is really drawn: Low quality overrides the separate switches. */
+export const drawsShadows = (s: Record<Setting, boolean>) => s.shadows && !s.lowQuality;
+export const drawsEffects = (s: Record<Setting, boolean>) => s.fireAndSmoke && !s.lowQuality;
 
 /** Client-only presentation settings. Never put authoritative game state here. */
 interface SettingsState extends Record<Setting, boolean> {

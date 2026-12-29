@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isTouchEvent } from '../state/inputStore';
 
 export interface PointerTrack {
   x: number;
@@ -18,14 +19,16 @@ export function usePointerTracker() {
 
   useEffect(() => {
     const t = track.current;
+    const onLeave = () => {
+      t.inside = false;
+    };
     const onMove = (event: PointerEvent) => {
+      // A finger is no pointer resting somewhere: no edge scrolling from it.
+      if (isTouchEvent(event)) return onLeave();
       t.x = event.clientX;
       t.y = event.clientY;
       t.inside = true;
       t.pressed = event.buttons !== 0;
-    };
-    const onLeave = () => {
-      t.inside = false;
     };
     const onButtons = (event: PointerEvent) => {
       t.pressed = event.buttons !== 0;

@@ -4,11 +4,27 @@ import { DRAG_THRESHOLD } from '../render/camera/cameraRotate';
 import { rejectionCue } from '../audio/commandCues';
 import { playSound } from '../audio/engine';
 import { useGameStore } from '../state/gameStore';
+import { isTouchEvent } from '../state/inputStore';
 import { markPlacedSite, selectedBuilders } from './buildingOrders';
 import { usePlacementStore } from '../state/placementStore';
 
 /** A left press that moves less than this (px) is a click; more is a drag (camera or walls). */
 const CLICK_TOLERANCE = DRAG_THRESHOLD;
+
+/** Builds what the ghost shows; `keep` leaves the tool active. */
+export function placeCandidate(keep: boolean): void {
+  const placement = usePlacementStore.getState();
+  if (!placement.candidate || !placement.feedback) return;
+  if (!placement.feedback.ok) {
+    playSound(rejectionCue(placement.feedback.issues));
+    return;
+  }
+  // Selected serfs go straight to build it.
+  const command = { ...placement.candidate, ...selectedBuilders() };
+  const result = useGameStore.getState().dispatch(command);
+  if (result.ok && command.builderIds) markPlacedSite(command);
+  if (result.ok && !keep) placement.select(null);
+}
 
 /**
  * Placement controls on the canvas: left click builds (Shift keeps the tool active; the
@@ -24,10 +40,12 @@ export function usePlacementInput() {
     let press: { x: number; y: number; button: number } | null = null;
 
     const onPointerDown = (event: PointerEvent) => {
+      if (isTouchEvent(event)) return;
       if (event.button === 0 && event.altKey) return; // turns the camera
       press = { x: event.clientX, y: event.clientY, button: event.button };
     };
     const onPointerUp = (event: PointerEvent) => {
+      if (isTouchEvent(event)) return;
       const start = press;
       press = null;
       if (!start || start.button !== event.button) return;
@@ -38,16 +56,7 @@ export function usePlacementInput() {
         return;
       }
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_TOLERANCE) return;
-      if (event.button !== 0 || !placement.candidate || !placement.feedback) return;
-      if (!placement.feedback.ok) {
-        playSound(rejectionCue(placement.feedback.issues));
-        return;
-      }
-      // Selected serfs go straight to build it.
-      const command = { ...placement.candidate, ...selectedBuilders() };
-      const result = useGameStore.getState().dispatch(command);
-      if (result.ok && command.builderIds) markPlacedSite(command);
-      if (result.ok && !event.shiftKey) placement.select(null);
+      if (event.button === 0) placeCandidate(event.shiftKey);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'KeyR' || event.repeat || event.target instanceof HTMLInputElement) return;

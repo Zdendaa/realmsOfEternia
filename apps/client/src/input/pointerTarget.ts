@@ -139,6 +139,8 @@ export function pickPointerTarget(
   camera: Camera,
   x: number,
   y: number,
+  /** Widens the screen-space pick of units and graves (fingers are blunter). */
+  reach = 1,
 ): PointerTarget {
   const { state, heights, ctx, world } = useGameStore.getState();
   const rect = element.getBoundingClientRect();
@@ -146,12 +148,12 @@ export function pickPointerTarget(
   raycaster.setFromCamera(ndc, camera);
   const ray = raycaster.ray;
 
-  const unitId = unitAt(ownUnitIds(), camera, rect, x, y);
-  const enemyId = unitId === null ? unitAt(enemyUnitIds(), camera, rect, x, y) : null;
+  const unitId = unitAt(ownUnitIds(), camera, rect, x, y, reach);
+  const enemyId = unitId === null ? unitAt(enemyUnitIds(), camera, rect, x, y, reach) : null;
   const graves = state.graves
     .filter((g) => g.ownerId === LOCAL_PLAYER)
     .map((g) => ({ id: g.id, x: g.x, y: heights.getHeightAt(g.x, g.z), z: g.z }));
-  const graveId = graves.length > 0 ? graveAt(graves, camera, rect, x, y) : null;
+  const graveId = graves.length > 0 ? graveAt(graves, camera, rect, x, y, reach) : null;
   const building = pickBuilding(ray, knownBuildings(state), heights);
   let ground: GroundTarget | null = null;
   if (pickGround(ray, heights, hit)) {

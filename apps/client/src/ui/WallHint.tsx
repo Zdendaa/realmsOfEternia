@@ -1,6 +1,7 @@
 import { BUILDINGS, RESOURCE_IDS, type BuildingId } from '@roe/game-data';
 import { EMPTY_STOCK, type CutOff } from '@roe/sim';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { useInputStore } from '../state/inputStore';
 import { usePlacementStore } from '../state/placementStore';
 import { CostList } from './CostList';
 import { PLACEMENT_MESSAGES } from './placementMessages';
@@ -21,6 +22,7 @@ function cutOffText({ units, sites }: CutOff) {
  */
 export function WallHint({ building }: { building: BuildingId }) {
   const wall = usePlacementStore((s) => s.wall);
+  const touch = useInputStore((s) => s.touch);
   const drawn = usePlacementStore((s) => s.wallWarning);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
 
@@ -28,7 +30,9 @@ export function WallHint({ building }: { building: BuildingId }) {
     return (
       <div role="status">
         <p className="placement-hint">
-          Drag to draw a wall · drag on from its end to turn a corner · Esc or right click: done
+          {touch
+            ? 'Drag to draw a wall, then ✓ Build · two fingers move the view'
+            : 'Drag to draw a wall · drag on from its end to turn a corner · Esc or right click: done'}
         </p>
         {drawn && (
           <p className="placement-hint is-warning">

@@ -1,6 +1,6 @@
 # Mobile and touch support (plan)
 
-_2026-12-29. A proposal: nothing here is built. Client only; see [§8](#8-outside-appsclient) for what could reach further._
+_2026-12-29. MB.1 and MB.2 are built (2026-12-29), MB.0 was skipped, nothing is tested on a real phone yet. Left out of them: info cards on long press (moved to MB.3), `viewport-fit` hints for installing, `audioSession.type` (the silent switch still mutes), a 30 fps cap. The audit below is from before. Client only; see [§8](#8-outside-appsclient) for what could reach further._
 
 **Recommendation:** measure on a real phone first. Then make the game load and run well, then touch controls, then a phone HUD. Aim at **landscape** for playing; make menus work in both orientations and add a portrait game HUD last.
 

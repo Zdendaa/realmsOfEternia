@@ -29,13 +29,13 @@ export function createWebDeck(): (Deck & { debug: () => object }) | null {
     element.play().catch((error: unknown) => {
       // The browser wants a click or a key first: try again inside the next one.
       if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') return;
+      // iOS only takes the end of a tap (`pointerup`, `touchend`).
+      const events = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
       const retry = () => {
-        window.removeEventListener('pointerdown', retry, true);
-        window.removeEventListener('keydown', retry, true);
+        for (const event of events) window.removeEventListener(event, retry, true);
         if (wanted) start();
       };
-      window.addEventListener('pointerdown', retry, true);
-      window.addEventListener('keydown', retry, true);
+      for (const event of events) window.addEventListener(event, retry, true);
     });
   };
 

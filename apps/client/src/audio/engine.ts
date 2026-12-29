@@ -181,16 +181,20 @@ async function loadSounds(target: Engine) {
 
 const hiddenAndSilenced = () => document.hidden && useAudioSettings.getState().muteWhenHidden;
 
-/** Browsers keep audio suspended until the player clicks or presses a key. */
+/**
+ * Browsers keep audio suspended until the player clicks or presses a key; iOS counts the
+ * end of a tap, not its start. It can also interrupt the context later (a call, another
+ * app), so the listeners stay.
+ */
 function listenForUnlock(target: Engine) {
-  const events = ['pointerdown', 'keydown'] as const;
+  const events = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
   const done = () => {
     if (unlocked || target.context.state !== 'running') return;
     unlocked = true;
-    for (const event of events) window.removeEventListener(event, attempt, true);
     notify();
   };
   const attempt = () => {
+    if (target.context.state === 'running' || hiddenAndSilenced()) return done();
     target.context.resume().then(done, (error: unknown) => warn('could not start', error));
   };
   for (const event of events) window.addEventListener(event, attempt, true);

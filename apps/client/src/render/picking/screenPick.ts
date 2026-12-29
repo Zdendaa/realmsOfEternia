@@ -46,10 +46,11 @@ export function unitAt(
   rect: ScreenRect,
   x: number,
   y: number,
+  reach = 1,
 ): EntityId | null {
   let best: EntityId | null = null;
   // The nearest relative to its own click radius.
-  let bestDistance = 1;
+  let bestDistance = reach;
   for (const id of candidates) {
     const p = unitOnScreen(id, camera, rect);
     if (!p) continue;
@@ -73,9 +74,10 @@ export function graveAt(
   rect: ScreenRect,
   x: number,
   y: number,
+  reach = 1,
 ): EntityId | null {
   let best: EntityId | null = null;
-  let bestDistance = GRAVE_CLICK_RADIUS;
+  let bestDistance = GRAVE_CLICK_RADIUS * reach;
   for (const grave of graves) {
     point.set(grave.x, grave.y + GRAVE_CENTER_HEIGHT, grave.z).project(camera);
     if (point.z > 1 || point.z < -1) continue;

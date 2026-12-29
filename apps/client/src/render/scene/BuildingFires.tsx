@@ -2,7 +2,7 @@ import { buildingMaxHealth, type BuildingInstance, type GameState } from '@roe/s
 import { cameraFocus } from '../camera/cameraFocus';
 import { buildingInSight } from '../fog/knowledge';
 import { useGameStore } from '../../state/gameStore';
-import { useSettingsStore } from '../../state/settingsStore';
+import { drawsEffects, useSettingsStore } from '../../state/settingsStore';
 import {
   canBurn,
   fireLevel,
@@ -126,7 +126,7 @@ const darkSmoke = () => fireLists().blaze.smoke;
  * instanced puffs, a fixed number per kind. Off with the "Fire and smoke" setting.
  */
 export function BuildingFires() {
-  const enabled = useSettingsStore((s) => s.fireAndSmoke);
+  const enabled = useSettingsStore(drawsEffects);
   if (!enabled) return null;
   return (
     <>

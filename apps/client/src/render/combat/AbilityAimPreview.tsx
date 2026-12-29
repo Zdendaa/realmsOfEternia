@@ -6,6 +6,7 @@ import type { Camera, MeshBasicMaterial } from 'three';
 import { judgeAim, ownHero } from '../../input/abilityAim';
 import { pickPointerTarget } from '../../input/pointerTarget';
 import { usePointerTracker, type PointerTrack } from '../../input/usePointerTracker';
+import { useInputStore } from '../../state/inputStore';
 import { useCommandModeStore } from '../../state/commandModeStore';
 import { useGameStore } from '../../state/gameStore';
 import { usePlacementStore } from '../../state/placementStore';
@@ -93,7 +94,11 @@ export function AbilityAimPreview() {
     };
   }, [rings]);
   const pointer = usePointerTracker();
-  useFrame(({ gl, camera }) => rings.update(gl.domElement, camera, pointer.current));
+  useFrame(({ gl, camera }) => {
+    const finger = useInputStore.getState().aimAt;
+    const at = finger ? { ...finger, inside: true, pressed: true } : pointer.current;
+    rings.update(gl.domElement, camera, at);
+  });
 
   return (
     <>

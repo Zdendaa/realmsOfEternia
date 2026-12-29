@@ -17,6 +17,7 @@ import {
 import { atLimit, EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
 import { useMemo } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { useInputStore } from '../state/inputStore';
 import { usePlacementStore } from '../state/placementStore';
 import { WallHint } from './WallHint';
 import { PLACEMENT_MESSAGES } from './placementMessages';
@@ -109,6 +110,7 @@ export function ConstructionMenu() {
   const groups = useMemo(() => groupsOf(faction), [faction]);
   const selected = usePlacementStore((s) => s.selected);
   const feedback = usePlacementStore((s) => s.feedback);
+  const touch = useInputStore((s) => s.touch);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const atLimitNow = useAtLimit().split(',');
 
@@ -121,7 +123,9 @@ export function ConstructionMenu() {
         <p className={`placement-hint ${firstIssue ? 'is-invalid' : ''}`} role="status">
           {firstIssue
             ? issueMessage(firstIssue, selected, stock)
-            : 'Click to build · R rotate · Shift+click build more · Esc cancel'}
+            : touch
+              ? 'Drag the building to move it, or tap a spot · then ✓ Place'
+              : 'Click to build · R rotate · Shift+click build more · Esc cancel'}
         </p>
       )}
       <div className="construction-groups">

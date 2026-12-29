@@ -24,12 +24,14 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  Vector2,
   Vector3,
   type Material,
   type Object3D,
 } from 'three';
 import { usePlacementInput } from '../../input/usePlacementInput';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
+import { useInputStore } from '../../state/inputStore';
 import { usePlacementStore } from '../../state/placementStore';
 import { lowerCrop } from '../scene/settlement/cropHeight';
 import { applyMaterialOverrides, nodeOf, publicUrl } from '../scene/settlement/modelAssets';
@@ -44,6 +46,7 @@ import { WallTool } from './WallTool';
 const VALID = '#7fe07a';
 const INVALID = '#ff6b5a';
 const hit = new Vector3();
+const CENTRE = new Vector2(0, 0);
 
 /** How strongly the valid / invalid color is mixed over the ghost's own colors. */
 const GHOST_TINT = 0.25;
@@ -218,16 +221,25 @@ function Ghost({ building, quarterTurns }: GhostProps) {
     const group = groupRef.current;
     if (!group) return;
     const { ctx, state, heights } = useGameStore.getState();
-    raycaster.setFromCamera(pointer, camera);
-    if (!pickGround(raycaster.ray, heights, hit)) {
-      group.visible = false;
-      ring.show(undefined, 0, 0, heights);
-      return;
+    // A finger leaves no pointer behind: the ghost stands where it was put, at first
+    // in the middle of the screen.
+    const touch = useInputStore.getState().touch;
+    const { anchor, setAnchor } = usePlacementStore.getState();
+    let at = touch ? anchor : null;
+    if (!at) {
+      raycaster.setFromCamera(touch ? CENTRE : pointer, camera);
+      if (!pickGround(raycaster.ray, heights, hit)) {
+        group.visible = false;
+        ring.show(undefined, 0, 0, heights);
+        return;
+      }
+      at = { x: hit.x, z: hit.z };
+      if (touch) setAnchor(at);
     }
 
     const grid = PLACEMENT_RULES.gridSize;
-    const x = Math.round(hit.x / grid) * grid;
-    const z = Math.round(hit.z / grid) * grid;
+    const x = Math.round(at.x / grid) * grid;
+    const z = Math.round(at.z / grid) * grid;
     group.visible = true;
     ring.show(range, x, z, heights);
     group.position.set(x, heights.getHeightAt(x, z), z);

@@ -13,7 +13,9 @@ import { DevSpawnPanel } from './ui/dev/DevSpawnPanel';
 import { FirstMatchGuide } from './ui/guidance/FirstMatchGuide';
 import { FoodWarning } from './ui/guidance/FoodWarning';
 import { HeroStrip } from './ui/heroes/HeroStrip';
+import { ContextLost } from './ui/ContextLost';
 import { Hud } from './ui/Hud';
+import { TouchControls } from './ui/TouchControls';
 import { Minimap } from './ui/minimap/Minimap';
 import { ResourceBar } from './ui/ResourceBar';
 import { SelectionBox } from './ui/SelectionBox';
@@ -46,6 +48,7 @@ export default function Game() {
       <ConstructionMenu />
       <SelectionPanel />
       <SelectionBox />
+      <TouchControls />
       <AimHint />
       <WorkerHint />
       <FirstMatchGuide />
@@ -56,6 +59,7 @@ export default function Game() {
       <ResearchToast />
       <OutcomeOverlay />
       <GameMenu />
+      <ContextLost />
       {NETWORKED && <NetStatus />}
       {NETWORKED && <NetEnded />}
       {NETWORKED && <ReplayProgress />}

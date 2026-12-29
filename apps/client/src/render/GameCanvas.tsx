@@ -7,6 +7,7 @@ import { useGameStore } from '../state/gameStore';
 import { LOCAL_PLAYER, MATCH, seatOf } from '../state/matchConfig';
 import { useProfilerStore } from '../state/profilerStore';
 import { useSettingsStore } from '../state/settingsStore';
+import { useContextLost } from '../state/contextLost';
 import { decorateWorld } from '../world/decorateWorld';
 import { RtsCameraControls } from './camera/RtsCameraControls';
 import { HealthBars } from './combat/HealthBars';
@@ -42,12 +43,24 @@ const HOME = startSlotsOf(MATCH.map)[seatOf(LOCAL_PLAYER)?.slot ?? 0] ?? { x: 0,
 /** Default view: about 50° pitch, 55 units from the settlement. */
 const CAMERA_START: [number, number, number] = [HOME.x + 25, 42, HOME.z + 25];
 
+const LOW_PIXEL_RATIO = 1.25;
+const FULL_BLEED = {
+  position: 'absolute',
+  top: 'calc(-1 * env(safe-area-inset-top))',
+  right: 'calc(-1 * env(safe-area-inset-right))',
+  bottom: 'calc(-1 * env(safe-area-inset-bottom))',
+  left: 'calc(-1 * env(safe-area-inset-left))',
+  width: 'auto',
+  height: 'auto',
+} as const;
+
 /** Root of the 3D viewport. Owns the renderer, camera and scene graph. */
 export function GameCanvas() {
   const showStats = useSettingsStore((s) => s.showStats);
   const watchSeat = useSettingsStore((s) => s.watchSeat);
   // Dev profiling can draw at 1 pixel per CSS pixel on high-DPI screens.
   const highDpi = useProfilerStore((s) => s.highDpi);
+  const lowQuality = useSettingsStore((s) => s.lowQuality);
   const simWorld = useGameStore((s) => s.world);
   const heights = useGameStore((s) => s.heights);
   const buildings = useGameStore((s) => s.state.buildings);
@@ -107,10 +120,16 @@ export function GameCanvas() {
       // full-screen image here, so a multisampled canvas would be paid for nothing.
       // Stencil: own units' x-ray silhouettes (when the scene is drawn without the fog pass).
       gl={{ antialias: false, stencil: true }}
-      dpr={highDpi ? [1, 2] : 1}
+      // Low quality draws fewer pixels: the biggest saving on a phone.
+      dpr={lowQuality ? [1, LOW_PIXEL_RATIO] : highDpi ? [1, 2] : 1}
+      // With `viewport-fit=cover` the view goes under the notch; the HUD stays clear of it.
+      style={FULL_BLEED}
       camera={{ position: CAMERA_START, fov: 45, near: 0.5, far: 1500 }}
       onCreated={({ gl, get }) => {
         exposeForBench('three', get);
+        gl.domElement.addEventListener('webglcontextlost', () =>
+          useContextLost.setState({ lost: true }),
+        );
         gl.toneMapping = ACESFilmicToneMapping;
         gl.toneMappingExposure = ATMOSPHERE.toneMappingExposure;
         // Construction sites reveal their model with per-material clipping planes.

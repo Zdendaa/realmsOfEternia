@@ -17,6 +17,7 @@ import { createFlowerGeometry, createGrassPatchGeometry } from './groundCoverGeo
 import { groupIntoChunks, packColors, packMatrices } from './instanceData';
 import { StaticInstances } from './StaticInstances';
 import { useProfilerStore } from '../../state/profilerStore';
+import { useSettingsStore } from '../../state/settingsStore';
 import { simClock } from '../simulation/simClock';
 
 /** Smaller than tree chunks: ground cover is dense, so finer culling pays off. */
@@ -253,12 +254,14 @@ export function GroundCover({ cover, groundLevel, placed, ruins }: GroundCoverPr
     windTime.value += simClock.delta;
     // The dev panel can switch grass or flowers off (profiling).
     const shown = useProfilerStore.getState();
+    const { lowQuality } = useSettingsStore.getState();
     // Skip whole chunks that are entirely beyond the fade-out distance.
     chunks.forEach((chunk, i) => {
       const group = groupRefs.current[i];
       if (!group) return;
       chunkCenter.set(chunk.center.x, chunk.center.y, chunk.center.z);
       group.visible =
+        !lowQuality &&
         (chunk.geometry === 'grass' ? shown.grass : shown.flowers) &&
         camera.position.distanceTo(chunkCenter) - chunk.radius < FADE_END;
     });
