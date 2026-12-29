@@ -10,14 +10,17 @@ import {
   matchFingerprint,
   NET_PROTOCOL,
   PROGRESS_EVERY,
+  replayTicks,
   ROOM_NAME,
   SAVE_VERSION,
   stepGame,
   type GameState,
   type LobbyAction,
   type LobbyState,
+  type MatchSetup,
   type ServerMessages,
   type SimContext,
+  type TickMessage,
   type Versions,
 } from '@roe/sim';
 
@@ -59,6 +62,10 @@ export function headlessClient(url: string, options: Options = {}) {
     hold: ServerMessages['hold']['hold'];
     /** Players who left the running match. */
     gone: string[];
+    /** The tick a rejoined client replayed up to. */
+    replayed: number | null;
+    /** Every command run, with the tick it was run in. */
+    commands: string[];
   } = {
     lobby: null,
     you: '',
@@ -68,25 +75,45 @@ export function headlessClient(url: string, options: Options = {}) {
     desync: null,
     hold: null,
     gone: [],
+    replayed: null,
+    commands: [],
   };
   let room: Room;
   let ctx: SimContext;
 
   const send = (type: string, message: unknown) => outbound(() => room.send(type, message));
 
-  const run = () => {
-    for (let tick = queue.take(); tick; tick = queue.take()) {
-      let state = stepGame(ctx, seen.state as GameState, tick.commands).state;
-      if (options.tamper) state = options.tamper(state);
-      seen.state = state;
-      options.afterTick?.(ctx, state, seen.you);
-      if (tick.n % HASH_EVERY === 0) {
-        const hash = hashState(state);
-        hashes.set(tick.n, hash);
-        send('progress', { tick: tick.n, hash });
-      } else if (tick.n % PROGRESS_EVERY === 0) send('progress', { tick: tick.n });
+  const step = (tick: TickMessage) => {
+    let state = stepGame(ctx, seen.state as GameState, tick.commands).state;
+    if (options.tamper) state = options.tamper(state);
+    seen.state = state;
+    for (const { issuer, command } of tick.commands) {
+      seen.commands.push(`${tick.n} ${issuer} ${command.type}`);
     }
+    options.afterTick?.(ctx, state, seen.you);
+    if (tick.n % HASH_EVERY === 0) {
+      const hash = hashState(state);
+      hashes.set(tick.n, hash);
+      send('progress', { tick: tick.n, hash });
+    } else if (tick.n % PROGRESS_EVERY === 0) send('progress', { tick: tick.n });
   };
+  const run = () => {
+    for (let tick = queue.take(); tick; tick = queue.take()) step(tick);
+  };
+
+  /** The match from its setup, as a page builds it. */
+  const build = (setup: MatchSetup, mapId: string, you: string) => {
+    const entry = skirmishMapById(mapId);
+    if (!entry) throw new Error('unknown map');
+    const match = createMatch(entry.map, entry.settlement, setup);
+    const humans = setup.seats.filter((s) => s.controller.kind === 'human');
+    ctx = createSimContext(match.world, match.state, { visions: humans.map((s) => s.player) });
+    seen.you = you;
+    seen.state = match.state;
+    return match;
+  };
+  /** Asked to rejoin and not yet answered: live ticks mean nothing. */
+  let awaiting = false;
 
   const listen = () => {
     const on = <T extends keyof ServerMessages>(
@@ -96,17 +123,21 @@ export function headlessClient(url: string, options: Options = {}) {
     on('lobby', ({ lobby }) => (seen.lobby = lobby));
     on('refused', ({ why }) => refused.push(why));
     on('start', ({ setup, mapId, you }) => {
-      const entry = skirmishMapById(mapId);
-      if (!entry) throw new Error('unknown map');
-      const match = createMatch(entry.map, entry.settlement, setup);
-      const humans = setup.seats.filter((s) => s.controller.kind === 'human');
-      ctx = createSimContext(match.world, match.state, { visions: humans.map((s) => s.player) });
-      seen.you = you;
-      seen.state = match.state;
-      send('loaded', { fingerprint: matchFingerprint(match) });
+      send('loaded', { fingerprint: matchFingerprint(build(setup, mapId, you)) });
     });
     on('go', () => (seen.going = true));
+    on('replay', ({ setup, mapId, you, upTo, commands, hold }) => {
+      build(setup, mapId, you);
+      for (const tick of replayTicks(upTo, commands)) step(tick);
+      queue.resume(upTo);
+      awaiting = false;
+      seen.going = true;
+      seen.hold = hold;
+      seen.replayed = upTo;
+      send('progress', { tick: upTo });
+    });
     on('tick', (tick) => {
+      if (awaiting) return;
       if (!queue.push(tick)) send('since', { tick: queue.received });
       else run();
     });
@@ -137,6 +168,20 @@ export function headlessClient(url: string, options: Options = {}) {
     async join(code: string, versions = VERSIONS) {
       room = await colyseus.joinById(code, { versions });
       listen();
+    },
+    /** A page loaded again: nothing but the token of its seat. */
+    async rejoin(token: string, versions = VERSIONS) {
+      awaiting = true;
+      room = await colyseus.reconnect(token);
+      listen();
+      send('rejoin', { versions });
+    },
+    /** Closes the connection as a reload does, and gives the token to come back with. */
+    unload() {
+      const token = room.reconnectionToken;
+      room.reconnection.enabled = false;
+      void room.leave(false);
+      return token;
     },
     lobby: (action: LobbyAction) => send('lobby', action),
     /** Breaks the connection without leaving, as a network blip does. */

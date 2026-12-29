@@ -28,6 +28,7 @@ import { ResearchToast } from './ui/research/ResearchToast';
 import { CommitCounter, PerfHud } from './dev/PerfHud';
 import { NetEnded } from './ui/net/NetEnded';
 import { NetStatus } from './ui/net/NetStatus';
+import { ReplayProgress } from './ui/net/ReplayProgress';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
@@ -57,6 +58,7 @@ export default function Game() {
       <GameMenu />
       {NETWORKED && <NetStatus />}
       {NETWORKED && <NetEnded />}
+      {NETWORKED && <ReplayProgress />}
       {import.meta.env.DEV && !NETWORKED && <DevSpawnPanel />}
       {import.meta.env.DEV && !NETWORKED && <AiInspector />}
       {import.meta.env.DEV && <PerfHud />}

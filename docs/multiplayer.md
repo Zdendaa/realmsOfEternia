@@ -30,7 +30,7 @@ Po 15 minutách nečinnosti server usne; první připojení ho budí asi minutu 
 
 - Marker a hlas přijdou hned. Jednotky se pohnou po odezvě sítě plus až 0,1 s (server ve Frankfurtu při odezvě 23 ms: obvykle 0,1 s).
 - Pauzu dá kdokoli (Esc → **Pause for both**), pokračovat může kdokoli.
-- Krátký výpadek sítě se zahojí sám. Zavřená nebo obnovená karta se zatím připojit zpět neumí: po 2 minutách se takový hráč počítá jako poražený a ostatní hrají dál.
+- Krátký výpadek sítě se zahojí sám. Po obnovení nebo zavření karty otevři hru ve stejném prohlížeči a klikni **Rejoin match**. Hra se dopočítá od začátku (u půlhodinového zápasu asi půl minuty), ostatní mezitím čekají. Kdo se do 2 minut nevrátí, počítá se jako poražený a ostatní hrají dál.
 - Vzdát se jde přes **Esc → Surrender**. Kdo zápas opustí, prohrává. Po rozhodnutí zápasu se ukáže tabulka všech hráčů.
 - Když se obě hry rozejdou (desync), zápas skončí; oba si stáhněte report (**Download report**).
 - Hláška o jiné verzi: oba klikněte **Update the game** a hostitel založí hru znovu.

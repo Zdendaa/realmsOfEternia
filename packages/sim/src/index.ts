@@ -292,6 +292,6 @@ export {
   type LobbySlot,
   type LobbyState,
 } from './net/lobby.js';
-export { createTickQueue, type TickQueue } from './net/lockstep.js';
+export { createTickQueue, replayTicks, type TickQueue } from './net/lockstep.js';
 export * from './net/messages.js';
 export { createRelay, type Relay } from './net/relay.js';

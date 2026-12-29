@@ -8,7 +8,7 @@ import type { IssuedCommand } from '../commands/types.js';
 import type { LobbyState } from './lobby.js';
 
 /** Raised with every change to these messages: both sides must speak the same. */
-export const NET_PROTOCOL = 2;
+export const NET_PROTOCOL = 3;
 export const ROOM_NAME = 'match';
 
 /** Ticks between a client's state hashes (5 s). */
@@ -41,7 +41,9 @@ export type Hold =
   /** Somebody can't keep up. */
   | { kind: 'behind'; player: PlayerId }
   /** Somebody's connection broke; their seat is held until `until` (ms since 1970). */
-  | { kind: 'dropped'; player: PlayerId; seconds: number };
+  | { kind: 'dropped'; player: PlayerId; seconds: number }
+  /** Somebody's page was loaded again and is running the match from the start. */
+  | { kind: 'rejoining'; player: PlayerId };
 
 export type EndReason =
   /** A player left before the first tick: there is no match to go on with. */
@@ -50,6 +52,18 @@ export type EndReason =
   | 'desync'
   /** The two browsers built different worlds. */
   | 'mismatch';
+
+/** A running match from its first tick: what a page that lost it needs to get back. */
+export interface Replay {
+  setup: MatchSetup;
+  mapId: string;
+  you: PlayerId;
+  /** The last tick so far; no more are handed out until this player has run it. */
+  upTo: number;
+  /** The ticks up to `upTo` that carried commands; all others were empty. */
+  commands: readonly TickMessage[];
+  hold: Hold | null;
+}
 
 /** Server to client, by message type. */
 export interface ServerMessages {
@@ -63,7 +77,8 @@ export interface ServerMessages {
   /** A player left a running match for good and has surrendered; the others play on. */
   gone: { player: PlayerId };
   ended: { reason: EndReason; player?: PlayerId };
-  /** The lobby refused something; nothing changed. */
+  replay: Replay;
+  /** The lobby or a rejoin refused something; nothing changed. */
   refused: { why: string };
 }
 
@@ -76,4 +91,6 @@ export interface ClientMessages {
   pause: { paused: boolean };
   /** After a short drop: send again every tick after this one. */
   since: { tick: number };
+  /** After a reload (`reconnect` with the seat's token): send the `replay`. */
+  rejoin: { versions: Versions };
 }

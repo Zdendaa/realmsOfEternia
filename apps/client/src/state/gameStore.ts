@@ -75,8 +75,9 @@ let queue: IssuedCommand[] = [...(SAVED?.commands ?? [])];
  * machine isn't that: orders given then go into the next tick.
  */
 function heldStill() {
-  const { hold, ended, connected } = useNetStore.getState();
-  return !connected || ended !== null || hold?.kind === 'paused' || hold?.kind === 'dropped';
+  const { hold, ended, connected, replay } = useNetStore.getState();
+  if (!connected || replay !== null || ended !== null) return true;
+  return hold?.kind === 'paused' || hold?.kind === 'dropped' || hold?.kind === 'rejoining';
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
@@ -120,6 +121,42 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 }));
 
 exposeForBench('store', useGameStore);
+
+/** Longest the replay of a rejoined match runs before the page may draw. */
+const REPLAY_SLICE_MS = 40;
+
+/**
+ * A rejoined match: runs every tick so far, without sounds or events, and shows the
+ * result at once. Yields through a message channel, which a hidden tab doesn't slow.
+ */
+function runReplay() {
+  const ticks = netGame.replayTicks();
+  let state = initialState;
+  let previous = state;
+  let next = 0;
+  const channel = new MessageChannel();
+  const slice = () => {
+    // The server ended the match meanwhile (the games differ).
+    if (useNetStore.getState().ended) return channel.port1.close();
+    const end = performance.now() + REPLAY_SLICE_MS;
+    for (let tick = ticks[next]; tick && performance.now() < end; tick = ticks[++next]) {
+      previous = state;
+      state = stepGame(ctx, state, tick.commands).state;
+      netGame.replayed(state.tick, state);
+    }
+    if (next < ticks.length) {
+      netGame.replayProgress(next);
+      return channel.port2.postMessage(null);
+    }
+    channel.port1.close();
+    useGameStore.setState({ state, previous, heights: ctx.heights });
+    netGame.caughtUp(state.tick);
+  };
+  channel.port1.onmessage = slice;
+  channel.port2.postMessage(null);
+}
+
+if (NETWORKED && useNetStore.getState().replay) runReplay();
 
 // A hidden tab draws no frames: run the server's ticks as they arrive, or the friend
 // would be kept waiting.

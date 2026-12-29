@@ -23,8 +23,8 @@ function Dropped({ player, seconds, since }: { player: PlayerId; seconds: number
   const left = useSecondsLeft(seconds, since);
   return (
     <>
-      {who(player)}: connection broke. Waiting {left} s. After that they are counted as defeated and
-      the match goes on.
+      {who(player)}: connection broke. Waiting {left} s for them to come back. After that they are
+      counted as defeated and the match goes on.
     </>
   );
 }
@@ -52,7 +52,9 @@ export function NetStatus() {
   const connected = useNetStore((s) => s.connected);
   const ended = useNetStore((s) => s.ended);
   const gone = useNetStore((s) => s.gone);
-  if (ended) return null;
+  const replaying = useNetStore((s) => s.replay !== null);
+  // This page's own replay has its own screen (`ReplayProgress`).
+  if (ended || replaying) return null;
   if (!going || !connected || hold) {
     return (
       <div className="hud-panel net-status" role="status">
@@ -78,6 +80,8 @@ export function NetStatus() {
               Resume
             </button>
           </>
+        ) : hold?.kind === 'rejoining' ? (
+          `${who(hold.player)}: rejoining and catching up…`
         ) : hold?.player === LOCAL_PLAYER ? (
           'Catching up…'
         ) : (

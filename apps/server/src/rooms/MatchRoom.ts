@@ -15,6 +15,7 @@ import {
   type EndReason,
   type Hold,
   type LobbyState,
+  type MatchSetup,
   type Relay,
   type ServerMessages,
   type Versions,
@@ -63,6 +64,8 @@ export class MatchRoom extends Room {
   /** Each session's start slot: its seat in the lobby and, from it, its player id. */
   private readonly seats = new Map<string, number>();
   private relay: Relay | null = null;
+  /** What the running match was built from, for a page that has to build it again. */
+  private match: { setup: MatchSetup; mapId: string } | null = null;
   private readonly fingerprints = new Map<string, string>();
   private paused: PlayerId | null = null;
   private readonly dropped = new Map<PlayerId, number>();
@@ -103,6 +106,7 @@ export class MatchRoom extends Room {
       this.paused = message.paused === true ? humanPlayerId(slot) : null;
       this.announceHold();
     });
+    this.on('rejoin', (slot, message, client) => this.onRejoin(slot, message, client));
     this.on('since', (_slot, message, client) => {
       if (!this.relay || !isObject(message)) return;
       for (const tick of this.relay.since(Number(message.tick))) client.send('tick', tick);
@@ -115,16 +119,18 @@ export class MatchRoom extends Room {
     if (origin && config.allowedOrigins.length > 0 && !config.allowedOrigins.includes(origin)) {
       throw new ServerError(4003, 'origin');
     }
-    const theirs = versionsOf(options);
-    if (
-      !theirs ||
-      theirs.protocol !== this.versions.protocol ||
-      theirs.build !== this.versions.build ||
-      theirs.save !== this.versions.save
-    ) {
-      throw new ServerError(4001, 'version');
-    }
+    if (!this.sameVersions(options)) throw new ServerError(4001, 'version');
     return true;
+  }
+
+  private sameVersions(options: unknown): boolean {
+    const theirs = versionsOf(options);
+    return (
+      theirs !== null &&
+      theirs.protocol === this.versions.protocol &&
+      theirs.build === this.versions.build &&
+      theirs.save === this.versions.save
+    );
   }
 
   override onJoin(client: Client) {
@@ -227,13 +233,27 @@ export class MatchRoom extends Room {
     const start = lobbySetup(this.lobby);
     if (!start.ok) return client.send('refused', { why: start.why });
     this.phase = 'loading';
+    this.match = { setup: start.setup, mapId: this.lobby.mapId };
     void this.lock();
     for (const each of this.clients) {
       const mine = this.seats.get(each.sessionId);
       if (mine === undefined) continue;
       const you = humanPlayerId(mine);
-      each.send('start', { setup: start.setup, mapId: this.lobby.mapId, you });
+      each.send('start', { ...this.match, you });
     }
+  }
+
+  /**
+   * A reconnected page that has lost the match. A reconnect skips `onAuth`, so the build
+   * is compared here.
+   */
+  private onRejoin(slot: number, message: unknown, client: Client) {
+    if (!this.sameVersions(message)) return client.send('refused', { why: 'version' });
+    const you = humanPlayerId(slot);
+    const replay = this.phase === 'running' && this.relay?.rejoin(you);
+    if (!replay || !this.match) return client.send('refused', { why: 'over' });
+    client.send('replay', { ...this.match, you, ...replay, hold: this.hold() });
+    this.announceHold();
   }
 
   private onLoaded(client: Client, message: unknown) {
@@ -253,6 +273,8 @@ export class MatchRoom extends Room {
       const [player, until] = drop;
       return { kind: 'dropped', player, seconds: Math.ceil((until - Date.now()) / 1000) };
     }
+    const rejoining = this.relay?.rejoining();
+    if (rejoining) return { kind: 'rejoining', player: rejoining };
     if (this.paused) return { kind: 'paused', by: this.paused };
     const behind = this.relay?.behind();
     return behind ? { kind: 'behind', player: behind } : null;

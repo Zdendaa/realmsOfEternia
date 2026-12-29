@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTickQueue } from './lockstep.js';
+import { createTickQueue, replayTicks } from './lockstep.js';
 import { HASH_EVERY, MAX_LAG_TICKS } from './messages.js';
 import { createRelay } from './relay.js';
 
@@ -70,6 +70,33 @@ describe('the tick relay', () => {
     relay.progress('p1', HASH_EVERY, 'a');
     relay.progress('p2', HASH_EVERY, 'b');
     expect(relay.leave('p3')).toBe(HASH_EVERY);
+  });
+
+  it('hands a reloaded page the whole match and waits until it has run it', () => {
+    const relay = createRelay(['p1', 'p2']);
+    relay.tick();
+    relay.command('p1', move);
+    relay.tick();
+    for (let i = 2; i < HASH_EVERY; i++) relay.tick();
+    relay.progress('p1', HASH_EVERY, 'a');
+    relay.progress('p2', HASH_EVERY, 'a');
+    relay.command('p1', move);
+    const replay = relay.rejoin('p2');
+    expect(replay).toEqual({
+      upTo: HASH_EVERY,
+      commands: [{ n: 2, commands: [{ issuer: 'p1', command: move }] }],
+    });
+    expect(replayTicks(replay?.upTo ?? 0, replay?.commands ?? [])).toEqual(relay.since(0));
+    expect(relay.rejoining()).toBe('p2');
+    relay.progress('p2', 10);
+    expect(relay.rejoining()).toBe('p2');
+    // Held against what was agreed before the reload.
+    expect(relay.progress('p2', HASH_EVERY, 'a')).toBeNull();
+    expect(relay.progress('p2', HASH_EVERY, 'b')).toBe(HASH_EVERY);
+    expect(relay.rejoining()).toBeNull();
+    // What was ordered meanwhile goes into the next tick.
+    expect(relay.tick().commands).toHaveLength(1);
+    expect(relay.rejoin('p3')).toBeNull();
   });
 
   it('refuses reports about ticks that have not happened', () => {

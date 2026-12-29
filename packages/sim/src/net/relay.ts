@@ -17,13 +17,19 @@ export function createRelay(players: readonly PlayerId[]) {
   const log = new Map<number, readonly IssuedCommand[]>();
   const reached = new Map<PlayerId, number>(players.map((player) => [player, 0]));
   const hashes = new Map<number, Map<PlayerId, string>>();
+  /** The hash everyone agreed on at each checkpoint, to hold a replay against. */
+  const agreed = new Map<number, string>();
+  /** Who is running the match again from the start: no tick until they have. */
+  const rejoining = new Set<PlayerId>();
   const tickAt = (at: number): TickMessage => ({ n: at, commands: log.get(at) ?? [] });
   /** Compares a checkpoint once everyone still playing has reported it: true if they differ. */
   const differs = (at: number): boolean => {
     const seen = hashes.get(at);
     if (!seen || seen.size < reached.size) return false;
     hashes.delete(at);
-    return new Set(seen.values()).size > 1;
+    const [first, ...others] = new Set(seen.values());
+    if (others.length === 0 && first !== undefined) agreed.set(at, first);
+    return others.length > 0;
   };
 
   return {
@@ -59,7 +65,10 @@ export function createRelay(players: readonly PlayerId[]) {
       const before = reached.get(player);
       if (before === undefined || !Number.isInteger(at) || at > n) return null;
       reached.set(player, Math.max(before, at));
+      if (at === n) rejoining.delete(player);
       if (typeof hash !== 'string' || at % HASH_EVERY !== 0) return null;
+      const known = agreed.get(at);
+      if (known !== undefined) return known === hash ? null : at;
       const seen = hashes.get(at) ?? new Map<PlayerId, string>();
       seen.set(player, hash);
       hashes.set(at, seen);
@@ -72,6 +81,7 @@ export function createRelay(players: readonly PlayerId[]) {
      */
     leave(player: PlayerId): number | null {
       if (!reached.delete(player)) return null;
+      rejoining.delete(player);
       // Whatever they ordered just before still counts; the surrender comes after it.
       queue.push({ issuer: player, command: { type: 'surrender' } });
       let desync: number | null = null;
@@ -80,6 +90,22 @@ export function createRelay(players: readonly PlayerId[]) {
         if (differs(at)) desync ??= at;
       }
       return desync;
+    },
+    /**
+     * `player`'s page was loaded again and has nothing: everything it needs to run the
+     * match up to now. Ticks should wait (`rejoining`) until it reports having got there.
+     * Null for who isn't playing.
+     */
+    rejoin(player: PlayerId): { upTo: number; commands: TickMessage[] } | null {
+      if (!reached.has(player)) return null;
+      reached.set(player, 0);
+      if (n > 0) rejoining.add(player);
+      return { upTo: n, commands: [...log.keys()].map(tickAt) };
+    },
+    /** Who is still replaying, if anyone. */
+    rejoining(): PlayerId | null {
+      const [player] = rejoining;
+      return player ?? null;
     },
     /** Every tick after `after`, again. */
     since(after: number): TickMessage[] {

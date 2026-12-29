@@ -140,7 +140,7 @@ describe('lockstep over a real server', () => {
     expect(host.seen.desync).toBeNull();
     expect(host.seen.ended).toBeNull();
     await host.room.leave();
-    await until(() => friend.seen.state?.outcome.p1, 'the surrender of who left');
+    await until(() => friend.seen.gone.length > 0 && friend.seen.state?.outcome.p1, 'who left');
     expect(friend.seen.gone).toEqual(['p1']);
     expect(friend.seen.ended).toBeNull();
     await friend.room.leave();
@@ -255,6 +255,132 @@ describe('lockstep over a real server', () => {
     } finally {
       MatchRoom.reconnectSeconds = 120;
     }
+  }, 60_000);
+
+  it('rejoins a reloaded page mid-match, with orders waiting', async () => {
+    MatchRoom.tickMs = 5;
+    const { host, friend } = await start();
+    const giveA = orders(5, host);
+    const giveB = orders(6, friend);
+    for (let at = 40; at <= 400; at += 40) {
+      await until(() => reached(friend) >= at, `tick ${at}`);
+      giveA();
+      giveB();
+    }
+    const stop = { type: 'stop', unitIds: [1] };
+    // Sent just before the reload, and while the page is away.
+    friend.command(stop);
+    friend.command(stop);
+    const token = friend.unload();
+    await until(() => host.seen.hold?.kind === 'dropped', 'the host to wait');
+    const before = host.seen.commands.length;
+    for (let i = 0; i < 5; i++) host.command(stop);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    const again = headlessClient(URL);
+    await again.rejoin(token);
+    await until(() => again.seen.replayed !== null, 'the replay');
+    expect(again.seen.replayed).toBeGreaterThanOrEqual(400);
+    await until(() => reached(host) > reached(friend) + 200, 'the match to go on');
+    await until(() => reached(again) >= reached(host) - 5, 'the rejoined to keep up');
+    const upTo = Math.min(reached(again), reached(host));
+    expect(host.seen.commands.length).toBeGreaterThanOrEqual(before + 5);
+    const run = (c: HeadlessClient) =>
+      c.seen.commands.filter((line) => Number(line.split(' ')[0]) <= upTo);
+    expect(run(again)).toEqual(run(host));
+    // Every checkpoint from the first tick: replayed and live.
+    compare(host, again, upTo);
+    expect(host.seen.desync).toBeNull();
+    expect(host.seen.ended).toBeNull();
+    await host.room.leave();
+    await again.room.leave();
+  }, 120_000);
+
+  it('rejoins after a short drop and then a reload', async () => {
+    MatchRoom.tickMs = 5;
+    const { host, friend } = await start();
+    await until(() => reached(friend) > 60, 'the match to run');
+    const first = friend.room.reconnectionToken;
+    friend.drop();
+    await until(() => host.seen.hold?.kind === 'dropped', 'the host to wait');
+    await until(() => !host.seen.hold, 'the friend to come back');
+    await until(() => friend.room.reconnectionToken !== first, 'a new token');
+    const token = friend.unload();
+    await until(() => host.seen.hold?.kind === 'dropped', 'the host to wait again');
+    const again = headlessClient(URL);
+    await again.rejoin(token);
+    await until(() => again.seen.replayed !== null, 'the replay');
+    await until(() => reached(host) > (again.seen.replayed ?? 0) + 100, 'the match to go on');
+    expect(host.seen.ended).toBeNull();
+    await host.room.leave();
+    await again.room.leave();
+  }, 60_000);
+
+  it('rejoins a match that was decided meanwhile, and one the others have left', async () => {
+    MatchRoom.tickMs = 2;
+    const [host, second, third] = await three();
+    await until(() => reached(third) > 60, 'the match to run');
+    host.command({ type: 'surrender' });
+    second.command({ type: 'surrender' });
+    await until(() => third.seen.state?.outcome.p3, 'the win');
+    const token = third.unload();
+    await until(() => host.seen.hold?.kind === 'dropped', 'the others to wait');
+    await host.room.leave();
+    await second.room.leave();
+    const again = headlessClient(URL);
+    await again.rejoin(token);
+    await until(() => again.seen.replayed !== null, 'the replay');
+    expect(again.seen.state?.outcome.p3?.result).toBe('won');
+    expect(again.seen.state?.outcome.p1?.result).toBe('lost');
+    expect(again.seen.desync).toBeNull();
+    await again.room.leave();
+    // Everybody has left: the room is gone.
+    await expect(headlessClient(URL).rejoin(again.room.reconnectionToken)).rejects.toThrow();
+  }, 60_000);
+
+  it('refuses a rejoin by another build, after the seat was given up, or after a desync', async () => {
+    MatchRoom.tickMs = 2;
+    const { host, friend } = await start();
+    await until(() => reached(friend) > 60, 'the match to run');
+    const stale = headlessClient(URL);
+    await stale.rejoin(friend.unload(), { ...VERSIONS, build: 'new' });
+    await until(() => stale.refused.length > 0, 'the refusal');
+    expect(stale.refused).toEqual(['version']);
+    expect(stale.seen.replayed).toBeNull();
+    await stale.room.leave();
+    await until(() => host.seen.state?.outcome.p2, 'the surrender of who gave up');
+    await host.room.leave();
+
+    MatchRoom.reconnectSeconds = 1;
+    try {
+      const late = await start();
+      await until(() => reached(late.friend) > 60, 'the match to run');
+      const token = late.friend.unload();
+      await until(() => late.host.seen.gone.includes('p2'), 'the seat to be given up');
+      await expect(headlessClient(URL).rejoin(token)).rejects.toThrow();
+      await late.host.room.leave();
+    } finally {
+      MatchRoom.reconnectSeconds = 120;
+    }
+  }, 60_000);
+
+  it('stops the match when a replay comes out differently', async () => {
+    MatchRoom.tickMs = 2;
+    const { host, friend } = await start();
+    await until(() => reached(friend) > 160, 'the match to run');
+    const tamper = (state: GameState): GameState => {
+      const stock = state.stocks.p2;
+      return state.tick === 20 && stock
+        ? { ...state, stocks: { ...state.stocks, p2: { ...stock, wood: stock.wood + 1 } } }
+        : state;
+    };
+    const again = headlessClient(URL, { tamper });
+    await again.rejoin(friend.unload());
+    await until(() => host.seen.ended, 'the end');
+    expect(host.seen.ended?.reason).toBe('desync');
+    expect(host.seen.desync).toBe(50);
+    await host.room.leave();
+    await again.room.leave();
   }, 60_000);
 
   it('refuses another build and a wrong code', async () => {
