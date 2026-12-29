@@ -2,7 +2,7 @@ import { VERSIONS } from '../../net/config';
 import type { RejoinEntry } from '../../net/rejoin';
 import { abandonGame, rejoinGame, useNetStore } from '../../net/session';
 
-/** The first screen when this browser left a friend match that may still be running. */
+/** The first screen when this browser left a network match that may still be running. */
 export function RejoinOffer({ entry, onDone }: { entry: RejoinEntry; onDone: () => void }) {
   const phase = useNetStore((s) => s.phase);
   const waking = useNetStore((s) => s.waking);
@@ -21,7 +21,7 @@ export function RejoinOffer({ entry, onDone }: { entry: RejoinEntry; onDone: () 
     <main className="setup">
       <section className="hud-panel setup-panel">
         <h1>Realms of Eternia</h1>
-        <h2>Your match with a friend is still open</h2>
+        <h2>Your multiplayer match is still open</h2>
         {outdated ? (
           <p>The game has been updated since, so this page can’t go on with that match.</p>
         ) : (

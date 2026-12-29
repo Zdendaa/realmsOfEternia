@@ -24,6 +24,8 @@ import {
 } from '@roe/sim';
 import { create } from 'zustand';
 import { SERVER_URL, VERSIONS } from './config';
+import { httpUrl } from './games';
+import { savedNickname } from './nickname';
 import { holdSeat, rejoinSeats, seatKey, type RejoinEntry } from './rejoin';
 
 /** A free host sleeps when unused and takes about a minute to wake. */
@@ -51,7 +53,10 @@ interface NetState {
   /** False while this page is reconnecting. */
   connected: boolean;
   /** `lost`: the server itself is gone. */
-  ended: { reason: EndReason | 'lost'; player?: PlayerId } | null;
+  /** `slow`: the server gave this page's seat up because it didn't keep up. */
+  ended: { reason: EndReason | 'lost' | 'slow'; player?: PlayerId } | null;
+  /** In a public game: the pauses this player has left; null: no limit. */
+  pausesLeft: number | null;
   /** The last player who left the running match for good, and when. */
   gone: { player: PlayerId; since: number } | null;
   desync: number | null;
@@ -78,6 +83,7 @@ export const useNetStore = create<NetState>()(() => ({
   hold: null,
   connected: true,
   ended: null,
+  pausesLeft: null,
   gone: null,
   desync: null,
   replay: null,
@@ -153,7 +159,11 @@ function forget() {
 
 const PROBLEMS: Readonly<Record<string, string>> = {
   version:
-    'You and your friend have different versions of the game. Both of you: update, then the host makes a new game.',
+    'You and the host have different versions of the game. Everyone: update, then the host makes a new game.',
+  kicked: 'The host has removed you from that game.',
+  busy: 'The server has no room for another game right now. Try again later.',
+  limit: 'You have too many games open already. Close one first.',
+  idle: 'The game was closed: nothing happened in its lobby for a long time.',
   full: 'That game has no free seat.',
   started: 'That game has already started.',
   origin: 'The server doesn’t accept this web address.',
@@ -169,7 +179,7 @@ function problemOf(error: unknown): string {
     return PROBLEMS.over as string;
   }
   if (/not found|locked|invalid room/i.test(text)) {
-    return awaitingReplay ? (PROBLEMS.over as string) : 'No open game has that code.';
+    return awaitingReplay ? (PROBLEMS.over as string) : 'No open game has that code any more.';
   }
   return 'The server can’t be reached. Check your connection and try again.';
 }
@@ -184,7 +194,7 @@ class Unreachable extends Error {}
 /** Waits until the server answers its health check. */
 async function wake(url: string) {
   const local = isLocal(url);
-  const health = `${url.replace(/^ws/, 'http').replace(/\/$/, '')}/health`;
+  const health = httpUrl('/health', url);
   const slow = local ? undefined : setTimeout(() => useNetStore.setState({ waking: true }), 2500);
   const end = Date.now() + (local ? LOCAL_MS : WAKE_MS);
   try {
@@ -230,14 +240,32 @@ function listen(joined: Room) {
     } else if (useNetStore.getState().phase === 'playing') return;
     useNetStore.setState({ phase: 'lobby', lobby, you, problem: null });
   });
+  /** The server is about to close the connection on purpose: nothing to recover. */
+  const shut = () => {
+    joined.reconnection.enabled = false;
+    awaitingReplay = false;
+    room = null;
+    forget();
+  };
+  const toMenu = (problem: string) =>
+    useNetStore.setState({ phase: 'idle', lobby: null, code: '', problem });
+  on('kicked', ({ why }) => {
+    const playing = useNetStore.getState().phase === 'playing';
+    shut();
+    window.removeEventListener('beforeunload', warnBeforeLeaving);
+    if (why === 'slow' && playing) useNetStore.setState({ ended: { reason: 'slow' } });
+    else toMenu(PROBLEMS.kicked as string);
+  });
+  on('closed', () => {
+    shut();
+    toMenu(PROBLEMS.idle as string);
+  });
+  on('pauses', ({ left }) => useNetStore.setState({ pausesLeft: left }));
   on('rematch', ({ votes, seconds }) =>
     useNetStore.setState({ vote: { votes, seconds, since: Date.now() } }),
   );
   on('missed', () => {
-    // The server closes the connection next: that is no drop to recover from.
-    joined.reconnection.enabled = false;
-    room = null;
-    forget();
+    shut();
     window.removeEventListener('beforeunload', warnBeforeLeaving);
     useNetStore.setState({ missed: true, vote: null });
   });
@@ -257,7 +285,7 @@ function listen(joined: Room) {
     useNetStore.setState({ going: true });
     hold(joined.roomId, starting);
   });
-  on('replay', ({ setup, mapId, you, upTo, commands, hold: held }) => {
+  on('replay', ({ setup, mapId, you, names, upTo, commands, hold: held }) => {
     if (!awaitingReplay) return;
     awaitingReplay = false;
     replay = replayTicks(upTo, commands);
@@ -265,7 +293,7 @@ function listen(joined: Room) {
     window.addEventListener('beforeunload', warnBeforeLeaving);
     useNetStore.setState({
       phase: 'playing',
-      start: { setup, mapId, you },
+      start: { setup, mapId, you, names },
       replay: { done: 0, total: upTo },
       going: true,
       hold: held && { ...held, since: Date.now() },
@@ -328,10 +356,12 @@ async function connect(enter: (client: Client) => Promise<Room>) {
   }
 }
 
-export const hostGame = () => connect((client) => client.create(ROOM_NAME, { versions: VERSIONS }));
+const joinOptions = () => ({ versions: VERSIONS, name: savedNickname() });
+
+export const hostGame = () => connect((client) => client.create(ROOM_NAME, joinOptions()));
 
 export const joinGame = (code: string) =>
-  connect((client) => client.joinById(code.trim().toUpperCase(), { versions: VERSIONS }));
+  connect((client) => client.joinById(code.trim().toUpperCase(), joinOptions()));
 
 /** Takes back the seat of a match this browser was in, after a reload or a closed tab. */
 export async function rejoinGame(entry: RejoinEntry) {

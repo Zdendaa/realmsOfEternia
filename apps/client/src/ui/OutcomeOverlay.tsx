@@ -23,9 +23,10 @@ const factionName = (id: string) => FACTION_OPTIONS.find(([value]) => value === 
 function ResultTable() {
   const outcome = useGameStore((s) => s.state.outcome);
   const stats = useGameStore((s) => s.state.stats);
-  const rows = resultRows(seats, { outcome, stats }, LOCAL_PLAYER);
+  const names = useNetStore((s) => s.start?.names);
+  const rows = resultRows(seats, { outcome, stats }, LOCAL_PLAYER, names);
   const winners = winnersOf(seats, { outcome, stats }).map((player) =>
-    seatName(seats, player, LOCAL_PLAYER),
+    seatName(seats, player, LOCAL_PLAYER, names),
   );
   const length = Math.max(...rows.map((row) => row.at ?? 0));
   return (

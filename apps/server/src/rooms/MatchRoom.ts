@@ -9,18 +9,26 @@ import {
 import { MAX_PLAYERS, SIMULATION_TICK_MS, type PlayerId } from '@roe/shared';
 import {
   applyLobbyAction,
+  cleanName,
   createLobby,
   createRelay,
   humanPlayerId,
   joinLobby,
+  IDLE_LOBBY_SECONDS,
   leaveLobby,
+  LOADING_SECONDS,
+  lobbyNames,
   lobbySetup,
+  lobbySummary,
   NET_PROTOCOL,
+  PAUSE_SECONDS,
+  PUBLIC_PAUSES,
   parseLobbyAction,
   readyUp,
   RECONNECT_SECONDS,
   rematchLobby,
   REMATCH_SECONDS,
+  STALL_SECONDS,
   type ClientMessages,
   type EndReason,
   type Hold,
@@ -56,10 +64,12 @@ function versionsOf(options: unknown): Versions | null {
 
 type Phase = 'lobby' | 'loading' | 'running' | 'over';
 
+const nameOf = (options: unknown) => cleanName(isObject(options) ? options.name : '');
+
 /**
  * One game: a lobby, then a lockstep relay, and after a rematch vote the lobby again (`createRelay`). The room never runs the
  * simulation. Who a client is comes from its network session, never from a message. The
- * room's id is the code a friend types to join.
+ * room's id is the code people type to join; a public lobby is also listed (`GET /games`).
  */
 export class MatchRoom extends Room {
   /** Milliseconds between ticks; tests run faster. */
@@ -69,6 +79,16 @@ export class MatchRoom extends Room {
 
   /** How long a rematch vote and the way back to the lobby may take; tests wait less. */
   static rematchSeconds = REMATCH_SECONDS;
+  /** The limits of `messages.ts`; tests wait less. */
+  static idleSeconds = IDLE_LOBBY_SECONDS;
+  static loadingSeconds = LOADING_SECONDS;
+  static stallSeconds = STALL_SECONDS;
+  static pauseSeconds = PAUSE_SECONDS;
+  static maxRooms = config.maxRooms;
+  static maxRoomsPerAddress = config.maxRoomsPerAddress;
+
+  /** Every room there is, with the address that opened it. */
+  private static readonly rooms = new Map<MatchRoom, string | null>();
 
   override maxClients = MAX_PLAYERS;
   private phase: Phase = 'lobby';
@@ -78,7 +98,21 @@ export class MatchRoom extends Room {
   private readonly seats = new Map<string, number>();
   private relay: Relay | null = null;
   /** What the running match was built from, for a page that has to build it again. */
-  private match: { setup: MatchSetup; mapId: string } | null = null;
+  private match: {
+    setup: MatchSetup;
+    mapId: string;
+    names: Record<PlayerId, string>;
+  } | null = null;
+  /** Where each session connected from, and who the host has sent away. */
+  private readonly addresses = new Map<string, string>();
+  private readonly banned = new Set<string>();
+  /** The running countdown of the lobby or the loading screen. */
+  private limit: { clear: () => void } | null = null;
+  /** Who the match is waiting for because they don't keep up, and since when. */
+  private stall: { player: PlayerId; at: number; since: number } | null = null;
+  /** When a pause of a public game ends by itself, and what each slot has left. */
+  private pauseEnds: number | null = null;
+  private readonly pausesUsed = new Map<number, number>();
   private readonly fingerprints = new Map<string, string>();
   private paused: PlayerId | null = null;
   private readonly dropped = new Map<PlayerId, number>();
@@ -100,13 +134,16 @@ export class MatchRoom extends Room {
     if (!versions || versions.protocol !== NET_PROTOCOL) {
       throw new ServerError(4001, 'version');
     }
+    if (MatchRoom.rooms.size >= MatchRoom.maxRooms) throw new ServerError(4005, 'busy');
+    MatchRoom.rooms.set(this, null);
     this.versions = versions;
     let code = randomCode();
     while ((await matchMaker.query({ roomId: code })).length > 0) code = randomCode();
     this.roomId = code;
-    // Joined by code only.
+    // Joined by code only, until the host makes it public.
     await this.setPrivate();
-    this.lobby = createLobby(Math.floor(Math.random() * 1_000_000));
+    this.lobby = createLobby(Math.floor(Math.random() * 1_000_000), undefined, nameOf(options));
+    this.expireIdle();
 
     this.on('lobby', (slot, message, client) => this.onLobby(slot, message, client));
     this.on('loaded', (_slot, message, client) => this.onLoaded(client, message));
@@ -125,9 +162,10 @@ export class MatchRoom extends Room {
       );
       this.checkSync(desync);
     });
-    this.on('pause', (slot, message) => {
+    this.on('pause', (slot, message, client) => {
       if (this.phase !== 'running' || !isObject(message)) return;
-      this.paused = message.paused === true ? humanPlayerId(slot) : null;
+      if (message.paused !== true) this.resume();
+      else if (!this.paused) this.pause(slot, client);
       this.announceHold();
     });
     this.on('rejoin', (slot, message, client) => this.onRejoin(slot, message, client));
@@ -148,12 +186,25 @@ export class MatchRoom extends Room {
     });
   }
 
-  override onAuth(_client: Client, options: unknown, context: AuthContext) {
+  override onDispose() {
+    MatchRoom.rooms.delete(this);
+  }
+
+  override onAuth(client: Client, options: unknown, context: AuthContext) {
     const origin = context.headers.get('origin');
     if (origin && config.allowedOrigins.length > 0 && !config.allowedOrigins.includes(origin)) {
       throw new ServerError(4003, 'origin');
     }
     if (!this.sameVersions(options)) throw new ServerError(4001, 'version');
+    const address = String(context.ip ?? '');
+    if (this.banned.has(address)) throw new ServerError(4007, 'kicked');
+    // The first to come is who opened the room.
+    if (MatchRoom.rooms.get(this) === null) {
+      const theirs = [...MatchRoom.rooms.values()].filter((other) => other === address);
+      if (theirs.length >= MatchRoom.maxRoomsPerAddress) throw new ServerError(4006, 'limit');
+      MatchRoom.rooms.set(this, address);
+    }
+    this.addresses.set(client.sessionId, address);
     return true;
   }
 
@@ -167,16 +218,17 @@ export class MatchRoom extends Room {
     );
   }
 
-  override onJoin(client: Client) {
+  override onJoin(client: Client, options?: unknown) {
     if (this.phase !== 'lobby') throw new ServerError(4002, 'started');
     let slot = this.lobby.host;
     if (this.seats.size > 0) {
-      const joined = joinLobby(this.lobby);
+      const joined = joinLobby(this.lobby, nameOf(options));
       if (!joined) throw new ServerError(4002, 'full');
       this.lobby = joined.lobby;
       slot = joined.slot;
     }
     this.seats.set(client.sessionId, slot);
+    this.expireIdle();
     // The joiner's handlers aren't attached yet: send once the join has gone out.
     this.clock.setTimeout(() => this.sendLobby(), 0);
     console.log(`[match ${this.roomId}] ${humanPlayerId(slot)} joined`);
@@ -227,6 +279,7 @@ export class MatchRoom extends Room {
     console.log(`[match ${this.roomId}] ${humanPlayerId(slot)} left`);
     if (this.phase === 'lobby') {
       this.lobby = leaveLobby(this.lobby, slot);
+      this.expireIdle();
       this.sendLobby();
     } else if (this.phase === 'loading') {
       this.end('left', humanPlayerId(slot));
@@ -238,7 +291,7 @@ export class MatchRoom extends Room {
   /** Takes a player out of a running match. */
   private drop(player: PlayerId, relay: Relay) {
     this.dropped.delete(player);
-    if (this.paused === player) this.paused = null;
+    if (this.paused === player) this.resume();
     const desync = relay.leave(player);
     this.say('gone', { player });
     this.checkSync(desync);
@@ -274,16 +327,102 @@ export class MatchRoom extends Room {
   private closeVote() {
     for (const [sessionId, slot] of [...this.seats]) {
       if (this.votes.has(slot)) continue;
-      this.seats.delete(sessionId);
-      this.dropped.delete(humanPlayerId(slot));
-      const client = this.clients.find((c) => c.sessionId === sessionId);
-      if (client && !this.holds.has(slot)) {
-        client.send('missed', {});
-        client.leave();
-      } else this.holds.get(slot)?.reject(new ServerError(4004, 'rematch'));
-      this.holds.delete(slot);
+      this.evict(sessionId, slot, (client) => client.send('missed', {}));
     }
     this.countVotes();
+  }
+
+  /** Takes a seat away: whoever holds it is told why and disconnected. */
+  private evict(sessionId: string, slot: number, tell: (client: Client) => void) {
+    this.seats.delete(sessionId);
+    this.returning.delete(slot);
+    this.votes.delete(slot);
+    this.dropped.delete(humanPlayerId(slot));
+    const client = this.clients.find((c) => c.sessionId === sessionId);
+    const held = this.holds.get(slot);
+    this.holds.delete(slot);
+    if (held) held.reject(new ServerError(4004, 'gone'));
+    else if (client) {
+      tell(client);
+      client.leave();
+    }
+  }
+
+  private sessionOf(slot: number): string | undefined {
+    return [...this.seats].find(([, taken]) => taken === slot)?.[0];
+  }
+
+  /** (Re)starts the countdown after which an untouched lobby closes. */
+  private expireIdle() {
+    this.limit?.clear();
+    this.limit = this.clock.setTimeout(() => {
+      if (this.phase !== 'lobby') return;
+      // Nobody is to be seated or told about anybody leaving any more.
+      this.phase = 'over';
+      this.say('closed', {});
+      void this.disconnect();
+    }, MatchRoom.idleSeconds * 1000);
+  }
+
+  /** Ends the match if somebody hasn't built it in time. */
+  private expireLoading() {
+    this.limit?.clear();
+    this.limit = this.clock.setTimeout(() => {
+      if (this.phase !== 'loading') return;
+      const late = [...this.seats].find(([sessionId]) => !this.fingerprints.has(sessionId));
+      this.end('left', late && humanPlayerId(late[1]));
+    }, MatchRoom.loadingSeconds * 1000);
+  }
+
+  /** A public game limits how often and how long each person may stop it. */
+  private pause(slot: number, client: Client) {
+    if (this.lobby.public) {
+      const used = this.pausesUsed.get(slot) ?? 0;
+      if (used >= PUBLIC_PAUSES) return client.send('pauses', { left: 0 });
+      this.pausesUsed.set(slot, used + 1);
+      this.pauseEnds = Date.now() + MatchRoom.pauseSeconds * 1000;
+      client.send('pauses', { left: PUBLIC_PAUSES - used - 1 });
+    }
+    this.paused = humanPlayerId(slot);
+  }
+
+  private resume() {
+    this.paused = null;
+    this.pauseEnds = null;
+  }
+
+  /**
+   * Who doesn't keep up (or never finishes catching up) for too long is counted as having
+   * left, so the others aren't held for good.
+   */
+  private dropStalled() {
+    const hold = this.hold();
+    if (!this.relay || (hold?.kind !== 'behind' && hold?.kind !== 'rejoining')) {
+      this.stall = null;
+      return;
+    }
+    // A replay takes long for a long match: only standing still counts there.
+    const at = hold.kind === 'rejoining' ? this.relay.reached(hold.player) : 0;
+    if (this.stall?.player !== hold.player || at > this.stall.at) {
+      this.stall = { player: hold.player, at, since: Date.now() };
+      return;
+    }
+    if (Date.now() - this.stall.since < MatchRoom.stallSeconds * 1000) return;
+    this.stall = null;
+    const slot = [...this.seats.values()].find((s) => humanPlayerId(s) === hold.player);
+    const sessionId = slot === undefined ? undefined : this.sessionOf(slot);
+    if (slot === undefined || sessionId === undefined) return;
+    this.evict(sessionId, slot, (client) => client.send('kicked', { why: 'slow' }));
+    this.drop(hold.player, this.relay);
+  }
+
+  /** Keeps the list of public games in step with the lobby. */
+  private publish() {
+    const listed = this.phase === 'lobby' && this.lobby.public === true;
+    void this.setMatchmaking({
+      private: !listed,
+      metadata: listed ? { ...lobbySummary(this.lobby), versions: this.versions } : {},
+    });
   }
 
   private backToLobby() {
@@ -294,7 +433,9 @@ export class MatchRoom extends Room {
     this.phase = 'lobby';
     this.relay = null;
     this.match = null;
-    this.paused = null;
+    this.resume();
+    this.stall = null;
+    this.pausesUsed.clear();
     this.sentHold = 'null';
     this.fingerprints.clear();
     this.dropped.clear();
@@ -305,7 +446,9 @@ export class MatchRoom extends Room {
     const seed = Math.floor(Math.random() * 1_000_000);
     this.lobby = rematchLobby(this.lobby, present, seed);
     this.unchanged = true;
+    this.expireIdle();
     void this.unlock();
+    this.publish();
     this.say('again', {});
   }
 
@@ -331,6 +474,7 @@ export class MatchRoom extends Room {
 
   private sendLobby() {
     if (this.phase !== 'lobby') return;
+    this.publish();
     for (const client of this.clients) {
       const you = this.seats.get(client.sessionId);
       // Who is still on the finished match's page gets it after loading anew.
@@ -343,17 +487,31 @@ export class MatchRoom extends Room {
   private onLobby(slot: number, message: unknown, client: Client) {
     const action = parseLobbyAction(message);
     if (this.phase !== 'lobby' || !action) return;
+    // Looked up before the lobby forgets the seat.
+    const target = action.type === 'kick' ? this.sessionOf(action.slot) : undefined;
     const applied = applyLobbyAction(this.lobby, slot, action);
     if (!applied.ok) return client.send('refused', { why: applied.why });
     // A change of the match itself; asking to start too early is none.
-    if (action.type !== 'me' && applied.lobby !== this.lobby) this.unchanged = false;
+    const ofTheMatch = action.type !== 'me' && action.type !== 'public';
+    if (ofTheMatch && applied.lobby !== this.lobby) this.unchanged = false;
     this.lobby = applied.lobby;
+    this.expireIdle();
+    if (action.type === 'kick' && target !== undefined) {
+      const address = this.addresses.get(target);
+      // Not the host's own: they may share it (one household).
+      if (address !== undefined && address !== this.addresses.get(client.sessionId)) {
+        this.banned.add(address);
+      }
+      this.evict(target, action.slot, (kicked) => kicked.send('kicked', { why: 'host' }));
+    }
     if (action.type !== 'start') return this.sendLobby();
     const start = lobbySetup(this.lobby);
     if (!start.ok) return client.send('refused', { why: start.why });
     this.phase = 'loading';
-    this.match = { setup: start.setup, mapId: this.lobby.mapId };
+    this.match = { setup: start.setup, mapId: this.lobby.mapId, names: lobbyNames(this.lobby) };
     void this.lock();
+    this.publish();
+    this.expireLoading();
     for (const each of this.clients) {
       const mine = this.seats.get(each.sessionId);
       if (mine === undefined) continue;
@@ -376,6 +534,9 @@ export class MatchRoom extends Room {
     const replay = this.phase === 'running' && this.relay?.rejoin(you);
     if (!replay || !this.match) return client.send('refused', { why: 'over' });
     client.send('replay', { ...this.match, you, ...replay, hold: this.hold() });
+    if (this.lobby.public) {
+      client.send('pauses', { left: PUBLIC_PAUSES - (this.pausesUsed.get(slot) ?? 0) });
+    }
     this.announceHold();
     if (this.voteEnds) client.send('rematch', this.tally(this.voteEnds.at));
   }
@@ -386,6 +547,7 @@ export class MatchRoom extends Room {
     if (this.fingerprints.size < this.seats.size) return;
     if (new Set(this.fingerprints.values()).size > 1) return this.end('mismatch');
     this.phase = 'running';
+    this.limit?.clear();
     this.relay = createRelay([...this.seats.values()].sort().map(humanPlayerId));
     this.say('go', {});
     this.setSimulationInterval(() => this.tick(), MatchRoom.tickMs);
@@ -399,7 +561,11 @@ export class MatchRoom extends Room {
     }
     const rejoining = this.relay?.rejoining();
     if (rejoining) return { kind: 'rejoining', player: rejoining };
-    if (this.paused) return { kind: 'paused', by: this.paused };
+    if (this.paused) {
+      const ends = this.pauseEnds;
+      const left = ends === null ? {} : { seconds: Math.ceil((ends - Date.now()) / 1000) };
+      return { kind: 'paused', by: this.paused, ...left };
+    }
     const behind = this.relay?.behind();
     return behind ? { kind: 'behind', player: behind } : null;
   }
@@ -408,13 +574,15 @@ export class MatchRoom extends Room {
   private announceHold() {
     const hold = this.hold();
     // The countdown runs on the clients.
-    const key = JSON.stringify(hold?.kind === 'dropped' ? { ...hold, seconds: 0 } : hold);
+    const key = JSON.stringify(hold && 'seconds' in hold ? { ...hold, seconds: 0 } : hold);
     if (key !== this.sentHold) this.say('hold', { hold });
     this.sentHold = key;
   }
 
   private tick() {
     if (this.phase !== 'running' || !this.relay) return;
+    if (this.pauseEnds !== null && Date.now() >= this.pauseEnds) this.resume();
+    this.dropStalled();
     this.announceHold();
     if (this.sentHold === 'null') this.say('tick', this.relay.tick());
   }

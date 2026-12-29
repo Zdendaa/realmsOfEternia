@@ -4,10 +4,11 @@ import { useGameStore } from '../../state/gameStore';
 import { LOCAL_PLAYER } from '../../state/matchConfig';
 
 const TEXTS = {
-  left: 'Your friend left the match.',
+  left: 'Somebody left before the match could begin.',
   lost: 'The connection to the server was lost.',
-  desync: 'The two computers ended up with different games, so the match can’t go on.',
-  mismatch: 'The two computers built different worlds, so the match can’t start.',
+  slow: 'This computer fell too far behind, so the match goes on without you.',
+  desync: 'The computers ended up with different games, so the match can’t go on.',
+  mismatch: 'The computers built different worlds, so the match can’t start.',
 } as const;
 
 function download() {
@@ -32,10 +33,13 @@ export function NetEnded() {
     <div className="outcome-backdrop" role="dialog" aria-label="The match has ended">
       <section className="hud-panel outcome-panel">
         <h2>Match ended</h2>
-        <p className="outcome-lead">{TEXTS[ended.reason]} No winner.</p>
+        <p className="outcome-lead">
+          {TEXTS[ended.reason]}
+          {ended.reason !== 'slow' && ' No winner.'}
+        </p>
         {ended.reason === 'desync' && (
           <p className="outcome-lead">
-            This is a bug in the game. Please both download the report and keep it.
+            This is a bug in the game. Please download the report and keep it.
           </p>
         )}
         <div className="selection-action-row">

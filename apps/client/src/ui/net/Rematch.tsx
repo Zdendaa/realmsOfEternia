@@ -6,10 +6,11 @@ import { useSecondsLeft } from './useSecondsLeft';
 
 function Asked({ seconds, since }: { seconds: number; since: number }) {
   const votes = useNetStore((s) => s.vote?.votes ?? []);
+  const names = useNetStore((s) => s.start?.names);
   const left = useSecondsLeft(seconds, since);
   const others = votes
     .filter((player) => player !== LOCAL_PLAYER)
-    .map((player) => seatName(MATCH.setup.seats, player, LOCAL_PLAYER));
+    .map((player) => seatName(MATCH.setup.seats, player, LOCAL_PLAYER, names));
   return (
     <p className="outcome-lead" role="status">
       {others.length > 0 ? `${others.join(', ')} asked for a rematch. ` : ''}

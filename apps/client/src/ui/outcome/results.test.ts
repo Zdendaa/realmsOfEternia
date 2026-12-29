@@ -16,10 +16,11 @@ const seats = [human('p1', 0, 1, 'blue'), human('p2', 1, 1, 'red'), computer];
 describe('the result screen', () => {
   it('names seats as the local player knows them', () => {
     expect(seatName(seats, 'p1', 'p1')).toBe('You');
-    expect(seatName(seats, 'p2', 'p1')).toBe('Your friend');
+    expect(seatName(seats, 'p2', 'p1')).toBe('Red player');
     expect(seatName(seats, 'ai-2', 'p1')).toBe('Computer (Green)');
+    expect(seatName(seats, 'p2', 'p1', { p2: 'Mira' })).toBe('Mira');
     const three = [...seats.slice(0, 2), human('p3', 2, 3, 'green')];
-    expect(seatName(three, 'p2', 'p1')).toBe('Red player');
+    expect(seatName(three, 'p2', 'p1', { p2: 'Mira', p3: 'Mira' })).toBe('Mira (Red)');
   });
 
   it('is final only once every seat is decided', () => {
@@ -41,9 +42,9 @@ describe('the result screen', () => {
     } as const;
     expect(matchDecided(seats, state)).toBe(true);
     expect(winnersOf(seats, state)).toEqual(['p1', 'p2']);
-    const rows = resultRows(seats, state, 'p1');
+    const rows = resultRows(seats, state, 'p1', { p2: 'Mira' });
     expect(rows.map((r) => r.result)).toEqual(['Surrendered', 'Won', 'Defeated']);
-    expect(rows[1]).toMatchObject({ name: 'Your friend', soldiersTrained: 4, at: 900 });
+    expect(rows[1]).toMatchObject({ name: 'Mira', soldiersTrained: 4, at: 900 });
     expect(rows[0]?.soldiersTrained).toBe(0);
   });
 });

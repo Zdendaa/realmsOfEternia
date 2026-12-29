@@ -5,4 +5,7 @@ export const config = {
     .split(',')
     .map((origin) => origin.trim().replace(/\/$/, ''))
     .filter(Boolean),
+  /** Rooms the server holds at once, and how many of them one address may have opened. */
+  maxRooms: Number(process.env.MAX_ROOMS ?? 50),
+  maxRoomsPerAddress: Number(process.env.MAX_ROOMS_PER_ADDRESS ?? 3),
 } as const;

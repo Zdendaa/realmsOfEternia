@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyLobbyAction,
+  cleanName,
   createLobby,
   joinLobby,
   leaveLobby,
+  lobbyNames,
+  lobbySummary,
+  MAX_NAME_LENGTH,
   readyUp,
   rematchLobby,
   lobbySetup,
@@ -144,5 +148,46 @@ describe('the lobby after a match', () => {
     expect(alone.slots[0]).toEqual({ kind: 'open' });
     expect(alone.host).toBe(1);
     expect(readyUp(alone, 0)).toBe(alone);
+  });
+});
+
+describe('a lobby with strangers', () => {
+  it('cleans nicknames', () => {
+    expect(cleanName('  Mira \n  the   Bold ')).toBe('Mira the Bold');
+    expect(cleanName('a\u0000b\u200bc\u202e')).toBe('abc');
+    expect(cleanName('x'.repeat(40))).toHaveLength(MAX_NAME_LENGTH);
+    expect([...cleanName('🐉'.repeat(40))]).toHaveLength(MAX_NAME_LENGTH);
+    expect(cleanName('   ')).toBe('');
+    expect(cleanName(42)).toBe('');
+  });
+
+  it('lets only the host make it public or send somebody away', () => {
+    const lobby = joinLobby(createLobby(1, undefined, 'Ann'), 'Ben')?.lobby;
+    if (!lobby) throw new Error('no seat');
+    expect(lobbyNames(lobby)).toEqual({ p1: 'Ann', p2: 'Ben' });
+    expect(applyLobbyAction(lobby, 1, { type: 'public', on: true }).ok).toBe(false);
+    expect(applyLobbyAction(lobby, 1, { type: 'kick', slot: 0 }).ok).toBe(false);
+    expect(applyLobbyAction(lobby, 0, { type: 'kick', slot: 0 }).ok).toBe(false);
+    expect(applyLobbyAction(lobby, 0, { type: 'kick', slot: 2 }).ok).toBe(false);
+    expect(apply(lobby, 0, { type: 'public', on: true }).public).toBe(true);
+    const after = apply(lobby, 0, { type: 'kick', slot: 1 });
+    expect(after.slots[1]).toEqual({ kind: 'open' });
+    expect(parseLobbyAction({ type: 'kick', slot: 1.5 })).toBeNull();
+    expect(parseLobbyAction({ type: 'public', on: 'yes' })).toBeNull();
+  });
+
+  it('summarizes what the list of games shows', () => {
+    let lobby = createLobby(1, undefined, 'Ann');
+    lobby = apply(lobby, 0, { type: 'slot', slot: 2, kind: 'ai', difficulty: 'hard' });
+    expect(lobbySummary(lobby)).toEqual({
+      mapId: lobby.mapId,
+      host: 'Ann',
+      seats: [
+        { kind: 'human', name: 'Ann', faction: 'human', team: 1 },
+        { kind: 'open' },
+        { kind: 'ai', faction: 'human', team: 3, difficulty: 'hard' },
+      ],
+      raids: false,
+    });
   });
 });

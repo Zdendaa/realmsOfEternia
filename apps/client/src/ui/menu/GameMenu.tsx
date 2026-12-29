@@ -60,12 +60,18 @@ function Quit() {
   );
 }
 
-/** A match with a friend: pausing stops it for both; leaving gives it up. */
-function PauseBoth() {
+/** A network match: pausing stops it for everyone; a public game limits how often. */
+function PauseAll() {
   const paused = useNetStore((s) => s.hold?.kind === 'paused');
+  const left = useNetStore((s) => s.pausesLeft);
   return (
-    <button type="button" className="selection-action" onClick={() => netGame.setPaused(!paused)}>
-      {paused ? 'Resume the match' : 'Pause for both'}
+    <button
+      type="button"
+      className="selection-action"
+      disabled={!paused && left === 0}
+      onClick={() => netGame.setPaused(!paused)}
+    >
+      {paused ? 'Resume the match' : `Pause for everyone${left === null ? '' : ` (${left} left)`}`}
     </button>
   );
 }
@@ -142,7 +148,7 @@ export function GameMenu() {
             Resume
           </button>
           {NETWORKED ? (
-            <PauseBoth />
+            <PauseAll />
           ) : (
             <>
               <Item page="save">Save game</Item>

@@ -102,6 +102,8 @@ export function createRelay(players: readonly PlayerId[]) {
       if (n > 0) rejoining.add(player);
       return { upTo: n, commands: [...log.keys()].map(tickAt) };
     },
+    /** The last tick `player` has reported running. */
+    reached: (player: PlayerId): number => reached.get(player) ?? 0,
     /** Who is still replaying, if anyone. */
     rejoining(): PlayerId | null {
       const [player] = rejoining;

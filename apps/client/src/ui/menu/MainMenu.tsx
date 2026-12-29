@@ -13,7 +13,7 @@ type Page = 'main' | 'new' | 'friend' | 'load' | 'settings' | 'controls';
 
 const TITLES: Readonly<Record<Exclude<Page, 'main'>, string>> = {
   new: 'New game',
-  friend: 'Play with a friend',
+  friend: 'Multiplayer',
   load: 'Load game',
   settings: 'Settings',
   controls: 'Controls',
@@ -67,7 +67,7 @@ export function MainMenu() {
               </button>
             )}
             {item('new', 'New game')}
-            {SERVER_URL && item('friend', 'Play with a friend')}
+            {SERVER_URL && item('friend', 'Multiplayer')}
             {item('load', 'Load game')}
             {item('settings', 'Settings')}
             {item('controls', 'Controls')}

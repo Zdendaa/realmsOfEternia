@@ -31,6 +31,14 @@ export interface Options {
   delay?: () => number;
   /** Changes what this client computes, to force a desync. */
   tamper?: (state: GameState) => GameState;
+  /** The nickname sent when hosting or joining. */
+  name?: string;
+  /** Pretends to connect from this address (as a proxy would say). */
+  address?: string;
+  /** Never says it has built the match, as a page stuck loading. */
+  neverLoads?: boolean;
+  /** While true, no progress reports: a page that doesn't keep up. */
+  stuck?: () => boolean;
   /** Runs after every tick: what a player's screen would do with the game. */
   afterTick?: (ctx: SimContext, state: GameState, you: string) => void;
 }
@@ -70,6 +78,11 @@ export function headlessClient(url: string, options: Options = {}) {
     votes: readonly string[];
     again: boolean;
     missed: boolean;
+    /** Why this client's seat was taken, and whether the lobby was closed. */
+    kicked: string | null;
+    closed: boolean;
+    pausesLeft: number | null;
+    names: Record<string, string>;
   } = {
     lobby: null,
     you: '',
@@ -84,6 +97,10 @@ export function headlessClient(url: string, options: Options = {}) {
     votes: [],
     again: false,
     missed: false,
+    kicked: null,
+    closed: false,
+    pausesLeft: null,
+    names: {},
   };
   let seats: MatchSetup['seats'] = [];
   let reported = false;
@@ -96,7 +113,10 @@ export function headlessClient(url: string, options: Options = {}) {
   let room: Room;
   let ctx: SimContext;
 
-  const send = (type: string, message: unknown) => outbound(() => room.send(type, message));
+  const send = (type: string, message: unknown) =>
+    outbound(() => {
+      if (type !== 'progress' || !options.stuck?.()) room.send(type, message);
+    });
 
   const step = (tick: TickMessage) => {
     let state = stepGame(ctx, seen.state as GameState, tick.commands).state;
@@ -147,9 +167,14 @@ export function headlessClient(url: string, options: Options = {}) {
     on('rematch', ({ votes }) => (seen.votes = votes));
     on('again', () => (seen.again = true));
     on('missed', () => (seen.missed = true));
+    on('kicked', ({ why }) => (seen.kicked = why));
+    on('closed', () => (seen.closed = true));
+    on('pauses', ({ left }) => (seen.pausesLeft = left));
     on('refused', ({ why }) => refused.push(why));
-    on('start', ({ setup, mapId, you }) => {
-      send('loaded', { fingerprint: matchFingerprint(build(setup, mapId, you)) });
+    on('start', ({ setup, mapId, you, names }) => {
+      seen.names = names;
+      const match = build(setup, mapId, you);
+      if (!options.neverLoads) send('loaded', { fingerprint: matchFingerprint(match) });
     });
     on('go', () => (seen.going = true));
     on('replay', ({ setup, mapId, you, upTo, commands, hold }) => {
@@ -176,7 +201,9 @@ export function headlessClient(url: string, options: Options = {}) {
     room.onReconnect(() => send('since', { tick: queue.received }));
   };
 
-  const colyseus = new Client(url);
+  const headers = options.address ? { 'x-real-ip': options.address } : undefined;
+  const colyseus = new Client(url, headers && { headers });
+  const joinOptions = (versions: Versions) => ({ versions, name: options.name });
   return {
     seen,
     hashes,
@@ -188,11 +215,11 @@ export function headlessClient(url: string, options: Options = {}) {
       return room.roomId;
     },
     async host(versions = VERSIONS) {
-      room = await colyseus.create(ROOM_NAME, { versions });
+      room = await colyseus.create(ROOM_NAME, joinOptions(versions));
       listen();
     },
     async join(code: string, versions = VERSIONS) {
-      room = await colyseus.joinById(code, { versions });
+      room = await colyseus.joinById(code, joinOptions(versions));
       listen();
     },
     /** A page loaded again: nothing but the token of its seat. */

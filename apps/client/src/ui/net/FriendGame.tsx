@@ -1,15 +1,23 @@
 import { AI_DIFFICULTIES, AI_PERSONALITIES, PLAYER_COLOR_IDS, PLAYER_COLORS } from '@roe/game-data';
-import { lobbySetup, type LobbyAction, type LobbySlot, type LobbyState } from '@roe/sim';
+import {
+  lobbySetup,
+  MAX_NAME_LENGTH,
+  type LobbyAction,
+  type LobbySlot,
+  type LobbyState,
+} from '@roe/sim';
 import { useState } from 'react';
 import { updateGame } from '../../offline';
+import { saveNickname, savedNickname } from '../../net/nickname';
 import { hostGame, joinGame, leaveGame, sendLobby, useNetStore } from '../../net/session';
 import { MapPicker } from '../menu/MapPicker';
 import { RaidsToggle } from '../menu/RaidsToggle';
 import { FACTION_OPTIONS, named, TEAMS } from '../menu/options';
 import { Select } from '../menu/Select';
+import { GameList } from './GameList';
 
 const KINDS = [
-  ['open', 'Waiting for a friend'],
+  ['open', 'Waiting for a player'],
   ['ai', 'Computer'],
   ['closed', 'Nobody'],
 ] as const;
@@ -25,7 +33,11 @@ interface SlotRowProps {
 function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
   const mine = index === you;
   const hosting = you === host;
-  const who = mine ? 'You' : slot.kind === 'human' ? 'Your friend' : `Seat ${index + 1}`;
+  const who = mine
+    ? 'You'
+    : slot.kind === 'human'
+      ? slot.name || `Player ${index + 1}`
+      : `Seat ${index + 1}`;
   const color = 'color' in slot ? slot.color : null;
   return (
     <tr className={slot.kind === 'closed' ? 'is-closed' : undefined}>
@@ -36,7 +48,19 @@ function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
           aria-hidden="true"
         />
         {slot.kind === 'human' ? (
-          who
+          <>
+            {mine && slot.name ? `${slot.name} (you)` : who}
+            {hosting && !mine && (
+              <button
+                type="button"
+                className="selection-action seat-kick"
+                aria-label={`Remove ${who} from the game`}
+                onClick={() => send({ type: 'kick', slot: index })}
+              >
+                Kick
+              </button>
+            )}
+          </>
         ) : (
           <Select
             label={`Seat ${index + 1}: who`}
@@ -140,6 +164,20 @@ function Lobby({ lobby }: { lobby: LobbyState }) {
           {copied ? 'Link copied' : 'Copy invite link'}
         </button>
       </p>
+      <p className="setup-muted">
+        <label>
+          <input
+            type="checkbox"
+            checked={lobby.public === true}
+            disabled={!hosting}
+            onChange={(event) => sendLobby({ type: 'public', on: event.target.checked })}
+          />{' '}
+          <strong>Public game:</strong>{' '}
+          {lobby.public
+            ? 'listed under Open games, anyone can join.'
+            : 'only people with the code or the link can join.'}
+        </label>
+      </p>
       <MapPicker
         value={lobby.mapId}
         disabled={!hosting}
@@ -206,7 +244,7 @@ function Lobby({ lobby }: { lobby: LobbyState }) {
   );
 }
 
-/** Host a game for a friend or join theirs, then the shared lobby. */
+/** Host a game or join one (from the list or by its code), then the shared lobby. */
 export function FriendGame({ invited }: { invited: string }) {
   const phase = useNetStore((s) => s.phase);
   const waking = useNetStore((s) => s.waking);
@@ -215,6 +253,7 @@ export function FriendGame({ invited }: { invited: string }) {
   const lobby = useNetStore((s) => s.lobby);
   const [updating, setUpdating] = useState(false);
   const [code, setCode] = useState(invited);
+  const [nickname, setNickname] = useState(savedNickname);
   if (phase === 'lobby' && lobby) return <Lobby lobby={lobby} />;
   if (phase !== 'idle') {
     return (
@@ -223,6 +262,23 @@ export function FriendGame({ invited }: { invited: string }) {
   }
   return (
     <>
+      <p className="friend-join">
+        <label>
+          Your nickname
+          <input
+            className="nickname"
+            value={nickname}
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="nickname"
+            spellCheck={false}
+            placeholder="Player"
+            onChange={(event) => {
+              setNickname(event.target.value);
+              saveNickname(event.target.value);
+            }}
+          />
+        </label>
+      </p>
       <div className="setup-actions">
         <button type="button" className="selection-action setup-start" onClick={() => hostGame()}>
           Host a game
@@ -236,7 +292,7 @@ export function FriendGame({ invited }: { invited: string }) {
         }}
       >
         <label>
-          Your friend’s code
+          Game code
           <input
             value={code}
             maxLength={5}
@@ -268,6 +324,7 @@ export function FriendGame({ invited }: { invited: string }) {
           {updating ? 'Updating…' : 'Update the game'}
         </button>
       )}
+      <GameList />
     </>
   );
 }

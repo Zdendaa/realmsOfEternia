@@ -1497,3 +1497,43 @@ body,
   display: inline-block;
   margin-right: 6px;
 }
+
+/* The list of public games. */
+.game-list-title {
+  margin: 14px 0 8px;
+  font-size: 15px;
+}
+
+.game-list {
+  max-height: 34vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.game-listing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hud-border);
+}
+
+.game-listing p,
+.game-listing .setup-muted {
+  margin: 2px 0 0;
+}
+
+.seat-kick {
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.friend-join .nickname {
+  text-transform: none;
+  letter-spacing: normal;
+  width: 12em;
+}

@@ -32,7 +32,8 @@ export type LobbySlot =
   /** Waits for a person. */
   | { kind: 'open' }
   | (Taken & { kind: 'ai'; difficulty: AiDifficultyId; personality: AiPersonalityId })
-  | (Taken & { kind: 'human'; ready: boolean });
+  /** `name`: the person's nickname, '' for none. */
+  | (Taken & { kind: 'human'; ready: boolean; name: string });
 
 export interface LobbyState {
   mapId: string;
@@ -43,12 +44,17 @@ export interface LobbyState {
   neutralRaids?: boolean;
   /** The slot of the player who runs the lobby. */
   host: number;
+  /** Listed for anyone to join; absent: only with the code. */
+  public?: boolean;
 }
 
 export type LobbyAction =
   | { type: 'map'; mapId: string }
   | { type: 'seed'; seed: number }
   | { type: 'raids'; on: boolean }
+  | { type: 'public'; on: boolean }
+  /** The host sends the person in `slot` away. */
+  | { type: 'kick'; slot: number }
   | {
       type: 'slot';
       slot: number;
@@ -82,6 +88,10 @@ export function parseLobbyAction(input: unknown): LobbyAction | null {
         : null;
     case 'raids':
       return typeof input.on === 'boolean' ? { type: 'raids', on: input.on } : null;
+    case 'public':
+      return typeof input.on === 'boolean' ? { type: 'public', on: input.on } : null;
+    case 'kick':
+      return isSlot(input.slot) ? { type: 'kick', slot: input.slot } : null;
     case 'slot': {
       const { slot, kind, difficulty, personality, faction } = input;
       if (!isSlot(slot) || (kind !== 'closed' && kind !== 'open' && kind !== 'ai')) return null;
@@ -131,22 +141,43 @@ const taken = (slots: readonly LobbySlot[], index: number): Taken => ({
 const replace = (slots: readonly LobbySlot[], index: number, slot: LobbySlot) =>
   slots.map((s, i) => (i === index ? slot : s));
 
-/** A new lobby: its host in the first start, a second seat waiting for a friend. */
-export function createLobby(seed: number, mapId = SKIRMISH_MAPS[0]?.map.id ?? ''): LobbyState {
+/** The longest nickname, in characters. */
+export const MAX_NAME_LENGTH = 16;
+
+/**
+ * A nickname as it may be shown: without control and invisible characters, single spaces,
+ * at most `MAX_NAME_LENGTH` characters. '' when nothing is left (or it is no string).
+ */
+export function cleanName(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  const visible = input.replace(/\s+/g, ' ').replace(/\p{C}/gu, '');
+  return [...visible.trim()].slice(0, MAX_NAME_LENGTH).join('').trim();
+}
+
+/** A new lobby: its host in the first start, a second seat waiting for another person. */
+export function createLobby(
+  seed: number,
+  mapId = SKIRMISH_MAPS[0]?.map.id ?? '',
+  name = '',
+): LobbyState {
   const entry = skirmishMapById(mapId) ?? SKIRMISH_MAPS[0];
   if (!entry) throw new Error('no skirmish map');
   let slots: LobbySlot[] = startSlotsOf(entry.map).map((_, i) =>
     i === 1 ? { kind: 'open' } : { kind: 'closed' },
   );
-  slots = replace(slots, 0, { kind: 'human', ready: false, ...taken(slots, 0) }) as LobbySlot[];
+  const host: LobbySlot = { kind: 'human', ready: false, name, ...taken(slots, 0) };
+  slots = replace(slots, 0, host) as LobbySlot[];
   return { mapId: entry.map.id, seed, slots, host: 0 };
 }
 
 /** Seats a new person in the first open start. Null when there is none. */
-export function joinLobby(lobby: LobbyState): { lobby: LobbyState; slot: number } | null {
+export function joinLobby(
+  lobby: LobbyState,
+  name = '',
+): { lobby: LobbyState; slot: number } | null {
   const slot = lobby.slots.findIndex((s) => s.kind === 'open');
   if (slot < 0) return null;
-  const seat: LobbySlot = { kind: 'human', ready: false, ...taken(lobby.slots, slot) };
+  const seat: LobbySlot = { kind: 'human', ready: false, name, ...taken(lobby.slots, slot) };
   return { lobby: { ...lobby, slots: replace(lobby.slots, slot, seat) }, slot };
 }
 
@@ -204,6 +235,13 @@ export function applyLobbyAction(lobby: LobbyState, by: number, action: LobbyAct
   if (by !== lobby.host) return refuse('Only the host changes that.');
   if (action.type === 'start') return done(lobby);
   if (action.type === 'seed') return done({ ...lobby, seed: action.seed });
+  if (action.type === 'public') return done({ ...lobby, public: action.on });
+  if (action.type === 'kick') {
+    if (action.slot === by || lobby.slots[action.slot]?.kind !== 'human') {
+      return refuse('Nobody there to send away.');
+    }
+    return done(leaveLobby(lobby, action.slot));
+  }
   /** A change of the match itself: everyone looks again. */
   const unready = (slots: readonly LobbySlot[]) =>
     slots.map((s) => (s.kind === 'human' ? { ...s, ready: false } : s));
@@ -252,7 +290,7 @@ export function lobbySetup(
   const entry = skirmishMapById(lobby.mapId);
   if (!entry) return { ok: false, why: 'Unknown map.' };
   if (lobby.slots.some((s) => s.kind === 'open')) {
-    return { ok: false, why: 'A seat is still open: wait for your friend or close it.' };
+    return { ok: false, why: 'A seat is still open: wait for someone or close it.' };
   }
   if (lobby.slots.some((s, i) => s.kind === 'human' && i !== lobby.host && !s.ready)) {
     return { ok: false, why: 'Not everyone is ready.' };
@@ -287,3 +325,44 @@ export const AI_CHOICES = {
   difficulties: Object.keys(AI_DIFFICULTIES) as AiDifficultyId[],
   personalities: Object.keys(AI_PERSONALITIES) as AiPersonalityId[],
 };
+
+/** The names of the people in the lobby, by the player id they play as. */
+export const lobbyNames = (lobby: LobbyState): Record<PlayerId, string> =>
+  Object.fromEntries(
+    lobby.slots.flatMap((s, i) =>
+      s.kind === 'human' && s.name ? [[humanPlayerId(i), s.name] as const] : [],
+    ),
+  );
+
+/** One start of a listed game that somebody plays or can take. */
+export type ListedSeat =
+  | { kind: 'open' }
+  | { kind: 'human'; name: string; faction: FactionId; team: number }
+  | { kind: 'ai'; faction: FactionId; team: number; difficulty: AiDifficultyId };
+
+/** What the list of public games shows of a lobby. */
+export interface LobbySummary {
+  mapId: string;
+  /** The host's name, '' for none. */
+  host: string;
+  seats: readonly ListedSeat[];
+  raids: boolean;
+}
+
+export function lobbySummary(lobby: LobbyState): LobbySummary {
+  const host = lobby.slots[lobby.host];
+  const entry = skirmishMapById(lobby.mapId);
+  return {
+    mapId: lobby.mapId,
+    host: host?.kind === 'human' ? host.name : '',
+    seats: lobby.slots.flatMap((s): ListedSeat[] => {
+      if (s.kind === 'closed') return [];
+      if (s.kind === 'open') return [{ kind: 'open' }];
+      const { faction, team } = s;
+      return s.kind === 'human'
+        ? [{ kind: 'human', name: s.name, faction, team }]
+        : [{ kind: 'ai', faction, team, difficulty: s.difficulty }];
+    }),
+    raids: lobby.neutralRaids === true && !!entry && hasNeutralRaids(entry.map),
+  };
+}

@@ -27,6 +27,8 @@ const URL = `ws://localhost:${PORT}`;
 let server: ReturnType<typeof createServer>;
 
 beforeAll(async () => {
+  // Every client here is this machine, and a test may leave a room closing behind it.
+  MatchRoom.maxRoomsPerAddress = 100;
   server = createServer();
   await server.listen(PORT);
 });

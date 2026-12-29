@@ -5,10 +5,10 @@
 import type { PlayerId } from '@roe/shared';
 import type { MatchSetup } from '../match/setup.js';
 import type { IssuedCommand } from '../commands/types.js';
-import type { LobbyState } from './lobby.js';
+import type { LobbyState, LobbySummary } from './lobby.js';
 
 /** Raised with every change to these messages: both sides must speak the same. */
-export const NET_PROTOCOL = 4;
+export const NET_PROTOCOL = 5;
 export const ROOM_NAME = 'match';
 
 /** Ticks between a client's state hashes (5 s). */
@@ -22,6 +22,26 @@ export const RECONNECT_SECONDS = 120;
 
 /** How long the others have to vote once somebody wants a rematch, and to come back to it. */
 export const REMATCH_SECONDS = 60;
+
+/**
+ * Limits that keep strangers from holding each other up. A lobby nobody touches closes, and
+ * who doesn't finish loading or can't keep up is counted as having left.
+ */
+export const IDLE_LOBBY_SECONDS = 15 * 60;
+export const LOADING_SECONDS = 90;
+export const STALL_SECONDS = 60;
+/** In a public game: how often each person may pause, and for how long at most. */
+export const PUBLIC_PAUSES = 3;
+export const PAUSE_SECONDS = 120;
+
+/** The server's route that answers with the public games (`GameListing[]`). */
+export const GAMES_PATH = '/games';
+
+/** A public game still in its lobby. */
+export interface GameListing extends LobbySummary {
+  code: string;
+  versions: Versions;
+}
 
 /** What must be equal for two machines to compute the same match. */
 export interface Versions {
@@ -40,7 +60,8 @@ export interface TickMessage {
 
 /** Why no ticks are coming. */
 export type Hold =
-  | { kind: 'paused'; by: PlayerId }
+  /** `seconds`: when the pause ends by itself (public games). */
+  | { kind: 'paused'; by: PlayerId; seconds?: number }
   /** Somebody can't keep up. */
   | { kind: 'behind'; player: PlayerId }
   /** Somebody's connection broke; their seat is held until `until` (ms since 1970). */
@@ -49,7 +70,7 @@ export type Hold =
   | { kind: 'rejoining'; player: PlayerId };
 
 export type EndReason =
-  /** A player left before the first tick: there is no match to go on with. */
+  /** A player left (or never finished loading) before the first tick. */
   | 'left'
   /** The machines computed different games. */
   | 'desync'
@@ -61,6 +82,8 @@ export interface Replay {
   setup: MatchSetup;
   mapId: string;
   you: PlayerId;
+  /** The people's nicknames; who has none is missing. */
+  names: Record<PlayerId, string>;
   /** The last tick so far; no more are handed out until this player has run it. */
   upTo: number;
   /** The ticks up to `upTo` that carried commands; all others were empty. */
@@ -71,7 +94,7 @@ export interface Replay {
 /** Server to client, by message type. */
 export interface ServerMessages {
   lobby: { lobby: LobbyState; you: number };
-  start: { setup: MatchSetup; mapId: string; you: PlayerId };
+  start: { setup: MatchSetup; mapId: string; you: PlayerId; names: Record<PlayerId, string> };
   /** Everybody has built the same world: ticks begin. */
   go: Record<string, never>;
   tick: TickMessage;
@@ -87,6 +110,12 @@ export interface ServerMessages {
   missed: Record<string, never>;
   /** Everybody voted: the room is a lobby again. Load the page anew and `rejoin`. */
   again: Record<string, never>;
+  /** The server takes this seat: the host sent them away, or they fell too far behind. */
+  kicked: { why: 'host' | 'slow' };
+  /** Nobody did anything in the lobby for too long: the game is closed. */
+  closed: Record<string, never>;
+  /** In a public game: how many pauses this player has left. */
+  pauses: { left: number };
   /** The lobby or a rejoin refused something; nothing changed. */
   refused: { why: string };
 }

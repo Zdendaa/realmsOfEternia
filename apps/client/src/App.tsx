@@ -9,7 +9,7 @@ import { MainMenu } from './ui/menu/MainMenu';
 import { RejoinOffer } from './ui/net/RejoinOffer';
 
 /**
- * The seat of a friend match this browser can take back: undefined while being looked up.
+ * The seat of a network match this browser can take back: undefined while being looked up.
  */
 function useRejoinOffer() {
   const [offer, setOffer] = useState<RejoinEntry | null | undefined>(() =>
