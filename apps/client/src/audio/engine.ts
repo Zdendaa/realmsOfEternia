@@ -203,6 +203,17 @@ function listenForUnlock(target: Engine) {
   done();
 }
 
+/**
+ * iOS silences Web Audio with the ringer switch unless the page says it plays media. A
+ * muted game says otherwise, so it doesn't stop the player's own music.
+ */
+function claimAudioSession() {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  const { muted, volumes } = useAudioSettings.getState();
+  session.type = muted || volumes.master === 0 ? 'ambient' : 'playback';
+}
+
 /** Starts the audio system, once per page. */
 export function initAudio(): void {
   if (initialized) return;
@@ -215,7 +226,11 @@ export function initAudio(): void {
   }
   const target = engine;
   applyVolumes();
-  useAudioSettings.subscribe(() => applyVolumes());
+  claimAudioSession();
+  useAudioSettings.subscribe(() => {
+    applyVolumes();
+    claimAudioSession();
+  });
   document.addEventListener('visibilitychange', () => {
     if (!unlocked) return;
     const change = hiddenAndSilenced() ? target.context.suspend() : target.context.resume();

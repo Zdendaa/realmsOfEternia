@@ -33,7 +33,10 @@ export function gameFiles(): Plugin {
     resolveId: (id) => (id === MODULE ? RESOLVED : undefined),
     load(id) {
       if (id !== RESOLVED) return;
-      const files = filesIn(publicDir).filter((file) => MEDIA.test(file));
+      const files = filesIn(publicDir).filter(
+        // The home-screen icons are for the phone, not for the match.
+        (file) => MEDIA.test(file) && !file.startsWith('app-icons/'),
+      );
       const sizes = files.map((file) => [file, statSync(join(publicDir, file)).size]);
       return `export default ${JSON.stringify(sizes)}`;
     },

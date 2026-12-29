@@ -4,8 +4,10 @@ import { useEffect } from 'react';
 import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';
 import { startAutosave } from './state/autosave';
+import { useGameStore } from './state/gameStore';
 import { useCompact } from './state/layout';
 import { LOCAL_PLAYER, NETWORKED } from './state/matchConfig';
+import { useWakeLock } from './state/wakeLock';
 import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
 import { ConstructionMenu } from './ui/ConstructionMenu';
@@ -37,6 +39,9 @@ import { ReplayProgress } from './ui/net/ReplayProgress';
 export default function Game() {
   const compact = useCompact();
   useAudio();
+  // A finger-driven device dims its screen while the player only watches.
+  const decided = useGameStore((s) => s.state.outcome[LOCAL_PLAYER] !== undefined);
+  useWakeLock(compact && !decided);
   useEffect(() => startFightWatch(LOCAL_PLAYER), []);
   // A network match can't be loaded later, so it isn't saved.
   useEffect(() => (NETWORKED ? undefined : startAutosave()), []);

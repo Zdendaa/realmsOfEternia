@@ -247,6 +247,8 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 
 **Touch** (`input/useTouchInput.ts`): the mouse handlers skip every pointer that isn’t a mouse, and one handler owns touch and pen. `input/touch/gestures.ts` (pure, tested) turns pointers into tap, double tap, hold, drag and pinch; what a tap means is `input/touch/tapAction.ts`. Mouse and touch share the actions in `input/selectionActions.ts`. `MapControls` has touch switched off: `cameraRig.drag` and `pinch` move the camera. With no pointer to follow, the building ghost stands at `placementStore.anchor`, and a drawn wall waits in `placementStore.line` for **Build**. `ui/TouchControls.tsx` shows while the last press was a finger (`state/inputStore.ts`). The `lowQuality` setting (on for coarse pointers) caps the pixel ratio at 1.25 and turns off MSAA, shadows, grass, flowers, fire and smoke.
 
+**Installed on a phone:** `public/manifest.webmanifest`, `public/app-icons/` (left out of the match’s download list, cached by the service worker) and the meta tags in `index.html`. `state/wakeLock.ts` keeps a touch device’s screen on; `audio/engine.ts` sets the iOS audio session type.
+
 **Compact HUD** (phones and tablets): `useCompact` (`state/layout.ts`, `pointer: coarse`) is the one switch. Components render their compact form from it, and every style lives in `ui/compact.css` under `.app.is-compact`, so the desktop layout is untouched by it. A finger reads a tooltip by long press (`ui/tiles/Tip.tsx`, `longPress.ts`), which swallows the click that follows.
 
 : the relay server

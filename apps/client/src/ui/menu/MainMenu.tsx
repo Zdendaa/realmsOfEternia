@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SERVER_URL } from '../../net/config';
 import { leaveGame, useNetStore } from '../../net/session';
+import { useCompact } from '../../state/layout';
 import { loadQuery, saveSlots } from '../../state/saveSlots';
 import { FriendGame } from '../net/FriendGame';
 import { Credits } from '../credits/Credits';
@@ -41,6 +42,8 @@ export function MainMenu() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+  // Only Safari on an iPhone or iPad says it isn't on the home screen; it has no prompt.
+  const installable = useCompact() && (navigator as { standalone?: boolean }).standalone === false;
   // The newest one that can be loaded; read again whenever the menu comes back.
   const newest = page === 'main' ? saveSlots.list().find((slot) => slot.fits) : undefined;
   const item = (target: Page, name: string) => (
@@ -72,6 +75,11 @@ export function MainMenu() {
             {item('settings', 'Settings')}
             {item('controls', 'Controls')}
             <Credits className="selection-action" />
+            {installable && (
+              <p className="setup-muted">
+                For full screen, tap Share, then Add to Home Screen. Saved games don’t move over.
+              </p>
+            )}
           </nav>
         ) : (
           <>

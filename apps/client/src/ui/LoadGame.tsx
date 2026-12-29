@@ -1,7 +1,9 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import files from 'virtual:game-files';
 import { fileStore } from '../assets/fileUrl';
+import { useCompact } from '../state/layout';
 import { SaveError } from '../state/saveError';
+import { useWakeLock } from '../state/wakeLock';
 
 const FILES = files.map(([path, bytes]) => ({ path, bytes }));
 
@@ -34,6 +36,8 @@ export function LoadGame() {
   const [share, setShare] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(1);
+  // A locked phone would stop the download; the running match holds its own lock.
+  useWakeLock(useCompact() && loaded === null);
   useEffect(() => {
     let current = true;
     void loadGame(setShare).then((result) => current && setLoaded(result));

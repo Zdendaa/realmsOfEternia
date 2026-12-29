@@ -528,6 +528,8 @@
 /* --- Menus before a match and the lobby: one column, controls a finger can hit. --- */
 @media (pointer: coarse) {
   .setup {
+    /* No zoom on a double tap, which iOS allows whatever the viewport says. */
+    touch-action: manipulation;
     place-items: safe center;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
       max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -569,7 +571,7 @@
   }
 
   .credits {
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }
 
