@@ -13,7 +13,8 @@ import { rounded } from './research/rounded';
 import { Upgraded } from './research/Upgraded';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { useGameStore } from '../state/gameStore';
-import { useInputStore } from '../state/inputStore';
+import { useCompact } from '../state/layout';
+import { SelectionFrame } from './SelectionFrame';
 import { useSelectionStore } from '../state/selectionStore';
 
 /** "Swordsman" → "swordsmen", "Serf" → "serfs". */
@@ -133,10 +134,11 @@ function UnitStats({
   /** A hero's damage without research: its level's growth stays in the base number. */
   const unimproved = damage - ((attack?.damage ?? 0) - (base.attack?.damage ?? 0));
   const lines = attack ? counters(attack) : null;
+  const compact = useCompact();
   return (
     <>
       {/* A hero's panel is tall with its abilities: its description is a tooltip. */}
-      {level === 0 && <p className="selection-meta">{definition.description}</p>}
+      {(level === 0 || compact) && <p className="selection-meta">{definition.description}</p>}
       <div className="unit-health" title={`${health} / ${max}`}>
         <span style={{ width: `${(health / max) * 100}%` }} />
       </div>
@@ -229,7 +231,7 @@ function CommandBar({ ids }: { ids: readonly number[] }) {
  */
 export function UnitPanel({ ids }: { ids: readonly number[] }) {
   usePruneSelection();
-  const touch = useInputStore((s) => s.touch);
+  const compact = useCompact();
   const summary = useSelectionSummary(ids);
   const [groupText = '', actText = ''] = summary.split(';');
   const groups = groupText
@@ -255,8 +257,7 @@ export function UnitPanel({ ids }: { ids: readonly number[] }) {
   const single = total === 1 ? groups[0] : undefined;
 
   return (
-    <section className="hud-panel selection-panel" aria-label="Selection">
-      <h2>{single ? UNITS[single.kind].name : `${total} units`}</h2>
+    <SelectionFrame kind="units" title={single ? UNITS[single.kind].name : `${total} units`}>
       {single ? (
         <UnitStats
           kind={single.kind}
@@ -293,13 +294,14 @@ export function UnitPanel({ ids }: { ids: readonly number[] }) {
       </p>
       <AbilityBar selected={ids} named={!single} />
       {fighters ? (
-        <CommandBar ids={ids} />
+        // The compact HUD has them in its touch bar.
+        !compact && <CommandBar ids={ids} />
       ) : (
         <p className="selection-meta">
-          {touch ? 'Tap' : 'Right-click'}: move · a construction site: build · a damaged building:
+          {compact ? 'Tap' : 'Right-click'}: move · a construction site: build · a damaged building:
           repair · a tree or rock: gather · a fallen hero’s grave: revive
         </p>
       )}
-    </section>
+    </SelectionFrame>
   );
 }

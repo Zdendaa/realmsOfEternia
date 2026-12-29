@@ -14,6 +14,9 @@ interface InputState {
   adding: boolean;
   /** The building tool stays after placing. */
   keepPlacing: boolean;
+  /** Compact HUD: the selection panel shows only its head, for units and for a building. */
+  unitsFolded: boolean;
+  buildingFolded: boolean;
   /** Where a finger is aiming an ability (client px), or null. */
   aimAt: { x: number; y: number } | null;
   set: (patch: Partial<Omit<InputState, 'set'>>) => void;
@@ -24,6 +27,8 @@ export const useInputStore = create<InputState>()((set) => ({
   boxArmed: false,
   adding: false,
   keepPlacing: false,
+  unitsFolded: true,
+  buildingFolded: false,
   aimAt: null,
   set: (patch) => set(patch),
 }));

@@ -247,7 +247,9 @@ Plain Web Audio, no library. The plan, including what is still to come, is [phas
 
 **Touch** (`input/useTouchInput.ts`): the mouse handlers skip every pointer that isn’t a mouse, and one handler owns touch and pen. `input/touch/gestures.ts` (pure, tested) turns pointers into tap, double tap, hold, drag and pinch; what a tap means is `input/touch/tapAction.ts`. Mouse and touch share the actions in `input/selectionActions.ts`. `MapControls` has touch switched off: `cameraRig.drag` and `pinch` move the camera. With no pointer to follow, the building ghost stands at `placementStore.anchor`, and a drawn wall waits in `placementStore.line` for **Build**. `ui/TouchControls.tsx` shows while the last press was a finger (`state/inputStore.ts`). The `lowQuality` setting (on for coarse pointers) caps the pixel ratio at 1.25 and turns off MSAA, shadows, grass, flowers, fire and smoke.
 
-### `@roe/server`: the relay server
+**Compact HUD** (phones and tablets): `useCompact` (`state/layout.ts`, `pointer: coarse`) is the one switch. Components render their compact form from it, and every style lives in `ui/compact.css` under `.app.is-compact`, so the desktop layout is untouched by it. A finger reads a tooltip by long press (`ui/tiles/Tip.tsx`, `longPress.ts`), which swallows the click that follows.
+
+: the relay server
 
 A Colyseus server (`@colyseus/core` and `ws-transport`, not the `colyseus` meta-package). It never simulates. `server.ts` builds it (with `GET /health` and `GET /games`); `rooms/MatchRoom.ts` is one match: a lobby, then the relay. The room id is the 5-letter code people type; rooms are private unless the host makes the lobby public. `onAuth` requires the same protocol, client build and `SAVE_VERSION` as the host and, with `ALLOWED_ORIGINS` set, an allowed web page. `PORT`, `ALLOWED_ORIGINS`, `MAX_ROOMS` and `MAX_ROOMS_PER_ADDRESS` are the only settings.
 

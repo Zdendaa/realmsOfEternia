@@ -1,0 +1,629 @@
+/*
+ * The HUD of phones and tablets (`useCompact`): everything under `.app.is-compact`, so the
+ * desktop layout stays as it is. Landscape first; portrait overrides follow. Buttons are
+ * at least 44 px.
+ */
+
+/* --- Top row: resources and the menu. --- */
+.is-compact .hud-title,
+.is-compact .dev-panel,
+.is-compact .dev-ai {
+  display: none;
+}
+
+.is-compact .resource-bar {
+  top: 6px;
+  left: 6px;
+  transform: none;
+  max-width: calc(100% - 68px);
+  padding: 0 4px 0 8px;
+  z-index: 7;
+}
+
+.is-compact .resource-bar ul {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 44px;
+}
+
+.is-compact .resource-bar li {
+  gap: 3px;
+}
+
+.is-compact .resource-bar li img {
+  width: 16px;
+  height: 16px;
+}
+
+.is-compact .resource-bar .resource-amount {
+  min-width: 1.4em;
+  font-size: 13px;
+}
+
+.is-compact .resource-bar li.goods {
+  display: none;
+  margin-left: 0;
+}
+
+.is-compact .resource-bar li.population,
+.is-compact .resource-bar li.goods-first {
+  padding-left: 6px;
+}
+
+.is-compact .resource-bar.is-open li.goods {
+  display: flex;
+}
+
+.is-compact .resource-bar.is-open .resource-name {
+  display: block;
+  font-size: 11px;
+  color: var(--hud-muted);
+}
+
+.is-compact .resource-bar.is-open ul {
+  gap: 6px 14px;
+  padding: 6px 0;
+}
+
+.is-compact .resource-bar li.idle-workers button,
+.is-compact .resource-more {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 6px;
+}
+
+.is-compact .hud-menu {
+  top: 6px;
+  right: 6px;
+  padding: 0;
+  z-index: 7;
+}
+
+.is-compact .hud-menu .selection-action {
+  width: 46px;
+  height: 46px;
+  font-size: 20px;
+}
+
+/* --- Heroes: small cards in a row under the resources. --- */
+.is-compact .hero-strip {
+  top: 58px;
+  right: auto;
+  left: 6px;
+  width: auto;
+  flex-direction: row;
+  padding: 3px;
+}
+
+.is-compact .hero-card {
+  width: 88px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 3px 5px;
+  font-size: 11px;
+}
+
+.is-compact .hero-title span,
+.is-compact .hero-card .hero-experience,
+.is-compact .hero-card .hero-note {
+  display: none;
+}
+
+.is-compact .hero-card .hero-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Minimap, bottom left. --- */
+.is-compact .minimap {
+  left: 6px;
+  bottom: 6px;
+  padding: 3px;
+}
+
+.is-compact .minimap.is-large {
+  z-index: 9;
+}
+
+.is-compact .minimap-size {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--hud-bg);
+  translate: 100% 0;
+}
+
+/* The button sits beside the map, not on it. */
+.is-compact .minimap:not(.is-large) .minimap-size {
+  translate: 0 -100%;
+}
+
+/* --- Touch buttons, along the bottom between the minimap and Build. --- */
+.is-compact .touch-bar {
+  top: auto;
+  bottom: 6px;
+  left: 128px;
+  right: 88px;
+  transform: none;
+  justify-content: center;
+  flex-wrap: wrap-reverse;
+  pointer-events: none;
+}
+
+.is-compact:has(.build-hint) .touch-bar {
+  right: 6px;
+}
+
+.is-compact .touch-bar .selection-action {
+  pointer-events: auto;
+  padding: 0 9px;
+  font-size: 13px;
+}
+
+/* --- Building. --- */
+.is-compact .build-button {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 5;
+  width: 76px;
+  height: 52px;
+  background: var(--hud-bg);
+  border-color: var(--hud-accent);
+  color: var(--hud-accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.is-compact .build-sheet {
+  bottom: 6px;
+  left: 50%;
+  z-index: 9;
+  transform: translateX(-50%);
+  width: min(600px, calc(100% - 12px));
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  padding: 6px;
+  color: var(--hud-text);
+  background: rgb(16 20 18 / 92%);
+}
+
+.is-compact .build-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.is-compact .build-tabs .selection-action {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+.is-compact .build-tabs .selection-action:last-child {
+  flex: 0;
+}
+
+.is-compact .build-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.is-compact .build-tiles .icon-tile {
+  width: 54px;
+  height: 54px;
+}
+
+.is-compact .build-note {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--hud-muted);
+}
+
+/* The sheet lies over what it would fight with. */
+.is-compact:has(.build-sheet) .selection-panel,
+.is-compact:has(.build-sheet) .touch-bar,
+.is-compact:has(.build-sheet) .minimap {
+  display: none;
+}
+
+.is-compact .build-hint {
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 260px);
+  padding: 4px 10px;
+  color: var(--hud-text);
+  pointer-events: none;
+}
+
+.is-compact .build-hint .placement-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+/* --- Selection: a sheet on the right that folds to its title. --- */
+.is-compact .selection-panel {
+  top: 58px;
+  right: 6px;
+  bottom: auto;
+  z-index: 6;
+  width: 206px;
+  max-height: calc(100% - 58px - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 5px;
+  padding: 0 8px 8px;
+}
+
+/* In a scrolling flex column nothing may shrink away. */
+.is-compact .selection-panel > * {
+  flex-shrink: 0;
+}
+
+.is-compact .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  background: #161b19;
+  color: var(--hud-accent);
+  font: inherit;
+  text-align: left;
+}
+
+.is-compact .selection-panel.is-folded {
+  width: 170px;
+}
+
+.is-compact
+  .selection-panel.is-folded
+  > :not(.sheet-head, .unit-health, .hero-abilities, .selection-issue) {
+  display: none;
+}
+
+.is-compact .selection-panel.is-folded .hero-abilities > :not(.ability-bar) {
+  display: none;
+}
+
+.is-compact .selection-panel .selection-action {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.is-compact .selection-panel .sheet-head + .unit-health {
+  min-height: 6px;
+}
+
+.is-compact .selection-action-row {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.is-compact .selection-action[aria-disabled] {
+  color: var(--hud-muted);
+}
+
+.is-compact .tile-row {
+  grid-template-columns: repeat(var(--places, 4), minmax(0, 46px));
+}
+
+/* A queue longer than four wraps: its places stay big enough to hit. */
+.is-compact .tile-queue .tile-row {
+  grid-template-columns: repeat(4, minmax(0, 46px));
+}
+
+.is-compact .library {
+  max-height: none;
+  overflow: visible;
+}
+
+/* --- News and hints, under the top row, between the heroes and the right panel. --- */
+.is-compact .mission-alert,
+.is-compact .cave-news,
+.is-compact .outcome-badge,
+.is-compact .net-status,
+.is-compact .aim-hint,
+.is-compact .worker-hint,
+.is-compact .cave-omen,
+.is-compact .research-toast,
+.is-compact .shrine-alert,
+.is-compact .food-warning {
+  width: max-content;
+  max-width: min(340px, 44vw);
+  padding: 5px 9px;
+  white-space: normal;
+  text-align: center;
+  font-size: 12px;
+}
+
+.is-compact .mission-alert,
+.is-compact .cave-news,
+.is-compact .outcome-badge,
+.is-compact .net-status {
+  top: 58px;
+}
+
+.is-compact .aim-hint,
+.is-compact .worker-hint,
+.is-compact .cave-omen,
+.is-compact .research-toast {
+  top: 98px;
+}
+
+.is-compact .shrine-alert,
+.is-compact .food-warning {
+  top: 140px;
+}
+
+.is-compact .cave-omen-bar {
+  width: 80px;
+}
+
+.is-compact .first-guide {
+  top: 112px;
+  left: 6px;
+  width: 220px;
+  max-height: calc(100% - 112px - 130px);
+  overflow-y: auto;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.is-compact .first-guide header {
+  gap: 8px;
+  margin: 0;
+}
+
+.is-compact .first-guide .selection-action {
+  min-height: 44px;
+}
+
+/* --- Menus and the result. --- */
+.is-compact .game-menu {
+  max-width: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  padding: 12px 16px;
+}
+
+.is-compact .game-menu .selection-action,
+.is-compact .outcome-panel .selection-action {
+  min-height: 44px;
+}
+
+/* A flex column that scrolls must not squeeze its buttons. */
+.is-compact .game-menu > * {
+  flex-shrink: 0;
+}
+
+.is-compact .settings label {
+  min-height: 40px;
+}
+
+.is-compact .setting-hint {
+  display: block;
+  font-size: 11px;
+  color: var(--hud-muted);
+}
+
+.is-compact .settings input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.is-compact .outcome-panel {
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+
+/* --- Portrait. --- */
+@media (orientation: portrait) {
+  .is-compact .minimap:not(.is-large) .minimap-size {
+    translate: 100% 0;
+  }
+
+  .is-compact .hero-strip {
+    top: 100px;
+  }
+
+  .is-compact .touch-bar,
+  .is-compact:has(.build-hint) .touch-bar {
+    bottom: 126px;
+    left: 4px;
+    right: 4px;
+    gap: 4px;
+  }
+
+  /* A sheet across the bottom, above the buttons. */
+  .is-compact .selection-panel,
+  .is-compact .selection-panel.is-folded {
+    top: auto;
+    right: 6px;
+    bottom: 178px;
+    left: 6px;
+    width: auto;
+    max-height: 38%;
+  }
+
+  .is-compact .selection-panel .ability-bar {
+    flex-direction: row;
+  }
+
+  .is-compact .selection-panel .ability-bar li {
+    flex: 1;
+  }
+
+  .is-compact .build-hint {
+    bottom: 178px;
+    max-width: calc(100% - 12px);
+  }
+
+  .is-compact .mission-alert,
+  .is-compact .cave-news,
+  .is-compact .outcome-badge,
+  .is-compact .net-status,
+  .is-compact .aim-hint,
+  .is-compact .worker-hint,
+  .is-compact .cave-omen,
+  .is-compact .research-toast,
+  .is-compact .shrine-alert,
+  .is-compact .food-warning {
+    max-width: calc(100vw - 16px);
+  }
+
+  .is-compact .mission-alert,
+  .is-compact .cave-news,
+  .is-compact .outcome-badge,
+  .is-compact .net-status {
+    top: 158px;
+  }
+
+  .is-compact .aim-hint,
+  .is-compact .worker-hint,
+  .is-compact .cave-omen,
+  .is-compact .research-toast {
+    top: 198px;
+  }
+
+  .is-compact .shrine-alert,
+  .is-compact .food-warning {
+    top: 240px;
+  }
+
+  .is-compact .first-guide {
+    top: 156px;
+    max-height: 30%;
+  }
+}
+
+/* --- Menus before a match and the lobby: one column, controls a finger can hit. --- */
+@media (pointer: coarse) {
+  .setup {
+    place-items: safe center;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .setup-panel {
+    width: 100%;
+    padding: 14px 16px;
+  }
+
+  .setup .main-menu,
+  .setup .load-game {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .setup-maps {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  }
+
+  .setup .selection-action,
+  .credits .selection-action,
+  .setup select {
+    min-height: 44px;
+  }
+
+  /* iOS zooms the page into a smaller field. */
+  .setup input,
+  .setup select {
+    font-size: 16px;
+  }
+
+  .setup input:not([type='checkbox'], [type='radio'], [type='range']) {
+    min-height: 44px;
+  }
+
+  .setup-seats label {
+    min-width: 0;
+  }
+
+  .credits {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+.is-compact .build-tabs .selection-action.is-active {
+  border-color: var(--hud-accent);
+  background: rgb(216 194 122 / 25%);
+}
+
+/* A narrow phone: every player is a block of labelled fields, not a row of the table. */
+@media (pointer: coarse) and (max-width: 500px) {
+  .setup-seats,
+  .setup-seats tbody,
+  .setup-seats th {
+    display: block;
+  }
+
+  .setup-seats thead {
+    display: none;
+  }
+
+  .setup-seats tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--hud-border);
+  }
+
+  .setup-seats th {
+    grid-column: 1 / -1;
+  }
+
+  .setup-seats td {
+    min-width: 0;
+    padding: 0;
+    white-space: normal;
+  }
+
+  .setup-seats td:empty {
+    display: none;
+  }
+
+  .setup-seats td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--hud-muted);
+    font-size: 11px;
+  }
+
+  .setup-seats select {
+    width: 100%;
+  }
+
+  .setup-seats label {
+    min-height: 32px;
+  }
+}

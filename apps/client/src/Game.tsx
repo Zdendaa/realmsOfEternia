@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { startFightWatch } from './combat/fightWatch';
 import { GameCanvas } from './render/GameCanvas';
 import { startAutosave } from './state/autosave';
+import { useCompact } from './state/layout';
 import { LOCAL_PLAYER, NETWORKED } from './state/matchConfig';
 import { useAudio } from './ui/audio/useAudio';
 import { AimHint } from './ui/AimHint';
@@ -34,12 +35,13 @@ import { ReplayProgress } from './ui/net/ReplayProgress';
 
 /** The running game: the 3D view and the interface around it. */
 export default function Game() {
+  const compact = useCompact();
   useAudio();
   useEffect(() => startFightWatch(LOCAL_PLAYER), []);
   // A network match can't be loaded later, so it isn't saved.
   useEffect(() => (NETWORKED ? undefined : startAutosave()), []);
   const game = (
-    <div className="app">
+    <div className={compact ? 'app is-compact' : 'app'}>
       <GameCanvas />
       <Hud />
       <ResourceBar />

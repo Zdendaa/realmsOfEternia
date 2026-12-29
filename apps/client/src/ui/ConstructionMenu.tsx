@@ -15,7 +15,9 @@ import {
   type FactionId,
 } from '@roe/game-data';
 import { atLimit, EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useCompact } from '../state/layout';
+import { CostList } from './CostList';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useInputStore } from '../state/inputStore';
 import { usePlacementStore } from '../state/placementStore';
@@ -68,7 +70,8 @@ const useAtLimit = () =>
   useGameStore((s) => BUILDABLE.filter((id) => atLimit(s.state, LOCAL_PLAYER, id)).join());
 
 /** One building of the menu. */
-function BuildingTile({ id, full }: { id: BuildingId; full: boolean }) {
+function BuildingTile(props: { id: BuildingId; full: boolean; onPicked?: () => void }) {
+  const { id, full, onPicked } = props;
   const selected = usePlacementStore((s) => s.selected === id);
   const select = usePlacementStore((s) => s.select);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
@@ -85,7 +88,10 @@ function BuildingTile({ id, full }: { id: BuildingId; full: boolean }) {
       short={full ? undefined : missingResources(stock, cost)[0]}
       badge={depositOf(id)}
       selected={selected}
-      onClick={() => select(selected ? null : id)}
+      onClick={() => {
+        select(selected ? null : id);
+        onPicked?.();
+      }}
       tip={
         <InfoCard
           name={name}
@@ -98,6 +104,58 @@ function BuildingTile({ id, full }: { id: BuildingId; full: boolean }) {
         />
       }
     />
+  );
+}
+
+type Groups = ReturnType<typeof groupsOf>;
+
+/**
+ * The compact HUD's menu: a Build button that opens one category at a time. Picking a
+ * building closes it, to leave the view to the ghost.
+ */
+function BuildSheet({ groups, full }: { groups: Groups; full: readonly string[] }) {
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<BuildingCategory>('economy');
+  if (!open) {
+    return (
+      <button type="button" className="selection-action build-button" onClick={() => setOpen(true)}>
+        Build
+      </button>
+    );
+  }
+  const shown = groups.find((g) => g.category === category) ?? groups[0];
+  return (
+    <section className="hud-panel build-sheet" aria-label="Construction">
+      <div className="build-tabs">
+        {groups.map((g) => (
+          <button
+            key={g.category}
+            type="button"
+            className={`selection-action ${g === shown ? 'is-active' : ''}`}
+            aria-pressed={g === shown}
+            onClick={() => setCategory(g.category)}
+          >
+            {BUILDING_CATEGORIES[g.category]}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="selection-action"
+          aria-label="Close"
+          onClick={() => setOpen(false)}
+        >
+          ✕
+        </button>
+      </div>
+      <ul className="build-tiles">
+        {shown?.buildings.map((id) => (
+          <li key={id}>
+            <BuildingTile id={id} full={full.includes(id)} onPicked={() => setOpen(false)} />
+          </li>
+        ))}
+      </ul>
+      <p className="build-note">Hold a building to read about it.</p>
+    </section>
   );
 }
 
@@ -115,6 +173,27 @@ export function ConstructionMenu() {
   const atLimitNow = useAtLimit().split(',');
 
   const firstIssue = feedback && !feedback.ok ? feedback.issues[0] : undefined;
+  const compact = useCompact();
+
+  if (compact) {
+    if (!selected) return <BuildSheet groups={groups} full={atLimitNow} />;
+    // While placing: only the name, the price and what is wrong with the spot.
+    return (
+      <div className="hud-panel build-hint">
+        {isWall(selected) ? (
+          <WallHint building={selected} />
+        ) : (
+          <div className={`placement-hint ${firstIssue ? 'is-invalid' : ''}`} role="status">
+            <strong>{BUILDINGS[selected].name}</strong>
+            <CostList cost={BUILDINGS[selected].cost} stock={stock} />
+            <span>
+              {firstIssue ? issueMessage(firstIssue, selected, stock) : 'Drag it, or tap a spot'}
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section className="hud-panel construction-menu" aria-label="Construction">

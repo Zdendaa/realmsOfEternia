@@ -1,3 +1,5 @@
+import { useCompact } from '../../state/layout';
+
 const CONTROLS: readonly [key: string, action: string][] = [
   ['Left click', 'Select unit / building'],
   ['Left drag', 'Box select (Shift adds)'],
@@ -17,11 +19,24 @@ const CONTROLS: readonly [key: string, action: string][] = [
   ['Minimap: left / right', 'Move camera / send units'],
 ];
 
-/** What the mouse and the keys do. */
+const TOUCH_CONTROLS: typeof CONTROLS = [
+  ['Drag', 'Move the view'],
+  ['Pinch / twist', 'Zoom / turn the view'],
+  ['Tap', 'Select, or order the selected units'],
+  ['Double tap', 'Select all of that kind on screen'],
+  ['Hold, then drag (or Box)', 'Box select'],
+  ['Building', 'Drag the ghost or tap a spot, then Place'],
+  ['Ability', 'Drag to aim, lift to cast'],
+  ['Hold a picture', 'What it is and costs'],
+  ['Minimap: tap / hold', 'Move the view / send units'],
+];
+
+/** What the mouse and the keys do; on a phone, what the fingers do. */
 export function Controls() {
+  const compact = useCompact();
   return (
     <dl className="controls-list">
-      {CONTROLS.map(([key, action]) => (
+      {(compact ? TOUCH_CONTROLS : CONTROLS).map(([key, action]) => (
         <div key={key}>
           <dt>{key}</dt>
           <dd>{action}</dd>

@@ -8,6 +8,8 @@ import { installOffline } from './offline';
 import './styles.css';
 import './ui/cursors/cursors.css';
 import './ui/tiles/tiles.css';
+// Last: it overrides the desktop layout on phones and tablets.
+import './ui/compact.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root not found');

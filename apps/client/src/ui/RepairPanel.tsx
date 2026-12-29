@@ -9,6 +9,7 @@ import {
   type GameState,
 } from '@roe/sim';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { useCompact } from '../state/layout';
 import { CostList } from './CostList';
 
 /** The player's serfs with nothing to do. */
@@ -41,6 +42,7 @@ function useRepairSummary(buildingId: number) {
  * idle serfs to its free places; what the rest of the repair costs, and who works on it.
  */
 export function RepairPanel({ building }: { building: BuildingInstance }) {
+  const compact = useCompact();
   const dispatch = useGameStore((s) => s.dispatch);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const summary = useRepairSummary(building.id);
@@ -87,7 +89,9 @@ export function RepairPanel({ building }: { building: BuildingInstance }) {
       </div>
       <p className="selection-meta">
         Repairing: {repairers} / {maxBuilders}
-        {repairers === 0 && idle === 0 && ' · no idle serfs: select serfs and right-click it'}
+        {repairers === 0 &&
+          idle === 0 &&
+          ` · no idle serfs: select serfs and ${compact ? 'tap' : 'right-click'} it`}
       </p>
       {waiting === 1 && missingResources(stock, cost).length > 0 && (
         <p className="selection-issue">Repair is waiting for resources.</p>

@@ -47,6 +47,8 @@ import { MarketPanel } from './market/MarketPanel';
 import { LibraryPanel } from './research/LibraryPanel';
 import { useLocalFaction } from '../state/localFaction';
 import { Upgraded } from './research/Upgraded';
+import { useCompact } from '../state/layout';
+import { SelectionFrame } from './SelectionFrame';
 import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
 import { UpgradePanel } from './UpgradePanel';
@@ -193,13 +195,17 @@ function SiteProgress({
         (u) => (u.task.kind === 'build' || u.task.kind === 'deliver') && u.task.siteId === siteId,
       ).length,
   );
+  const compact = useCompact();
   return (
     <>
       <p className="selection-meta">Under construction: {percent}%</p>
       <SiteMaterials siteId={siteId} type={type} />
       <p className="selection-meta">
         Builders: {builders} / {maxBuilders}
-        {builders === 0 && ' · select serfs and right-click the site'}
+        {builders === 0 &&
+          (compact
+            ? ' · select serfs and tap the site'
+            : ' · select serfs and right-click the site')}
       </p>
     </>
   );
@@ -425,8 +431,7 @@ function BuildingSelection() {
   const own = building.ownerId === LOCAL_PLAYER;
   return (
     // Keyed: what the panels remember belongs to one building.
-    <section key={building.id} className="hud-panel selection-panel" aria-label="Selection">
-      <h2>{definition.name}</h2>
+    <SelectionFrame key={building.id} kind="building" title={definition.name}>
       <BuildingHealth building={building} />
       {building.status === 'construction' ? (
         <SiteProgress
@@ -463,6 +468,6 @@ function BuildingSelection() {
         <MarketPanel buildingId={building.id} />
       )}
       {own && <DemolishAction building={building} />}
-    </section>
+    </SelectionFrame>
   );
 }

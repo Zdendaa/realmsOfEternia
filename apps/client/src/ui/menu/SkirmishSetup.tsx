@@ -61,7 +61,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           {who}
         </label>
       </th>
-      <td>
+      <td data-label="People">
         <Select<FactionId>
           label={`${who}: faction`}
           value={seat.faction}
@@ -70,7 +70,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           onChange={(faction) => onChange({ faction })}
         />
       </td>
-      <td>
+      <td data-label="Difficulty">
         {human ? (
           <span className="setup-muted">Human</span>
         ) : (
@@ -83,7 +83,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           />
         )}
       </td>
-      <td>
+      <td data-label="Personality">
         {!human && (
           <Select<AiPersonalityId>
             label={`${who}: personality`}
@@ -94,7 +94,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           />
         )}
       </td>
-      <td>
+      <td data-label="Team">
         <Select
           label={`${who}: team`}
           value={String(seat.team)}
@@ -103,7 +103,7 @@ function SeatRow({ index, seat, onChange }: SeatRowProps) {
           onChange={(team) => onChange({ team: Number(team) })}
         />
       </td>
-      <td>
+      <td data-label="Color">
         <Select<PlayerColorId>
           label={`${who}: color`}
           value={seat.color}

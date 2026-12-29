@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { useLocalFaction } from '../../state/localFaction';
+import { useCompact } from '../../state/layout';
 import { useSettingsStore } from '../../state/settingsStore';
 import { guideSteps } from './guideSteps';
 
@@ -22,12 +23,26 @@ export function FirstMatchGuide() {
   const [ever, setEver] = useState('');
   const merged = steps.map((_, i) => (flags[i] === '1' || ever[i] === '1' ? '1' : '0')).join('');
   if (merged !== ever) setEver(merged);
+  // Compact HUD: one line until tapped.
+  const compact = useCompact();
+  const [open, setOpen] = useState(false);
   if (!enabled || !merged.includes('0')) return null;
   const next = merged.indexOf('0');
   return (
     <aside className="hud-panel first-guide" aria-label="First minutes">
       <header>
-        <strong>First minutes</strong>
+        {compact ? (
+          <button
+            type="button"
+            className="selection-action"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            First minutes {open ? '▾' : '▸'}
+          </button>
+        ) : (
+          <strong>First minutes</strong>
+        )}
         <button
           type="button"
           className="selection-action"
@@ -37,10 +52,10 @@ export function FirstMatchGuide() {
           Hide
         </button>
       </header>
-      <ol>
+      <ol hidden={compact && !open}>
         {steps.map((step, i) => (
           <li key={step.id} className={merged[i] === '1' ? 'is-done' : i === next ? 'is-next' : ''}>
-            {step.text}
+            {(compact && step.touchText) || step.text}
           </li>
         ))}
       </ol>

@@ -83,25 +83,6 @@ body,
   color: var(--hud-accent);
 }
 
-/* A phone held sideways: keep the Menu button clear (the phone HUD proper is still to come). */
-@media (pointer: coarse) and (max-height: 500px) {
-  .hud-title {
-    display: none;
-  }
-
-  .resource-bar {
-    zoom: 0.75;
-  }
-
-  /* A hero's panel is taller than the screen: it scrolls, below the Menu button. */
-  .selection-panel {
-    bottom: 8px;
-    max-height: calc(100% - 70px);
-    overflow-y: auto;
-    z-index: 6;
-  }
-}
-
 .touch-ring {
   position: fixed;
   display: none;
@@ -265,6 +246,10 @@ body,
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.resource-name {
+  display: none;
 }
 
 /* Population sits after the resources, set off by a thin divider; red when housing is full. */
@@ -1257,6 +1242,11 @@ body,
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+
+/* The hint is a tooltip on the desktop, text where there is no hover. */
+.setting-hint {
+  display: none;
 }
 
 .controls-list {

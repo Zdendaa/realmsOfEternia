@@ -4,3 +4,7 @@ export const MINIMAP_SIZE = 200;
 export const MINIMAP_REDRAW_MS = 200;
 /** While a fight is marked, redrawn this often, so its pulse moves. */
 export const MINIMAP_FIGHT_REDRAW_MS = 66;
+
+/** The compact HUD's map (px), and its size after the button that enlarges it. */
+export const COMPACT_MINIMAP_SIZE = 108;
+export const COMPACT_MINIMAP_LARGE = 250;

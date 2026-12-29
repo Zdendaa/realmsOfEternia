@@ -5,7 +5,10 @@ import type { CSSProperties } from 'react';
 import { ABILITY_KEYS, activeHero, triggerAbility } from '../input/abilityAim';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { useGameStore } from '../state/gameStore';
+import { useCompact } from '../state/layout';
 import { experienceProgress } from './heroes/experience';
+import { InfoCard } from './tiles/InfoCard';
+import { Tip } from './tiles/Tip';
 
 /**
  * The active hero as "id,type,level,experience|ability:locked level:seconds left|...",
@@ -40,6 +43,7 @@ export function AbilityBar({
 }) {
   const summary = useHeroAbilities(selected);
   const aiming = useCommandModeStore((s) => s.aim?.ability);
+  const compact = useCompact();
   if (!summary) return null;
   const [about = '', ...entries] = summary.split('|');
   const [id = '', type = '', level, experience] = about.split(',');
@@ -62,21 +66,36 @@ export function AbilityBar({
           const [ability = '', locked = '0', wait = '0'] = entry.split(':');
           const definition = abilityOf(ability as AbilityId);
           const cooling = Number(wait) / definition.cooldown;
+          const blocked = locked !== '0' || wait !== '0';
+          const about = `${definition.description} Cooldown ${definition.cooldown} s.`;
+          const button = (
+            <button
+              type="button"
+              className={`selection-action ability ${aiming === ability ? 'is-active' : ''}`}
+              style={{ '--cooling': `${cooling * 100}%` } as CSSProperties}
+              // A disabled button gets no long press: in the compact HUD it only looks so.
+              disabled={!compact && blocked}
+              aria-disabled={(compact && blocked) || undefined}
+              title={compact ? undefined : about}
+              onClick={() => {
+                if (!blocked) triggerAbility(Number(id), ability as AbilityId);
+              }}
+            >
+              {!compact && <kbd>{ABILITY_KEYS[slot]?.label}</kbd>}
+              <span className="ability-name">{definition.name}</span>
+              {locked !== '0' && <span className="ability-wait">Level {locked}</span>}
+              {locked === '0' && wait !== '0' && <span className="ability-wait">{wait} s</span>}
+            </button>
+          );
           return (
             <li key={ability}>
-              <button
-                type="button"
-                className={`selection-action ability ${aiming === ability ? 'is-active' : ''}`}
-                style={{ '--cooling': `${cooling * 100}%` } as CSSProperties}
-                disabled={locked !== '0' || wait !== '0'}
-                title={`${definition.description} Cooldown ${definition.cooldown} s.`}
-                onClick={() => triggerAbility(Number(id), ability as AbilityId)}
-              >
-                <kbd>{ABILITY_KEYS[slot]?.label}</kbd>
-                <span className="ability-name">{definition.name}</span>
-                {locked !== '0' && <span className="ability-wait">Level {locked}</span>}
-                {locked === '0' && wait !== '0' && <span className="ability-wait">{wait} s</span>}
-              </button>
+              {compact ? (
+                <Tip side="left" content={<InfoCard name={definition.name} description={about} />}>
+                  {button}
+                </Tip>
+              ) : (
+                button
+              )}
             </li>
           );
         })}

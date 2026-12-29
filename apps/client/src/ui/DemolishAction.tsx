@@ -6,6 +6,7 @@ import {
 } from '@roe/game-data';
 import { demolitionRefund, type BuildingInstance } from '@roe/sim';
 import { demolishNow, requestDemolish } from '../input/buildingOrders';
+import { useCompact } from '../state/layout';
 import { useSelectionStore } from '../state/selectionStore';
 import { CostList } from './CostList';
 
@@ -21,6 +22,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 export function DemolishAction({ building }: { building: BuildingInstance }) {
   const asked = useSelectionStore((s) => s.demolishAsked === building.id);
   const askDemolish = useSelectionStore((s) => s.askDemolish);
+  const compact = useCompact();
   if (!isDemolishable(building.type)) return null;
 
   const site = building.status === 'construction';
@@ -31,7 +33,9 @@ export function DemolishAction({ building }: { building: BuildingInstance }) {
   if (asked) {
     return (
       <div className="demolish" role="group" aria-label="Confirm demolition">
-        <p className="selection-issue">Demolish this building? (Delete again to confirm)</p>
+        <p className="selection-issue">
+          Demolish this building?{!compact && ' (Delete again to confirm)'}
+        </p>
         <div className="selection-action-row">
           <button
             type="button"

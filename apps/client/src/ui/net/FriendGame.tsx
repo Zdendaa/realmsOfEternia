@@ -71,7 +71,7 @@ function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
           />
         )}
       </th>
-      <td>
+      <td data-label="People">
         {'faction' in slot && (
           <Select
             label={`${who}: faction`}
@@ -88,7 +88,7 @@ function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
           />
         )}
       </td>
-      <td>
+      <td data-label="Computer / status">
         {slot.kind === 'ai' && (
           <>
             <Select
@@ -115,7 +115,7 @@ function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
           </span>
         )}
       </td>
-      <td>
+      <td data-label="Team">
         {'team' in slot && (
           <Select
             label={`${who}: team`}
@@ -126,7 +126,7 @@ function SlotRow({ index, slot, you, host, send }: SlotRowProps) {
           />
         )}
       </td>
-      <td>
+      <td data-label="Color">
         {color && (
           <Select
             label={`${who}: color`}

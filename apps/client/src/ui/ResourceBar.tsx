@@ -8,6 +8,7 @@ import {
 import { EMPTY_STOCK, populationOf } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
+import { useCompact } from '../state/layout';
 import { IdleWorkerButton } from './guidance/IdleWorkerButton';
 import { FOOD_LOW } from './guidance/lowFood';
 import { POPULATION_ICON, RESOURCE_ICONS } from './icons/resourceIcons';
@@ -55,6 +56,7 @@ function PopulationIndicator() {
       <span className="resource-amount">
         {used} / {capacity}
       </span>
+      <span className="resource-name">{full ? 'No free housing' : 'People'}</span>
     </li>
   );
 }
@@ -75,6 +77,7 @@ function ResourceItem({
     <li title={RESOURCES[id].name} className={className}>
       <img src={RESOURCE_ICONS[id]} alt={RESOURCES[id].name} width={22} height={22} />
       <span className="resource-amount">{amount}</span>
+      <span className="resource-name">{RESOURCES[id].name}</span>
       {flash && (
         <span
           key={flash.serial}
@@ -105,8 +108,12 @@ export function ResourceBar() {
     setFlashes(nextFlashes(previous, stock, flashes));
   }
 
+  // Compact HUD: the goods and every name are behind a tap.
+  const compact = useCompact();
+  const [open, setOpen] = useState(false);
+
   return (
-    <section className="hud-panel resource-bar" aria-label="Resources">
+    <section className={`hud-panel resource-bar ${open ? 'is-open' : ''}`} aria-label="Resources">
       <ul>
         {MAIN.map((id) => (
           <ResourceItem
@@ -128,6 +135,19 @@ export function ResourceBar() {
         ))}
         <PopulationIndicator />
         <IdleWorkerButton />
+        {compact && (
+          <li>
+            <button
+              type="button"
+              className="selection-action resource-more"
+              aria-label="Resource details"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? '✕' : '⋯'}
+            </button>
+          </li>
+        )}
       </ul>
     </section>
   );

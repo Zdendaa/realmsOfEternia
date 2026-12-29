@@ -1,5 +1,5 @@
 import { isExplored, toPlacedFootprint, VISION_CELL } from '@roe/sim';
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { activeFights } from '../../combat/fightWatch';
 import { orderToGround } from '../../input/groundOrders';
 import { orderPoint } from '../../input/pointerTarget';
@@ -9,10 +9,12 @@ import { cameraRig } from '../../render/camera/cameraRig';
 import { knownBuildings, localVision, shownAt } from '../../render/fog/knowledge';
 import { useCommandModeStore } from '../../state/commandModeStore';
 import { useGameStore } from '../../state/gameStore';
+import { useCompact } from '../../state/layout';
 import { isTouchEvent } from '../../state/inputStore';
 import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { MINIMAP_FIGHT_REDRAW_MS, MINIMAP_REDRAW_MS, MINIMAP_SIZE } from './constants';
+import { COMPACT_MINIMAP_LARGE, COMPACT_MINIMAP_SIZE } from './constants';
 import {
   createGroundImage,
   drawBuildings,
@@ -130,6 +132,10 @@ function sendSelected(type: 'moveUnits' | 'attackMove', x: number, z: number): v
  * waits (F), a left click attack-moves instead.
  */
 export function Minimap() {
+  // The compact HUD's map is small, with a button to look closer.
+  const compact = useCompact();
+  const [large, setLarge] = useState(false);
+  const size = !compact ? MINIMAP_SIZE : large ? COMPACT_MINIMAP_LARGE : COMPACT_MINIMAP_SIZE;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redrawRef = useRef<() => void>(() => {});
   const dragging = useRef(false);
@@ -144,7 +150,7 @@ export function Minimap() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const pixelRatio = Math.min(window.devicePixelRatio, 2);
-    canvas.width = canvas.height = Math.round(MINIMAP_SIZE * pixelRatio);
+    canvas.width = canvas.height = Math.round(size * pixelRatio);
     const paint = createPainter(canvas, pixelRatio);
     redrawRef.current = paint;
     paint();
@@ -157,7 +163,7 @@ export function Minimap() {
       paint();
     }, MINIMAP_FIGHT_REDRAW_MS);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [size]);
 
   const lookAt = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const { x, z } = pointerWorld(event);
@@ -217,10 +223,20 @@ export function Minimap() {
   };
 
   return (
-    <section className="minimap hud-panel" aria-label="Minimap">
+    <section className={`minimap hud-panel ${large ? 'is-large' : ''}`} aria-label="Minimap">
+      {compact && (
+        <button
+          type="button"
+          className="selection-action minimap-size"
+          aria-label={large ? 'Smaller map' : 'Larger map'}
+          onClick={() => setLarge(!large)}
+        >
+          {large ? '✕' : '⤢'}
+        </button>
+      )}
       <canvas
         ref={canvasRef}
-        style={{ width: MINIMAP_SIZE, height: MINIMAP_SIZE }}
+        style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(event) => {

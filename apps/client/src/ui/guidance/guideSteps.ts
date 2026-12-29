@@ -12,6 +12,8 @@ import type { GameState } from '@roe/sim';
 export interface GuideStep {
   id: string;
   text: string;
+  /** The same in touch words, where it names mouse or keys. */
+  touchText?: string;
   done: (state: GameState, player: PlayerId) => boolean;
 }
 
@@ -35,6 +37,8 @@ export function guideSteps(faction: FactionId): readonly GuideStep[] {
     {
       id: 'work',
       text: 'Put your serfs to work: select them, then right-click a tree or a rock. Press . to find idle ones.',
+      touchText:
+        'Put your serfs to work: select them, then tap a tree or a rock. The idle button finds idle ones.',
       done: (state, player) =>
         state.units.some(
           (u) => u.ownerId === player && isSerfKind(u.type) && u.task.kind === 'gather',
