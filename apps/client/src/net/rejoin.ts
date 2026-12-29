@@ -20,6 +20,8 @@ export interface RejoinEntry {
 
 const KEY = 'roe.rejoin';
 const MINE = 'roe.rejoin.mine';
+/** For one load of this tab: go straight back to the seat (a rematch). */
+const RETURN = 'roe.return';
 /** The server holds a seat this long after the connection breaks; a little on top. */
 const KEPT_MS = (RECONNECT_SECONDS + 10) * 1000;
 
@@ -55,6 +57,21 @@ export function rejoinStore(shared: StateStorage, tab: StateStorage) {
     },
     clear(key: string, now = Date.now()) {
       write(Object.fromEntries(Object.entries(read(now)).filter(([other]) => other !== key)));
+    },
+    /** The next load of this tab takes `entry`'s seat without asking. */
+    noteReturn(entry: RejoinEntry) {
+      void tab.setItem(RETURN, JSON.stringify(entry));
+    },
+    /** The seat this load was meant to take, once. */
+    takeReturn(): RejoinEntry | null {
+      const note = tab.getItem(RETURN) as string | null;
+      void tab.removeItem(RETURN);
+      try {
+        const entry: unknown = note === null ? null : JSON.parse(note);
+        return isEntry(entry) ? entry : null;
+      } catch {
+        return null;
+      }
     },
     /** Whether anything is remembered at all, held or not. */
     any: (now = Date.now()) => Object.keys(read(now)).length > 0,

@@ -286,6 +286,8 @@ export {
   humanPlayerId,
   joinLobby,
   leaveLobby,
+  readyUp,
+  rematchLobby,
   lobbySetup,
   parseLobbyAction,
   type LobbyAction,

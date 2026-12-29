@@ -3,7 +3,14 @@
  * identical whatever the network's delays.
  */
 import { createRng, randomRange } from '@roe/shared';
-import { findCutOff, planWall, validateCommand, type GameState, type SimContext } from '@roe/sim';
+import {
+  findCutOff,
+  planWall,
+  validateCommand,
+  type GameState,
+  type LobbyState,
+  type SimContext,
+} from '@roe/sim';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MatchRoom } from '../rooms/MatchRoom.js';
 import { createServer } from '../server.js';
@@ -381,6 +388,151 @@ describe('lockstep over a real server', () => {
     expect(host.seen.desync).toBe(50);
     await host.room.leave();
     await again.room.leave();
+  }, 60_000);
+
+  /** Two people against each other, in the middle of a match. */
+  async function duel() {
+    const host = headlessClient(URL);
+    const friend = headlessClient(URL);
+    await host.host();
+    await friend.join(host.code);
+    friend.lobby({ type: 'me', faction: 'orc', ready: true });
+    await until(() => {
+      const seat = host.seen.lobby?.slots[1];
+      return seat?.kind === 'human' && seat.ready;
+    }, 'ready');
+    host.lobby({ type: 'start' });
+    await until(() => reached(host) > 60 && reached(friend) > 60, 'the match to run');
+    return { host, friend };
+  }
+
+  /** The friend gives up and both pages see the match decided. */
+  async function decide(host: HeadlessClient, friend: HeadlessClient) {
+    friend.command({ type: 'surrender' });
+    await until(() => host.seen.state?.outcome.p1 && friend.seen.state?.outcome.p2, 'the end');
+  }
+
+  /** What a page does once the room is a lobby again. */
+  async function loadAnew(client: HeadlessClient) {
+    const next = headlessClient(URL);
+    await next.rejoin(client.unload());
+    await until(() => next.seen.lobby, 'the lobby');
+    return next;
+  }
+
+  const humans = (lobby: LobbyState | null) =>
+    lobby?.slots.flatMap((s) => (s.kind === 'human' ? [[s.faction, s.team, s.ready]] : []));
+
+  it('plays a rematch in the same room, with the same settings', async () => {
+    MatchRoom.tickMs = 2;
+    const { host, friend } = await duel();
+    const code = host.code;
+    const before = host.seen.lobby as LobbyState;
+    // A vote before the end is kept, but holds nothing.
+    friend.send('rematch', {});
+    await decide(host, friend);
+    await until(() => host.seen.votes.length === 1, 'the vote to show');
+    expect(host.seen.votes).toEqual(['p2']);
+    expect(host.seen.again).toBe(false);
+    host.send('rematch', {});
+    await until(() => host.seen.again && friend.seen.again, 'the lobby');
+
+    const hostAgain = await loadAnew(host);
+    // Until the friend's page is back, the host can't start.
+    hostAgain.lobby({ type: 'start' });
+    await until(() => hostAgain.refused.length > 0, 'the refusal');
+    const friendAgain = await loadAnew(friend);
+    await until(() => humans(hostAgain.seen.lobby)?.[1]?.[2] === true, 'both back');
+    const after = hostAgain.seen.lobby as LobbyState;
+    expect(after.mapId).toBe(before.mapId);
+    expect(humans(after)).toEqual([
+      ['human', 1, true],
+      ['orc', 2, true],
+    ]);
+    expect(after.seed).not.toBe(before.seed);
+    expect(hostAgain.code).toBe(code);
+
+    hostAgain.lobby({ type: 'start' });
+    await until(() => reached(hostAgain) > 200 && reached(friendAgain) > 200, 'the rematch');
+    compare(hostAgain, friendAgain, 200);
+    expect(hostAgain.seen.state?.outcome).toEqual({});
+    expect(hostAgain.seen.desync).toBeNull();
+    expect(hostAgain.seen.ended).toBeNull();
+    // And it can be decided and rematched once more.
+    await decide(hostAgain, friendAgain);
+    hostAgain.send('rematch', {});
+    friendAgain.send('rematch', {});
+    await until(() => hostAgain.seen.again && friendAgain.seen.again, 'the lobby again');
+    await hostAgain.room.leave();
+    await friendAgain.room.leave();
+  }, 60_000);
+
+  it('frees the seat of who doesn’t vote in time', async () => {
+    MatchRoom.tickMs = 2;
+    MatchRoom.rematchSeconds = 1;
+    try {
+      const { host, friend } = await duel();
+      await decide(host, friend);
+      host.send('rematch', {});
+      await until(() => host.seen.again && friend.seen.missed, 'the vote to close');
+      expect(friend.seen.again).toBe(false);
+      const hostAgain = await loadAnew(host);
+      expect(hostAgain.seen.lobby?.slots[1]?.kind).toBe('open');
+      await hostAgain.room.leave();
+    } finally {
+      MatchRoom.rematchSeconds = 60;
+    }
+  }, 60_000);
+
+  it('goes to the lobby without who left, and lets someone else join', async () => {
+    MatchRoom.tickMs = 2;
+    const { host, friend } = await duel();
+    await decide(host, friend);
+    // The host leaves the result screen: the friend runs the lobby now.
+    friend.send('rematch', {});
+    await until(() => host.seen.votes.length === 1, 'the vote');
+    await host.room.leave();
+    await until(() => friend.seen.again, 'the lobby');
+    const friendAgain = await loadAnew(friend);
+    expect(friendAgain.seen.lobby?.host).toBe(1);
+    expect(friendAgain.seen.lobby?.slots[0]?.kind).toBe('open');
+    const another = headlessClient(URL);
+    await another.join(friendAgain.code);
+    await until(() => another.seen.lobby?.slots[0]?.kind === 'human', 'the newcomer');
+    await another.room.leave();
+    await friendAgain.room.leave();
+  }, 60_000);
+
+  it('frees the seat of who voted and never came back', async () => {
+    MatchRoom.tickMs = 2;
+    MatchRoom.rematchSeconds = 1;
+    try {
+      const { host, friend } = await duel();
+      await decide(host, friend);
+      host.send('rematch', {});
+      friend.send('rematch', {});
+      await until(() => host.seen.again && friend.seen.again, 'the lobby');
+      friend.vanish();
+      const hostAgain = await loadAnew(host);
+      await until(() => hostAgain.seen.lobby?.slots[1]?.kind === 'open', 'the seat to free up');
+      await hostAgain.room.leave();
+    } finally {
+      MatchRoom.rematchSeconds = 60;
+    }
+  }, 60_000);
+
+  it('holds no rematch while the pages disagree about the end', async () => {
+    MatchRoom.tickMs = 2;
+    const { host, friend } = await duel();
+    // One page claims an end that hasn't happened.
+    friend.send('decided', { result: 'I won' });
+    friend.send('rematch', {});
+    host.send('rematch', {});
+    const at = reached(host);
+    await until(() => reached(host) > at + 100, 'the match to go on');
+    expect(host.seen.again).toBe(false);
+    await host.room.leave();
+    await friend.room.leave();
   }, 60_000);
 
   it('refuses another build and a wrong code', async () => {

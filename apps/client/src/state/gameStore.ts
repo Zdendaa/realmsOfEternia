@@ -150,7 +150,7 @@ function runReplay() {
     }
     channel.port1.close();
     useGameStore.setState({ state, previous, heights: ctx.heights });
-    netGame.caughtUp(state.tick);
+    netGame.caughtUp(state);
   };
   channel.port1.onmessage = slice;
   channel.port2.postMessage(null);

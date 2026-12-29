@@ -2,11 +2,12 @@ import { PLAYER_COLORS } from '@roe/game-data';
 import { SIMULATION_TICK_RATE } from '@roe/shared';
 import { EMPTY_STATS } from '@roe/sim';
 import { useState } from 'react';
-import { quitMatch } from '../net/session';
+import { quitMatch, useNetStore } from '../net/session';
 import { playAgain, quitToMenu } from '../state/autosave';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { MATCH, NETWORKED } from '../state/matchConfig';
 import { FACTION_OPTIONS } from './menu/options';
+import { Rematch } from './net/Rematch';
 import { matchDecided, resultRows, seatName, winnersOf } from './outcome/results';
 
 const { seats } = MATCH.setup;
@@ -100,14 +101,19 @@ function OwnNumbers({ at }: { at: number }) {
 export function OutcomeOverlay() {
   const outcome = useGameStore((s) => s.state.outcome[LOCAL_PLAYER]);
   const decided = useGameStore((s) => matchDecided(seats, s.state));
-  /** Closed before the match was decided, or after: the final table shows once more. */
-  const [dismissed, setDismissed] = useState<'early' | 'final' | null>(null);
+  /**
+   * What the panel was showing when it was closed: the final table shows once more, and so
+   * does somebody asking for a rematch.
+   */
+  const [dismissed, setDismissed] = useState<'early' | 'final' | 'vote' | null>(null);
+  const asked = useNetStore((s) => s.vote !== null);
+  const ended = useNetStore((s) => s.ended !== null);
   const cleared = useGameStore(
     (s) => s.world.map.mission?.objectives?.some((o) => o.type === 'clearMonsters') ?? false,
   );
   if (!outcome) return null;
   const won = outcome.result === 'won';
-  const stage = decided ? 'final' : 'early';
+  const stage = !decided ? 'early' : asked ? 'vote' : 'final';
   if (dismissed === stage) {
     return <div className="hud-panel outcome-badge">{won ? 'Victory' : 'Defeat'} · watching</div>;
   }
@@ -125,6 +131,7 @@ export function OutcomeOverlay() {
               : 'Every enemy realm is beaten.'}
         </p>
         {decided ? <ResultTable /> : <OwnNumbers at={outcome.at} />}
+        {NETWORKED && decided && !ended && <Rematch />}
         <div className="selection-action-row">
           <button type="button" className="selection-action" onClick={() => setDismissed(stage)}>
             Continue watching

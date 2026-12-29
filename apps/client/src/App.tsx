@@ -13,8 +13,12 @@ import { RejoinOffer } from './ui/net/RejoinOffer';
  */
 function useRejoinOffer() {
   const [offer, setOffer] = useState<RejoinEntry | null | undefined>(() =>
-    SERVER_URL && rejoinSeats.any() ? undefined : null,
+    // Not while a page is already on its way back into a rematch.
+    SERVER_URL && useNetStore.getState().phase === 'idle' && rejoinSeats.any() ? undefined : null,
   );
+  // Back in a lobby: whatever was offered is settled.
+  const inLobby = useNetStore((s) => s.phase === 'lobby');
+  if (inLobby && offer !== null) setOffer(null);
   useEffect(() => {
     if (offer !== undefined) return;
     void heldSeats().then((held) => setOffer(rejoinSeats.find(held)));

@@ -8,7 +8,7 @@ import type { IssuedCommand } from '../commands/types.js';
 import type { LobbyState } from './lobby.js';
 
 /** Raised with every change to these messages: both sides must speak the same. */
-export const NET_PROTOCOL = 3;
+export const NET_PROTOCOL = 4;
 export const ROOM_NAME = 'match';
 
 /** Ticks between a client's state hashes (5 s). */
@@ -19,6 +19,9 @@ export const PROGRESS_EVERY = 10;
 export const MAX_LAG_TICKS = 50;
 /** How long a dropped player's seat is held. */
 export const RECONNECT_SECONDS = 120;
+
+/** How long the others have to vote once somebody wants a rematch, and to come back to it. */
+export const REMATCH_SECONDS = 60;
 
 /** What must be equal for two machines to compute the same match. */
 export interface Versions {
@@ -78,6 +81,12 @@ export interface ServerMessages {
   gone: { player: PlayerId };
   ended: { reason: EndReason; player?: PlayerId };
   replay: Replay;
+  /** Who wants a rematch of the decided match, and how long the others have. */
+  rematch: { votes: readonly PlayerId[]; seconds: number };
+  /** This player didn't vote in time: their seat is gone. */
+  missed: Record<string, never>;
+  /** Everybody voted: the room is a lobby again. Load the page anew and `rejoin`. */
+  again: Record<string, never>;
   /** The lobby or a rejoin refused something; nothing changed. */
   refused: { why: string };
 }
@@ -91,6 +100,10 @@ export interface ClientMessages {
   pause: { paused: boolean };
   /** After a short drop: send again every tick after this one. */
   since: { tick: number };
-  /** After a reload (`reconnect` with the seat's token): send the `replay`. */
+  /** The state says every player has won or lost; `result` must be equal for everyone. */
+  decided: { result: string };
+  /** A vote for a rematch of the decided match. */
+  rematch: Record<string, never>;
+  /** After a reload (`reconnect` with the seat's token): send the `replay`, or the lobby. */
   rejoin: { versions: Versions };
 }

@@ -59,6 +59,10 @@ interface NetState {
   replay: { done: number; total: number } | null;
   /** A rejoin was refused: the server has given this page's seat away, or the match is over. */
   seatLost: boolean;
+  /** A running rematch vote of the decided match: who asked, and the time left at `since`. */
+  vote: { votes: readonly PlayerId[]; seconds: number; since: number } | null;
+  /** The others went to a rematch without this player. */
+  missed: boolean;
 }
 
 export const useNetStore = create<NetState>()(() => ({
@@ -78,6 +82,8 @@ export const useNetStore = create<NetState>()(() => ({
   desync: null,
   replay: null,
   seatLost: false,
+  vote: null,
+  missed: false,
 }));
 
 let room: Room | null = null;
@@ -112,6 +118,27 @@ function hold(code: string, player: string) {
   seat = { key, player, release: holdSeat(key), timer };
   window.addEventListener('pagehide', remember);
   remember();
+}
+
+/** The room is a lobby again: loads the page anew, which takes the seat back. */
+function returnToLobby(code: string) {
+  if (!room || !seat) return;
+  const { player } = seat;
+  const token = room.reconnectionToken;
+  rejoinSeats.noteReturn({ token, code, player, build: VERSIONS.build, at: Date.now() });
+  window.removeEventListener('beforeunload', warnBeforeLeaving);
+  window.location.assign(window.location.pathname);
+}
+
+/** Whether this page has told the server how the match ended. */
+let reported = false;
+
+/** Tells the server once that every player has won or lost: only then is a rematch held. */
+function reportEnd(state: GameState) {
+  const seats = useNetStore.getState().start?.setup.seats;
+  if (reported || !seats?.every((s) => state.outcome[s.player])) return;
+  reported = true;
+  send('decided', { result: JSON.stringify(seats.map((s) => state.outcome[s.player])) });
 }
 
 /** There is nothing to come back to: the match is over for this page. */
@@ -195,9 +222,29 @@ function listen(joined: Room) {
     useNetStore.setState({ phase: 'idle', problem, seatLost: true });
   };
 
-  on('lobby', ({ lobby, you }) =>
-    useNetStore.setState({ phase: 'lobby', lobby, you, problem: null }),
+  on('lobby', ({ lobby, you }) => {
+    if (awaitingReplay) {
+      // Back for a rematch: a lobby holds no seat to come back to.
+      awaitingReplay = false;
+      forget();
+    } else if (useNetStore.getState().phase === 'playing') return;
+    useNetStore.setState({ phase: 'lobby', lobby, you, problem: null });
+  });
+  on('rematch', ({ votes, seconds }) =>
+    useNetStore.setState({ vote: { votes, seconds, since: Date.now() } }),
   );
+  on('missed', () => {
+    // The server closes the connection next: that is no drop to recover from.
+    joined.reconnection.enabled = false;
+    room = null;
+    forget();
+    window.removeEventListener('beforeunload', warnBeforeLeaving);
+    useNetStore.setState({ missed: true, vote: null });
+  });
+  on('again', () => {
+    // A page that has just loaded anew is where this leads already.
+    if (useNetStore.getState().phase === 'playing') returnToLobby(joined.roomId);
+  });
   on('refused', ({ why }) =>
     awaitingReplay ? rejected(why) : useNetStore.setState({ problem: why }),
   );
@@ -251,7 +298,8 @@ function listen(joined: Room) {
     setTimeout(remember, 0);
   });
   joined.onLeave(() => {
-    const { phase, ended } = useNetStore.getState();
+    const { phase, ended, missed } = useNetStore.getState();
+    if (missed) return;
     if (awaitingReplay) rejected('over');
     else if (phase === 'playing' && !ended) useNetStore.setState({ ended: { reason: 'lost' } });
     else if (phase === 'lobby') {
@@ -300,6 +348,12 @@ export async function rejoinGame(entry: RejoinEntry) {
     rejoinSeats.clear(seatKey(entry));
     useNetStore.setState({ seatLost: true });
   }
+}
+
+/** On a page loaded for a rematch: goes back into the lobby. Call once, before drawing. */
+export function resumeReturn() {
+  const entry = rejoinSeats.takeReturn();
+  if (entry && SERVER_URL) void rejoinGame(entry);
 }
 
 /** Gives a remembered seat up at once, so the others needn't wait for it. */
@@ -386,11 +440,13 @@ export const netGame = {
     if (now) useNetStore.setState({ replay: { ...now, done } });
   },
   /** The replay has reached tick `tick`: the server goes on. */
-  caughtUp(tick: number) {
+  caughtUp(state: GameState) {
     replay = [];
     useNetStore.setState({ replay: null });
-    send('progress', { tick });
+    send('progress', { tick: state.tick });
+    reportEnd(state);
   },
+  voteRematch: () => send('rematch', {}),
   /** Ticks received and not yet run. */
   get waiting() {
     return ticks.size;
@@ -402,6 +458,7 @@ export const netGame = {
   },
   /** After tick `tick`: lets the server see this page keeping up, and compare the games. */
   ran(tick: number, state: GameState) {
+    reportEnd(state);
     if (tick % HASH_EVERY === 0) {
       send('progress', { tick, hash: hashState(state) });
       checked.set(tick, state);

@@ -4,20 +4,11 @@ import { netGame, useNetStore } from '../../net/session';
 import { useGameStore } from '../../state/gameStore';
 import { LOCAL_PLAYER, MATCH } from '../../state/matchConfig';
 import { seatName } from '../outcome/results';
+import { useSecondsLeft } from './useSecondsLeft';
 
 const who = (player: PlayerId) => seatName(MATCH.setup.seats, player, LOCAL_PLAYER);
 /** How long the news of a player leaving stays up. */
 const NEWS_MS = 8000;
-
-/** Seconds left of a countdown that started at `since`, redrawn every second. */
-function useSecondsLeft(seconds: number, since: number) {
-  const [now, setNow] = useState(since);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return Math.max(0, Math.round(seconds - (now - since) / 1000));
-}
 
 function Dropped({ player, seconds, since }: { player: PlayerId; seconds: number; since: number }) {
   const left = useSecondsLeft(seconds, since);
@@ -53,8 +44,10 @@ export function NetStatus() {
   const ended = useNetStore((s) => s.ended);
   const gone = useNetStore((s) => s.gone);
   const replaying = useNetStore((s) => s.replay !== null);
+  const missed = useNetStore((s) => s.missed);
   // This page's own replay has its own screen (`ReplayProgress`).
-  if (ended || replaying) return null;
+  // Gone from the room for good: there is nothing left to wait for.
+  if (ended || replaying || missed) return null;
   if (!going || !connected || hold) {
     return (
       <div className="hud-panel net-status" role="status">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SERVER_URL } from '../../net/config';
-import { leaveGame } from '../../net/session';
+import { leaveGame, useNetStore } from '../../net/session';
 import { loadQuery, saveSlots } from '../../state/saveSlots';
 import { FriendGame } from '../net/FriendGame';
 import { Credits } from '../credits/Credits';
@@ -27,7 +27,10 @@ const invited = () => new URLSearchParams(window.location.search).get('join') ??
 
 /** The first screen. */
 export function MainMenu() {
-  const [page, setPage] = useState<Page>(() => (SERVER_URL && invited() ? 'friend' : 'main'));
+  const [page, setPage] = useState<Page>(() =>
+    // An invite link, or a page on its way back into a rematch lobby.
+    SERVER_URL && (invited() || useNetStore.getState().phase !== 'idle') ? 'friend' : 'main',
+  );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === 'Escape' && !document.querySelector('dialog[open]')) {

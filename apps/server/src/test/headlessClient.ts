@@ -66,6 +66,10 @@ export function headlessClient(url: string, options: Options = {}) {
     replayed: number | null;
     /** Every command run, with the tick it was run in. */
     commands: string[];
+    /** The running rematch vote, and whether the room went back to the lobby. */
+    votes: readonly string[];
+    again: boolean;
+    missed: boolean;
   } = {
     lobby: null,
     you: '',
@@ -77,6 +81,17 @@ export function headlessClient(url: string, options: Options = {}) {
     gone: [],
     replayed: null,
     commands: [],
+    votes: [],
+    again: false,
+    missed: false,
+  };
+  let seats: MatchSetup['seats'] = [];
+  let reported = false;
+  const reportEnd = () => {
+    const state = seen.state as GameState;
+    if (reported || !seats.every((s) => state.outcome[s.player])) return;
+    reported = true;
+    send('decided', { result: JSON.stringify(seats.map((s) => state.outcome[s.player])) });
   };
   let room: Room;
   let ctx: SimContext;
@@ -91,6 +106,7 @@ export function headlessClient(url: string, options: Options = {}) {
       seen.commands.push(`${tick.n} ${issuer} ${command.type}`);
     }
     options.afterTick?.(ctx, state, seen.you);
+    reportEnd();
     if (tick.n % HASH_EVERY === 0) {
       const hash = hashState(state);
       hashes.set(tick.n, hash);
@@ -110,6 +126,10 @@ export function headlessClient(url: string, options: Options = {}) {
     ctx = createSimContext(match.world, match.state, { visions: humans.map((s) => s.player) });
     seen.you = you;
     seen.state = match.state;
+    seats = setup.seats;
+    reported = false;
+    queue.resume(0);
+    hashes.clear();
     return match;
   };
   /** Asked to rejoin and not yet answered: live ticks mean nothing. */
@@ -120,7 +140,13 @@ export function headlessClient(url: string, options: Options = {}) {
       type: T,
       handle: (message: ServerMessages[T]) => void,
     ) => room.onMessage(type, (message: ServerMessages[T]) => inbound(() => handle(message)));
-    on('lobby', ({ lobby }) => (seen.lobby = lobby));
+    on('lobby', ({ lobby }) => {
+      awaiting = false;
+      seen.lobby = lobby;
+    });
+    on('rematch', ({ votes }) => (seen.votes = votes));
+    on('again', () => (seen.again = true));
+    on('missed', () => (seen.missed = true));
     on('refused', ({ why }) => refused.push(why));
     on('start', ({ setup, mapId, you }) => {
       send('loaded', { fingerprint: matchFingerprint(build(setup, mapId, you)) });

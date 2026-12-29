@@ -43,6 +43,15 @@ describe('the remembered seat', () => {
     expect(one.find(new Set(), 3000)).toBeNull();
   });
 
+  it('takes a tab back to its seat once after a rematch', () => {
+    const tab = memory();
+    const store = rejoinStore(memory(), tab);
+    expect(store.takeReturn()).toBeNull();
+    store.noteReturn(entry('p2', 1000));
+    expect(rejoinStore(memory(), tab).takeReturn()).toEqual(entry('p2', 1000));
+    expect(store.takeReturn()).toBeNull();
+  });
+
   it('survives storage that holds nonsense', () => {
     const shared = memory();
     void shared.setItem('roe.rejoin', 'not json');

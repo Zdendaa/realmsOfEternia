@@ -1,6 +1,6 @@
 # Multiplayer completion and public lobby (plan)
 
-_2026-12-29. Follows [phase-10-plan.md](phase-10-plan.md) (M.0–M.5). Approved: the four decisions in §6 as recommended. **MP.1 and MP.2 are built** (§1 describes the state before them); MP.3 and MP.4 are not. MP.2 measured: 27–29 s to catch up with about 31 game minutes (two people, two easy computer players, headless Chrome on this Mac); the snapshot path was not built._
+_2026-12-29. Follows [phase-10-plan.md](phase-10-plan.md) (M.0–M.5). Approved: the four decisions in §6 as recommended. **MP.1, MP.2 and MP.3 are built** (§1 describes the state before them); MP.4 is not. In MP.3, voters come back already marked ready, until the host changes something. MP.2 measured: 27–29 s to catch up with about 31 game minutes (two people, two easy computer players, headless Chrome on this Mac); the snapshot path was not built._
 
 ## 1. What exists (from reading the code; nothing was run)
 

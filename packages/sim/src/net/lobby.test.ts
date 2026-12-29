@@ -4,6 +4,8 @@ import {
   createLobby,
   joinLobby,
   leaveLobby,
+  readyUp,
+  rematchLobby,
   lobbySetup,
   parseLobbyAction,
   type LobbyAction,
@@ -123,5 +125,24 @@ describe('neutral raids in the lobby', () => {
     const lobby = { ...ready(), mapId: 'the-deep' };
     const slots = lobby.slots.slice(0, 3);
     expect(setupOfLobby({ ...lobby, slots }).neutralRaids).toBeUndefined();
+  });
+});
+
+describe('the lobby after a match', () => {
+  it('keeps the settings, takes a new seed and opens the starts of who is gone', () => {
+    const joined = joinLobby(createLobby(1));
+    if (!joined) throw new Error('no seat');
+    const ready = applyLobbyAction(joined.lobby, joined.slot, { type: 'me', ready: true });
+    if (!ready.ok) throw new Error(ready.why);
+    const both = rematchLobby(ready.lobby, new Set([0, 1]), 9);
+    expect(both).toMatchObject({ mapId: ready.lobby.mapId, seed: 9, host: 0 });
+    expect(both.slots).toEqual(
+      ready.lobby.slots.map((s) => (s.kind === 'human' ? { ...s, ready: false } : s)),
+    );
+    expect(readyUp(both, 1).slots[1]).toMatchObject({ kind: 'human', ready: true });
+    const alone = rematchLobby(ready.lobby, new Set([1]), 9);
+    expect(alone.slots[0]).toEqual({ kind: 'open' });
+    expect(alone.host).toBe(1);
+    expect(readyUp(alone, 0)).toBe(alone);
   });
 });

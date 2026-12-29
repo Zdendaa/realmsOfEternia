@@ -157,6 +157,28 @@ export function leaveLobby(lobby: LobbyState, slot: number): LobbyState {
   return { ...lobby, slots, host: lobby.host === slot && next >= 0 ? next : lobby.host };
 }
 
+/**
+ * The lobby a finished match goes back to: the same map, seats, teams and settings with a
+ * new seed, nobody ready yet, and the starts of the people who are gone open again.
+ */
+export function rematchLobby(
+  lobby: LobbyState,
+  present: ReadonlySet<number>,
+  seed: number,
+): LobbyState {
+  const left = lobby.slots.flatMap((s, i) => (s.kind === 'human' && !present.has(i) ? [i] : []));
+  const without = left.reduce(leaveLobby, lobby);
+  const slots = without.slots.map((s) => (s.kind === 'human' ? { ...s, ready: false } : s));
+  return { ...without, slots, seed };
+}
+
+/** The person in `slot` is back for the rematch they voted for. */
+export function readyUp(lobby: LobbyState, slot: number): LobbyState {
+  const seat = lobby.slots[slot];
+  if (seat?.kind !== 'human') return lobby;
+  return { ...lobby, slots: replace(lobby.slots, slot, { ...seat, ready: true }) };
+}
+
 type Applied = { ok: true; lobby: LobbyState } | { ok: false; why: string };
 const refuse = (why: string): Applied => ({ ok: false, why });
 const done = (lobby: LobbyState): Applied => ({ ok: true, lobby });
