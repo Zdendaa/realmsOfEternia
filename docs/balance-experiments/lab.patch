@@ -1,0 +1,31 @@
+--- a/packages/sim/src/tournament/tournament.test.ts
++++ b/packages/sim/src/tournament/tournament.test.ts
+@@ -5,6 +5,7 @@
+  */
+ import { describe, it } from 'vitest';
+ import { fixturesOf } from './matchups.js';
++import * as data from '@roe/game-data';
+ import { playMatch } from './playMatch.js';
+ 
+ const host = globalThis as unknown as {
+@@ -21,6 +22,20 @@
+         Number(env.SEEDS ?? 2),
+         Number(env.FIRST_SEED ?? 1),
+       );
++      // Lab only: TWEAK='UNITS.brute.cost.iron=3;...' and OVR_human / OVR_orc (AiOverrides as JSON).
++      for (const change of (env.TWEAK ?? '').split(';').filter(Boolean)) {
++        const [path, value] = change.split('=') as [string, string];
++        const keys = path.split('.');
++        const last = keys.pop() as string;
++        const target = keys.reduce((o: any, k) => o[k], data as any);
++        if (target === undefined) throw new Error('bad tweak ' + path);
++        target[last] = JSON.parse(value);
++      }
++      for (const fixture of fixtures)
++        for (const c of fixture.contenders) {
++          const o = env['OVR_' + (c.faction ?? 'human')];
++          if (o) c.overrides = JSON.parse(o);
++        }
+       const [shard, shards] = (env.SHARD ?? '0/1').split('/').map(Number) as [number, number];
+       for (let i = shard; i < fixtures.length; i += shards) {
+         const fixture = fixtures[i];

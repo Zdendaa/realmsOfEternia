@@ -1,0 +1,66 @@
+import { AI_UNIT_STRENGTH, RESOURCE_IDS, UNITS, type ResourceAmounts, type UnitKind } from '@roe/game-data';
+import { SIMULATION_TICK_RATE } from '@roe/shared';
+import { describe, it } from 'vitest';
+import { createSimContext } from '../context/simContext.js';
+import { createInitialState, type GameState } from '../state/gameState.js';
+import { isAlive } from '../state/units.js';
+import { stepGame } from '../tick/stepGame.js';
+import { createWorld } from '../world/createWorld.js';
+import { FLAT_MAP, TOWN, UNLOCKS } from './fixtures.js';
+
+const RICH = Object.fromEntries(RESOURCE_IDS.map((id) => [id, 900])) as ResourceAmounts;
+type Army = [UnitKind, number][];
+const out = (s: string) => (globalThis as any).process.stdout.write(s + '\n');
+
+function fight(a: Army, b: Army, swap: boolean) {
+  const world = createWorld({ ...FLAT_MAP, startSlots: [{ x: -60, z: -60, quarterTurns: 0 }] }, { ...TOWN, startingSerfs: 0 });
+  const ctx = createSimContext(world, createInitialState(world, { owner: 'alice', resources: RICH, research: UNLOCKS }), { dev: true });
+  let state: GameState = createInitialState(world, { owner: 'alice', resources: RICH, research: UNLOCKS });
+  const step = (...cmds: any[]) => (state = stepGame(ctx, state, cmds).state);
+  const ids: Record<string, number[]> = { alice: [], bob: [] };
+  const sides: [string, Army, number][] = [['alice', a, swap ? 10 : -10], ['bob', b, swap ? -10 : 10]];
+  for (const [owner, army, x] of sides) {
+    let z = 30 - army.length;
+    for (const [unit, count] of army) {
+      const first = state.nextEntityId;
+      step({ issuer: 'alice', command: { type: 'debugSpawn', unit, count, x: x + (unit === 'archer' || unit === 'axethrower' ? Math.sign(x) * 3 : 0), z, owner } });
+      for (let i = 0; i < count; i++) ids[owner]!.push(first + i);
+      z += 2;
+    }
+  }
+  step(...sides.map(([owner, , x]) => ({ issuer: owner, command: { type: 'attackMove', unitIds: ids[owner], x: -x, z: 30 } })));
+  const alive = (o: string) => state.units.filter((u) => ids[o]!.includes(u.id) && isAlive(u));
+  for (let t = 0; t < 180 * SIMULATION_TICK_RATE && alive('alice').length && alive('bob').length; t++) step();
+  const share = (o: string) => {
+    const total = state.units.filter((u) => ids[o]!.includes(u.id));
+    const hp = alive(o).reduce((s, u) => s + u.health, 0);
+    const full = (o === 'alice' ? a : b).reduce((s, [k, n]) => s + UNITS[k].combat.health * n, 0);
+    void total;
+    return Math.round((100 * hp) / full);
+  };
+  return [share('alice'), share('bob')];
+}
+
+const cost = (army: Army) => army.reduce((s, [k, n]) => s + n * Object.values(UNITS[k].cost as Record<string, number>).reduce((x, y) => x + y, 0), 0);
+const strength = (army: Army) => army.reduce((s, [k, n]) => s + n * AI_UNIT_STRENGTH[k], 0);
+function report(name: string, a: Army, b: Army) {
+  const [x, y] = [fight(a, b, false), fight(a, b, true)];
+  out(`ARENA ${name}: human hp left ${x[0]}%/${x[1] === undefined ? '' : y[0]}% · orc hp left ${x[1]}%/${y[1]}% · cost ${cost(a)} vs ${cost(b)} · AI strength ${strength(a)} vs ${strength(b)}`);
+}
+/** An army of about `n` units in the shares given. */
+const mix = (kinds: UnitKind[], shares: number[], n: number): Army =>
+  kinds.map((k, i) => [k, Math.round((n * shares[i]!) / shares.reduce((s, v) => s + v, 0))]);
+const H: UnitKind[] = ['swordsman', 'spearman', 'archer'];
+const O: UnitKind[] = ['grunt', 'brute', 'axethrower'];
+
+describe('arena', () => {
+  it('fights', () => {
+    for (const h of H) for (const o of O) report(`10 ${h} v 10 ${o}`, [[h, 10]], [[o, 10]]);
+    for (const [name, shares] of [['balanced', [3, 3, 4]], ['aggressive', [3, 5, 3]], ['defensive', [3, 2, 5]]] as const) {
+      for (const n of [11, 22]) report(`${name} shares, ${n} each`, mix(H, [...shares], n), mix(O, [...shares], n));
+    }
+    report('equal cost: 14 sword(6) v 17 grunt(5)', [['swordsman', 14]], [['grunt', 17]]);
+    report('equal cost: 16 spear(5) v 10 brute(8)', [['spearman', 16]], [['brute', 10]]);
+    report('equal cost: aggressive mix', mix(H, [3, 5, 3], 22), mix(O, [3, 5, 3], 18));
+  }, 600000);
+});
