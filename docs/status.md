@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-29._
 
-**MP.3, rematch (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), committed locally, not pushed or deployed:** on the result screen of a decided match, people vote; when all have (or after 60 s, without who hasn't) the same room is a lobby again with the same map, seats and settings and a new seed, and each page loads anew into it. Voters are already ready; the host presses Start. `NET_PROTOCOL` 4. Needs the same build: after a Vercel deploy, make a new game.
+**MP.3, rematch (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), pushed and deployed (Render and Vercel):** on the result screen of a decided match, people vote; when all have (or after 60 s, without who hasn't) the same room is a lobby again with the same map, seats and settings and a new seed, and each page loads anew into it. Voters are already ready; the host presses Start. `NET_PROTOCOL` 4. Needs the same build: after a Vercel deploy, make a new game.
 
 **MP.2, rejoin (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), pushed and deployed (Render and Vercel):** a reloaded page or a new tab can take its seat back within 2 minutes; it replays the server's command log from the first tick while everyone waits. Measured catch-up in headless Chrome on this Mac: 29 s and 27 s for a match of about 31 game minutes with two people and two easy computer players. `NET_PROTOCOL` 3.
 
