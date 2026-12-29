@@ -575,6 +575,31 @@ body,
   font-size: 14px;
 }
 
+.outcome-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: right;
+}
+
+.outcome-table th,
+.outcome-table td {
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.outcome-table thead th {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.outcome-table th:first-child {
+  text-align: left;
+}
+
+.outcome-table .is-winner {
+  color: #e6c36f;
+}
+
 .outcome-badge {
   top: 64px;
   left: 50%;
@@ -1466,4 +1491,9 @@ body,
   transform: translateX(-50%);
   max-width: min(520px, 90vw);
   text-align: center;
+}
+
+.outcome-table .setup-swatch {
+  display: inline-block;
+  margin-right: 6px;
 }

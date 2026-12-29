@@ -190,6 +190,14 @@ export interface StopCommand {
  * neutral; absent: the issuer). Accepted only by a simulation context created with
  * `dev: true`; the server never creates one.
  */
+/**
+ * Give up: the issuer has lost, whatever stands. Their village stays, idle, and the match
+ * goes on for the others. The server also queues it for a player who has left for good.
+ */
+export interface SurrenderCommand {
+  type: 'surrender';
+}
+
 export interface DebugSpawnCommand {
   type: 'debugSpawn';
   unit: UnitKind;
@@ -280,6 +288,7 @@ export type Command =
   | StartResearchCommand
   | CancelResearchCommand
   | TradeCommand
+  | SurrenderCommand
   | DebugSpawnCommand
   | DebugWaveCommand
   | DebugNoiseCommand
@@ -395,6 +404,8 @@ export function parseCommand(input: unknown): Command | null {
       if (!unitIds || !isEntityId(data.buildingId)) return null;
       return { type: 'repair', unitIds, buildingId: data.buildingId };
     }
+    case 'surrender':
+      return { type: 'surrender' };
     case 'gather': {
       const unitIds = parseUnitIds(data.unitIds);
       if (!unitIds || !isNodeId(data.nodeId)) return null;

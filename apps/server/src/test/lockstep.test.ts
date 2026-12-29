@@ -140,8 +140,9 @@ describe('lockstep over a real server', () => {
     expect(host.seen.desync).toBeNull();
     expect(host.seen.ended).toBeNull();
     await host.room.leave();
-    await until(() => friend.seen.ended, 'the end');
-    expect(friend.seen.ended).toEqual({ reason: 'left', player: 'p1' });
+    await until(() => friend.seen.state?.outcome.p1, 'the surrender of who left');
+    expect(friend.seen.gone).toEqual(['p1']);
+    expect(friend.seen.ended).toBeNull();
     await friend.room.leave();
   }, 1_500_000);
 
@@ -190,6 +191,70 @@ describe('lockstep over a real server', () => {
     expect(host.seen.ended).toBeNull();
     await host.room.leave();
     await friend.room.leave();
+  }, 60_000);
+
+  /** Three people, each on their own side. */
+  async function three() {
+    const clients = [headlessClient(URL), headlessClient(URL), headlessClient(URL)] as const;
+    const [host, second, third] = clients;
+    await host.host();
+    host.lobby({ type: 'slot', slot: 2, kind: 'open' });
+    await until(() => host.seen.lobby?.slots[2]?.kind === 'open', 'a third seat');
+    await second.join(host.code);
+    await third.join(host.code);
+    second.lobby({ type: 'me', ready: true });
+    third.lobby({ type: 'me', ready: true });
+    await until(
+      () => host.seen.lobby?.slots.filter((s) => s.kind === 'human' && s.ready).length === 2,
+      'ready',
+    );
+    host.lobby({ type: 'start' });
+    await until(() => clients.every((c) => c.seen.going), 'all loaded');
+    return clients;
+  }
+
+  const reached = (client: HeadlessClient) => client.seen.state?.tick ?? 0;
+
+  it('goes on for the others when one of three leaves, until one side is left', async () => {
+    MatchRoom.tickMs = 2;
+    const [host, second, third] = await three();
+    await until(() => reached(third) > 60, 'the match to run');
+    await third.room.leave();
+    await until(() => host.seen.state?.outcome.p3, 'the surrender');
+    const left = reached(host);
+    await until(() => reached(host) > left + 200 && reached(second) > left + 200, 'both to go on');
+    compare(host, second, left + 200);
+    expect(host.seen.state?.outcome.p3).toMatchObject({ result: 'lost', by: 'surrender' });
+    expect(host.seen.state?.outcome.p1).toBeUndefined();
+    expect(host.seen.ended).toBeNull();
+    expect(host.seen.desync).toBeNull();
+
+    second.command({ type: 'surrender' });
+    await until(() => host.seen.state?.outcome.p1, 'the win');
+    expect(host.seen.state?.outcome.p1?.result).toBe('won');
+    await host.room.leave();
+    await second.room.leave();
+  }, 60_000);
+
+  it('gives up for a player who drops and never comes back', async () => {
+    MatchRoom.tickMs = 2;
+    MatchRoom.reconnectSeconds = 1;
+    try {
+      const [host, second, third] = await three();
+      await until(() => reached(third) > 60, 'the match to run');
+      third.vanish();
+      await until(() => host.seen.hold?.kind === 'dropped', 'the others to wait');
+      await until(() => host.seen.state?.outcome.p3, 'the surrender');
+      const left = reached(host);
+      await until(() => reached(second) > left + 100, 'the match to go on');
+      expect(host.seen.gone).toEqual(['p3']);
+      expect(host.seen.hold).toBeNull();
+      expect(host.seen.ended).toBeNull();
+      await host.room.leave();
+      await second.room.leave();
+    } finally {
+      MatchRoom.reconnectSeconds = 120;
+    }
   }, 60_000);
 
   it('refuses another build and a wrong code', async () => {

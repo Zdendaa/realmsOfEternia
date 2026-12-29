@@ -18,6 +18,13 @@ export function createRelay(players: readonly PlayerId[]) {
   const reached = new Map<PlayerId, number>(players.map((player) => [player, 0]));
   const hashes = new Map<number, Map<PlayerId, string>>();
   const tickAt = (at: number): TickMessage => ({ n: at, commands: log.get(at) ?? [] });
+  /** Compares a checkpoint once everyone still playing has reported it: true if they differ. */
+  const differs = (at: number): boolean => {
+    const seen = hashes.get(at);
+    if (!seen || seen.size < reached.size) return false;
+    hashes.delete(at);
+    return new Set(seen.values()).size > 1;
+  };
 
   return {
     /** The number of the last tick handed out. */
@@ -56,9 +63,23 @@ export function createRelay(players: readonly PlayerId[]) {
       const seen = hashes.get(at) ?? new Map<PlayerId, string>();
       seen.set(player, hash);
       hashes.set(at, seen);
-      if (seen.size < players.length) return null;
-      hashes.delete(at);
-      return new Set(seen.values()).size > 1 ? at : null;
+      return differs(at) ? at : null;
+    },
+    /**
+     * `player` has left for good: they surrender in the next tick, and nobody waits for
+     * them or compares their game any more. Returns the tick at which the others' hashes
+     * differ, if a checkpoint was only waiting for this player.
+     */
+    leave(player: PlayerId): number | null {
+      if (!reached.delete(player)) return null;
+      // Whatever they ordered just before still counts; the surrender comes after it.
+      queue.push({ issuer: player, command: { type: 'surrender' } });
+      let desync: number | null = null;
+      for (const [at, seen] of hashes) {
+        seen.delete(player);
+        if (differs(at)) desync ??= at;
+      }
+      return desync;
     },
     /** Every tick after `after`, again. */
     since(after: number): TickMessage[] {

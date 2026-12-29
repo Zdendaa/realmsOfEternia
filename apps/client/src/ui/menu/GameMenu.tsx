@@ -8,8 +8,9 @@ import {
   saveMatch,
   useSaveProblem,
 } from '../../state/autosave';
+import { useGameStore } from '../../state/gameStore';
 import { netGame, quitMatch, useNetStore } from '../../net/session';
-import { MATCH, NETWORKED } from '../../state/matchConfig';
+import { LOCAL_PLAYER, MATCH, NETWORKED } from '../../state/matchConfig';
 import { useMenuStore, type MenuPage } from '../../state/menuStore';
 import { usePaused } from '../../state/pause';
 import { Credits } from '../credits/Credits';
@@ -23,6 +24,7 @@ const TITLES: Readonly<Record<MenuPage, string>> = {
   load: 'Load game',
   settings: 'Settings',
   controls: 'Controls',
+  surrender: 'Surrender?',
   quit: 'Quit to main menu?',
 };
 
@@ -58,7 +60,7 @@ function Quit() {
   );
 }
 
-/** A match with a friend: pausing stops it for both; leaving ends it. */
+/** A match with a friend: pausing stops it for both; leaving gives it up. */
 function PauseBoth() {
   const paused = useNetStore((s) => s.hold?.kind === 'paused');
   return (
@@ -68,10 +70,40 @@ function PauseBoth() {
   );
 }
 
-function Leave() {
+/** Whether this player has already won or lost. */
+const useDecided = () => useGameStore((s) => s.state.outcome[LOCAL_PLAYER] !== undefined);
+
+function Surrender() {
+  const paused = usePaused();
+  const connected = useNetStore((s) => s.connected);
   return (
     <>
-      <p>Leaving ends the match for both of you, with no winner. It can’t be continued.</p>
+      <p>You lose the match. The others play on, and you can watch.</p>
+      {paused && <p className="game-menu-note">Resume the match first.</p>}
+      <button
+        type="button"
+        className="selection-action is-danger"
+        disabled={paused || !connected}
+        onClick={() => {
+          useGameStore.getState().dispatch({ type: 'surrender' });
+          useMenuStore.getState().close();
+        }}
+      >
+        Surrender
+      </button>
+    </>
+  );
+}
+
+function Leave() {
+  const decided = useDecided();
+  return (
+    <>
+      <p>
+        {decided
+          ? 'The match goes on without you. You can’t come back to it.'
+          : 'Leaving counts as a defeat. The match goes on for the others, and you can’t come back to it.'}
+      </p>
       <button
         type="button"
         className="selection-action is-danger"
@@ -91,6 +123,7 @@ export function GameMenu() {
   const page = useMenuStore((s) => s.page);
   const paused = usePaused();
   const unsaved = useSaveProblem((s) => s.failed);
+  const decided = useDecided();
   const { back, close } = useMenuStore.getState();
   useEffect(listenForEscape, []);
   if (page === null) return null;
@@ -119,6 +152,7 @@ export function GameMenu() {
           <Item page="settings">Settings</Item>
           <Item page="controls">Controls</Item>
           <Credits className="selection-action" />
+          {NETWORKED && !decided && <Item page="surrender">Surrender</Item>}
           <Item page="quit">{NETWORKED ? 'Leave match' : 'Quit to main menu'}</Item>
           {unsaved && (
             <p className="selection-issue" role="alert">
@@ -134,6 +168,7 @@ export function GameMenu() {
       {page === 'load' && <LoadList onLoad={loadFromMatch} />}
       {page === 'settings' && <Settings />}
       {page === 'controls' && <Controls />}
+      {page === 'surrender' && <Surrender />}
       {page === 'quit' && (NETWORKED ? <Leave /> : <Quit />)}
       {page !== 'main' && (
         <button type="button" className="selection-action" onClick={back}>

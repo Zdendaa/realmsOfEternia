@@ -8,6 +8,8 @@ import type { SimWorld } from '../world/createWorld.js';
 export interface Outcome {
   result: 'won' | 'lost';
   at: number;
+  /** Lost by giving up (or leaving), not by the fall of a Town Hall. */
+  by?: 'surrender';
 }
 
 /** Per-player numbers for the end screen. Counted as things happen. */

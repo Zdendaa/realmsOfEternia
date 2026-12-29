@@ -57,7 +57,18 @@ export function headlessClient(url: string, options: Options = {}) {
     ended: ServerMessages['ended'] | null;
     desync: number | null;
     hold: ServerMessages['hold']['hold'];
-  } = { lobby: null, you: '', state: null, going: false, ended: null, desync: null, hold: null };
+    /** Players who left the running match. */
+    gone: string[];
+  } = {
+    lobby: null,
+    you: '',
+    state: null,
+    going: false,
+    ended: null,
+    desync: null,
+    hold: null,
+    gone: [],
+  };
   let room: Room;
   let ctx: SimContext;
 
@@ -101,6 +112,7 @@ export function headlessClient(url: string, options: Options = {}) {
     });
     on('hold', ({ hold }) => (seen.hold = hold));
     on('desync', ({ tick }) => (seen.desync = tick));
+    on('gone', ({ player }) => seen.gone.push(player));
     on('ended', (ended) => (seen.ended = ended));
     // As the game does: after a short drop, ask for what was missed.
     room.reconnection.minUptime = 0;
@@ -129,6 +141,11 @@ export function headlessClient(url: string, options: Options = {}) {
     lobby: (action: LobbyAction) => send('lobby', action),
     /** Breaks the connection without leaving, as a network blip does. */
     drop: () => void room.leave(false),
+    /** Breaks the connection and never comes back, as a closed tab does. */
+    vanish: () => {
+      room.reconnection.enabled = false;
+      void room.leave(false);
+    },
     command: (command: unknown) => send('command', command),
     send,
   };

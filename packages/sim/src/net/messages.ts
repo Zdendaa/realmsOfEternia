@@ -8,7 +8,7 @@ import type { IssuedCommand } from '../commands/types.js';
 import type { LobbyState } from './lobby.js';
 
 /** Raised with every change to these messages: both sides must speak the same. */
-export const NET_PROTOCOL = 1;
+export const NET_PROTOCOL = 2;
 export const ROOM_NAME = 'match';
 
 /** Ticks between a client's state hashes (5 s). */
@@ -44,7 +44,7 @@ export type Hold =
   | { kind: 'dropped'; player: PlayerId; seconds: number };
 
 export type EndReason =
-  /** A player left for good: nobody wins. */
+  /** A player left before the first tick: there is no match to go on with. */
   | 'left'
   /** The machines computed different games. */
   | 'desync'
@@ -60,6 +60,8 @@ export interface ServerMessages {
   tick: TickMessage;
   hold: { hold: Hold | null };
   desync: { tick: number };
+  /** A player left a running match for good and has surrendered; the others play on. */
+  gone: { player: PlayerId };
   ended: { reason: EndReason; player?: PlayerId };
   /** The lobby refused something; nothing changed. */
   refused: { why: string };

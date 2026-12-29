@@ -614,6 +614,12 @@ function inRoster(state: GameState, issuer: PlayerId, command: Command): boolean
   }
 }
 
+/** The issuer is out; `decideOutcomes` finds on this tick whether that ends the match. */
+const surrender = (state: GameState, issuer: PlayerId): GameState => ({
+  ...state,
+  outcome: { ...state.outcome, [issuer]: { result: 'lost', at: state.tick, by: 'surrender' } },
+});
+
 /** Checks whether `issuer` may execute `command` in `state`. `ctx` must be synced to `state`. */
 export function validateCommand(
   ctx: SimContext,
@@ -627,6 +633,8 @@ export function validateCommand(
   }
   if (!inRoster(state, issuer, command)) return fail('notYourFaction');
   switch (command.type) {
+    case 'surrender':
+      return { ok: true, issues: [] };
     case 'placeBuilding':
       return checkPlace(ctx, state, issuer, command);
     case 'placeWall':
@@ -1118,6 +1126,8 @@ export function applyCommand(
   if (!check.ok) return { ok: false, state, check };
 
   switch (command.type) {
+    case 'surrender':
+      return { ok: true, state: surrender(state, issuer) };
     case 'placeBuilding':
       return { ok: true, state: placeBuilding(state, issuer, command) };
     case 'placeWall':

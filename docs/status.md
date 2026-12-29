@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-28._
+_Last updated: 2026-12-29._
+
+**MP.1, match end (2026-12-29, [multiplayer-plan.md](multiplayer-plan.md)), committed locally, not pushed or deployed:** a `surrender` command; a player who leaves a running match surrenders (the server queues it) and the others play on; a result screen with every player once the match is decided; no orders while this page is reconnecting. `NET_PROTOCOL` 2.
 
 **Neutral raids are now optional, off by default (2026-12-28, [neutral-waves-plan.md](neutral-waves-plan.md)):** a “Neutral raids” checkbox in the skirmish setup and the friend lobby (Four Corners and Shrine Isles), or `?waves=on`. Tournaments play without them unless `WAVES=on`. Save version 7; older saves of these maps keep their waves. The entries below that describe the waves as always on are history.
 
@@ -456,11 +458,12 @@ Minor:
 - **“Stuck serfs” were building workers (resolved 2026-12-28, not a bug):** a building’s worker takes no orders by design but hammered while working, so it looked like a stuck serf. Workers now never hammer (pickaxe at the quarry, their trade’s tool or a sack for Orcs, bare hands otherwise), are drawn at 0.82 size, and clicking one shows a hint. Orc miners and millers are no longer drawn while inside their building. `?debug=stuck` (F8 report, `?debug=off` ends it) stays. A pending instance upload is also no longer discarded by the next one (`render/dirtyRange.ts`).
 - **Not yet tried between two real machines over the internet** by a person: the browser checks ran two browsers on one Mac against a local server. Lag, a free host's sleep and restarts are unknown until then.
 - **Safari itself wasn't driven:** its engine (JavaScriptCore) computes the simulation identically, and Chrome and Firefox played full matches, but nobody has played in Safari.
-- **A page reload or closed tab can't rejoin** (M.6): the friend waits 2 minutes, then the match ends with no winner. A short network drop reconnects by itself.
+- **A page reload or closed tab can't rejoin** (M.6): the others wait 2 minutes, then that player is counted as defeated and the match goes on. A short network drop reconnects by itself.
 - **No saving, loading or "play again"** in a network match; a server restart loses the match.
 - **A modified client could see the whole map** (accepted: lockstep).
 - **A slow computer slows both:** the server waits when one falls more than 5 s behind.
-- Tested with two people; the protocol allows four.
+- **A player who drops after being beaten** still holds the others for up to 2 minutes: the server doesn’t know who is out.
+- Played with two people; three were only checked in three headless Chrome windows and test clients, four never.
 
 ### Architecture
 

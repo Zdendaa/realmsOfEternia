@@ -1,6 +1,6 @@
 # Phase 10 plan: play with a friend
 
-**Approved 2026-12-27:** lockstep; all major browsers (M.1 in full); `@colyseus/sdk` in the client; free Render for the server, the client stays on https://realms-of-eternia.vercel.app/; a player who leaves for good ends the match with no winner; two people plus computer players first. Build M.0–M.5, then stop for a playtest.
+**Approved 2026-12-27:** lockstep; all major browsers (M.1 in full); `@colyseus/sdk` in the client; free Render for the server, the client stays on https://realms-of-eternia.vercel.app/; a player who leaves for good ends the match with no winner (replaced 2026-12-29: they surrender and the match goes on, [multiplayer-plan.md](multiplayer-plan.md)); two people plus computer players first. Build M.0–M.5, then stop for a playtest.
 
 Goal: two people play one match over the internet, any factions, on Four Corners, Shrine Isles or The Deep, with computer players filling seats. Hobby scale: no accounts, no matchmaking.
 

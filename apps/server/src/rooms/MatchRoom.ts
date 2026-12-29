@@ -53,6 +53,8 @@ type Phase = 'lobby' | 'loading' | 'running' | 'over';
 export class MatchRoom extends Room {
   /** Milliseconds between ticks; tests run faster. */
   static tickMs = SIMULATION_TICK_MS;
+  /** How long a dropped player's seat is held; tests wait less. */
+  static reconnectSeconds = RECONNECT_SECONDS;
 
   override maxClients = MAX_PLAYERS;
   private phase: Phase = 'lobby';
@@ -94,9 +96,7 @@ export class MatchRoom extends Room {
         Number(tick),
         typeof hash === 'string' ? hash : undefined,
       );
-      if (desync === null || desync === undefined) return;
-      this.say('desync', { tick: desync });
-      this.end('desync');
+      this.checkSync(desync);
     });
     this.on('pause', (slot, message) => {
       if (this.phase !== 'running' || !isObject(message)) return;
@@ -148,9 +148,9 @@ export class MatchRoom extends Room {
     if (slot === undefined || this.phase === 'over') return;
     // A lobby or a loading screen is simply joined again.
     if (this.phase !== 'running') return;
-    this.dropped.set(humanPlayerId(slot), Date.now() + RECONNECT_SECONDS * 1000);
+    this.dropped.set(humanPlayerId(slot), Date.now() + MatchRoom.reconnectSeconds * 1000);
     this.announceHold();
-    this.allowReconnection(client, RECONNECT_SECONDS).catch(() => undefined);
+    this.allowReconnection(client, MatchRoom.reconnectSeconds).catch(() => undefined);
   }
 
   override onReconnect(client: Client) {
@@ -160,7 +160,10 @@ export class MatchRoom extends Room {
     this.announceHold();
   }
 
-  /** Gone for good: in the lobby the seat frees up, in a match nobody wins. */
+  /**
+   * Gone for good: in the lobby the seat frees up; in a running match the player
+   * surrenders and the others play on; while loading there is no match yet, so it ends.
+   */
   override onLeave(client: Client) {
     const slot = this.seats.get(client.sessionId);
     if (slot === undefined) return;
@@ -169,9 +172,27 @@ export class MatchRoom extends Room {
     if (this.phase === 'lobby') {
       this.lobby = leaveLobby(this.lobby, slot);
       this.sendLobby();
-    } else if (this.phase !== 'over') {
+    } else if (this.phase === 'loading') {
       this.end('left', humanPlayerId(slot));
+    } else if (this.phase === 'running' && this.relay) {
+      this.drop(humanPlayerId(slot), this.relay);
     }
+  }
+
+  /** Takes a player out of a running match. */
+  private drop(player: PlayerId, relay: Relay) {
+    this.dropped.delete(player);
+    if (this.paused === player) this.paused = null;
+    const desync = relay.leave(player);
+    this.say('gone', { player });
+    this.checkSync(desync);
+    this.announceHold();
+  }
+
+  private checkSync(desync: number | null | undefined) {
+    if (desync === null || desync === undefined) return;
+    this.say('desync', { tick: desync });
+    this.end('desync');
   }
 
   private on(

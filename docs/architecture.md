@@ -251,9 +251,9 @@ A Colyseus server (`@colyseus/core` and `ws-transport`, not the `colyseus` meta-
 
 The rules it applies are pure modules in `@roe/sim` (`net/`), tested without a network: `messages.ts` (the protocol and its constants), `lobby.ts` (seats, teams, computer players, ready, start; client input goes through `parseLobbyAction`), `relay.ts` (orders commands into ticks with the issuer from the session, watches lag and compares state hashes), `lockstep.ts` (the client's queue of ticks) and `fingerprint.ts` (two machines built the same world and first state).
 
-Flow: `lobby` ↔ … → host's `start` → every client builds the match and answers `loaded` with its fingerprint → `go` → a `tick` every 100 ms (also when empty) → clients report `progress` every second, with a state hash every 5 s. No ticks while someone paused, is more than 5 s behind, or dropped (their seat is held for 2 minutes, `since` resends what they missed). A player who leaves for good ends the match with no winner; so does a desync.
+Flow: `lobby` ↔ … → host's `start` → every client builds the match and answers `loaded` with its fingerprint → `go` → a `tick` every 100 ms (also when empty) → clients report `progress` every second, with a state hash every 5 s. No ticks while someone paused, is more than 5 s behind, or dropped (their seat is held for 2 minutes, `since` resends what they missed). A player who leaves a running match for good (menu, or the 2 minutes run out) surrenders: the relay queues the `surrender` command in the next tick, stops waiting for them and tells the others (`gone`). Leaving while still loading ends the match, as does a desync. The server never learns who won; the clients read it from their state (`ui/outcome/results.ts`).
 
-`apps/server/src/test/` plays two headless clients through a real server: 20,000 ticks with hundreds of random orders and uneven delays, a forced desync, a pause.
+`apps/server/src/test/` plays two headless clients through a real server: 20,000 ticks with hundreds of random orders and uneven delays, a forced desync, a pause, one of three leaving or vanishing.
 
 ## Multiplayer model (lockstep, [phase-10-plan.md](phase-10-plan.md))
 

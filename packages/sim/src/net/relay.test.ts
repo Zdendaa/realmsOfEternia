@@ -44,6 +44,34 @@ describe('the tick relay', () => {
     expect(relay.progress('p2', HASH_EVERY * 2, 'b')).toBe(HASH_EVERY * 2);
   });
 
+  it('surrenders for a player who left, and stops waiting for them', () => {
+    const relay = createRelay(['p1', 'p2', 'p3']);
+    for (let i = 0; i < HASH_EVERY; i++) relay.tick();
+    relay.progress('p1', HASH_EVERY, 'a');
+    relay.progress('p2', HASH_EVERY, 'a');
+    relay.command('p3', move);
+    expect(relay.leave('p3')).toBeNull();
+    expect(relay.tick().commands).toEqual([
+      { issuer: 'p3', command: move },
+      { issuer: 'p3', command: { type: 'surrender' } },
+    ]);
+    for (let i = 0; i < MAX_LAG_TICKS; i++) relay.tick();
+    relay.progress('p1', relay.tickNumber);
+    relay.progress('p2', relay.tickNumber);
+    expect(relay.behind()).toBeNull();
+    expect(relay.command('p3', move)).toBe(false);
+    expect(relay.leave('p3')).toBeNull();
+    expect(relay.tick().commands).toEqual([]);
+  });
+
+  it('compares a checkpoint that only waited for the player who left', () => {
+    const relay = createRelay(['p1', 'p2', 'p3']);
+    for (let i = 0; i < HASH_EVERY; i++) relay.tick();
+    relay.progress('p1', HASH_EVERY, 'a');
+    relay.progress('p2', HASH_EVERY, 'b');
+    expect(relay.leave('p3')).toBe(HASH_EVERY);
+  });
+
   it('refuses reports about ticks that have not happened', () => {
     const relay = createRelay(['p1', 'p2']);
     expect(relay.progress('p1', 1000, 'a')).toBeNull();

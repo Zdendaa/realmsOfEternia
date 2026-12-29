@@ -1,6 +1,6 @@
 # Multiplayer completion and public lobby (plan)
 
-_2026-12-29. Plan only, nothing built. Follows [phase-10-plan.md](phase-10-plan.md) (M.0–M.5)._
+_2026-12-29. Follows [phase-10-plan.md](phase-10-plan.md) (M.0–M.5). Approved: the four decisions in §6 as recommended. **MP.1 is built** (§1 describes the state before it); MP.2–MP.4 are not._
 
 ## 1. What exists (from reading the code; nothing was run)
 

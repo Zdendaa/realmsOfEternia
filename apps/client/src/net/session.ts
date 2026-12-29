@@ -50,6 +50,8 @@ interface NetState {
   connected: boolean;
   /** `lost`: the server itself is gone. */
   ended: { reason: EndReason | 'lost'; player?: PlayerId } | null;
+  /** The last player who left the running match for good, and when. */
+  gone: { player: PlayerId; since: number } | null;
   desync: number | null;
 }
 
@@ -66,6 +68,7 @@ export const useNetStore = create<NetState>()(() => ({
   hold: null,
   connected: true,
   ended: null,
+  gone: null,
   desync: null,
 }));
 
@@ -143,6 +146,7 @@ function listen(joined: Room) {
   });
   on('hold', ({ hold }) => useNetStore.setState({ hold: hold && { ...hold, since: Date.now() } }));
   on('desync', ({ tick }) => useNetStore.setState({ desync: tick }));
+  on('gone', ({ player }) => useNetStore.setState({ gone: { player, since: Date.now() } }));
   on('ended', (ended) => useNetStore.setState({ ended }));
 
   // Keep trying for as long as the server holds the seat.
@@ -197,7 +201,7 @@ export function leaveGame() {
   useNetStore.setState({ phase: 'idle', lobby: null, code: '', problem: null });
 }
 
-/** A match is running and leaving the page would end it for both. */
+/** A match is running and leaving the page would give it up. */
 const underWay = () => {
   const { phase, ended } = useNetStore.getState();
   return phase === 'playing' && !ended;
@@ -208,7 +212,7 @@ const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
   if (underWay()) event.preventDefault();
 };
 
-/** Leaves the match on purpose (the other player wins nothing; it just ends), then `then`. */
+/** Leaves the match on purpose (the server counts it as a surrender), then `then`. */
 export async function quitMatch(then: () => void) {
   const left = room;
   room = null;

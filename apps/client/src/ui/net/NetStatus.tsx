@@ -1,9 +1,13 @@
 import type { PlayerId } from '@roe/shared';
 import { useEffect, useState } from 'react';
 import { netGame, useNetStore } from '../../net/session';
-import { LOCAL_PLAYER } from '../../state/matchConfig';
+import { useGameStore } from '../../state/gameStore';
+import { LOCAL_PLAYER, MATCH } from '../../state/matchConfig';
+import { seatName } from '../outcome/results';
 
-const who = (player: PlayerId | undefined) => (player === LOCAL_PLAYER ? 'You' : 'Your friend');
+const who = (player: PlayerId) => seatName(MATCH.setup.seats, player, LOCAL_PLAYER);
+/** How long the news of a player leaving stays up. */
+const NEWS_MS = 8000;
 
 /** Seconds left of a countdown that started at `since`, redrawn every second. */
 function useSecondsLeft(seconds: number, since: number) {
@@ -15,13 +19,29 @@ function useSecondsLeft(seconds: number, since: number) {
   return Math.max(0, Math.round(seconds - (now - since) / 1000));
 }
 
-function Dropped({ seconds, since }: { seconds: number; since: number }) {
+function Dropped({ player, seconds, since }: { player: PlayerId; seconds: number; since: number }) {
   const left = useSecondsLeft(seconds, since);
   return (
     <>
-      Your friend’s connection broke. Waiting for them: {left} s. After that the match ends with no
-      winner.
+      {who(player)}: connection broke. Waiting {left} s. After that they are counted as defeated and
+      the match goes on.
     </>
+  );
+}
+
+/** That somebody left the match, for a moment. */
+function Left({ player, since }: { player: PlayerId; since: number }) {
+  const won = useGameStore((s) => s.state.outcome[player]?.result === 'won');
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(false), since + NEWS_MS - Date.now());
+    return () => clearTimeout(timer);
+  }, [since]);
+  if (!shown) return null;
+  return (
+    <div className="hud-panel net-status" role="status">
+      {who(player)} left the match{won ? '.' : ' and is counted as defeated.'}
+    </div>
   );
 }
 
@@ -31,6 +51,7 @@ export function NetStatus() {
   const hold = useNetStore((s) => s.hold);
   const connected = useNetStore((s) => s.connected);
   const ended = useNetStore((s) => s.ended);
+  const gone = useNetStore((s) => s.gone);
   if (ended) return null;
   if (!going || !connected || hold) {
     return (
@@ -40,7 +61,12 @@ export function NetStatus() {
         ) : !going ? (
           'Waiting for your friend to load…'
         ) : hold?.kind === 'dropped' ? (
-          <Dropped key={hold.since} seconds={hold.seconds} since={hold.since} />
+          <Dropped
+            key={hold.since}
+            player={hold.player}
+            seconds={hold.seconds}
+            since={hold.since}
+          />
         ) : hold?.kind === 'paused' ? (
           <>
             {who(hold.by)} paused the game.{' '}
@@ -60,5 +86,5 @@ export function NetStatus() {
       </div>
     );
   }
-  return null;
+  return gone && <Left key={gone.since} player={gone.player} since={gone.since} />;
 }

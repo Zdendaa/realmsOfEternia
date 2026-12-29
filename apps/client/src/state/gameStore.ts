@@ -70,12 +70,13 @@ if (SAVED) restoreVisions(ctx, SAVED);
 let queue: IssuedCommand[] = [...(SAVED?.commands ?? [])];
 
 /**
- * A network match that is over, or stopped by a pause or a broken connection. (A short wait for the slower
- * machine isn't that: orders given then go into the next tick.)
+ * A network match that is over, or stopped by a pause or a broken connection (also this
+ * page's own: what it sent meanwhile would arrive late). A short wait for the slower
+ * machine isn't that: orders given then go into the next tick.
  */
 function heldStill() {
-  const { hold, ended } = useNetStore.getState();
-  return ended !== null || hold?.kind === 'paused' || hold?.kind === 'dropped';
+  const { hold, ended, connected } = useNetStore.getState();
+  return !connected || ended !== null || hold?.kind === 'paused' || hold?.kind === 'dropped';
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
