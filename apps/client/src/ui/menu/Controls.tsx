@@ -1,6 +1,6 @@
+import { DEFAULT_FACTION, type FactionId } from '@roe/game-data';
 import { factionWords } from '../../state/factionWords';
 import { useCompact } from '../../state/layout';
-import { useLocalFaction } from '../../state/localFaction';
 
 /** Stands for the line that names the faction's villagers. */
 const IDLE_SERF = 'Select the next idle serf';
@@ -40,9 +40,9 @@ const TOUCH_CONTROLS: typeof CONTROLS = [
 ];
 
 /** What the mouse and the keys do; on a phone, what the fingers do. */
-export function Controls() {
+export function Controls({ faction = DEFAULT_FACTION }: { faction?: FactionId }) {
   const compact = useCompact();
-  const { serf } = factionWords(useLocalFaction());
+  const { serf } = factionWords(faction);
   return (
     <dl className="controls-list">
       {(compact ? TOUCH_CONTROLS : CONTROLS).map(([key, action]) => (

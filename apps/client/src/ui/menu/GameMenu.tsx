@@ -14,6 +14,7 @@ import { LOCAL_PLAYER, MATCH, NETWORKED } from '../../state/matchConfig';
 import { useMenuStore, type MenuPage } from '../../state/menuStore';
 import { usePaused } from '../../state/pause';
 import { Credits } from '../credits/Credits';
+import { useLocalFaction } from '../../state/localFaction';
 import { Controls } from './Controls';
 import { LoadList, SaveForm } from './SaveList';
 import { Settings } from './Settings';
@@ -126,6 +127,7 @@ function Leave() {
  * selection and the panels go on working, also while the game is paused.
  */
 export function GameMenu() {
+  const faction = useLocalFaction();
   const page = useMenuStore((s) => s.page);
   const paused = usePaused();
   const unsaved = useSaveProblem((s) => s.failed);
@@ -173,7 +175,7 @@ export function GameMenu() {
       )}
       {page === 'load' && <LoadList onLoad={loadFromMatch} />}
       {page === 'settings' && <Settings />}
-      {page === 'controls' && <Controls />}
+      {page === 'controls' && <Controls faction={faction} />}
       {page === 'surrender' && <Surrender />}
       {page === 'quit' && (NETWORKED ? <Leave /> : <Quit />)}
       {page !== 'main' && (
