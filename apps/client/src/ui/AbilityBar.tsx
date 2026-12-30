@@ -6,6 +6,7 @@ import { ABILITY_KEYS, activeHero, triggerAbility } from '../input/abilityAim';
 import { useCommandModeStore } from '../state/commandModeStore';
 import { useGameStore } from '../state/gameStore';
 import { useCompact } from '../state/layout';
+import { abilityFacts } from './heroes/abilityFacts';
 import { experienceProgress } from './heroes/experience';
 import { InfoCard } from './tiles/InfoCard';
 import { Tip } from './tiles/Tip';
@@ -67,35 +68,41 @@ export function AbilityBar({
           const definition = abilityOf(ability as AbilityId);
           const cooling = Number(wait) / definition.cooldown;
           const blocked = locked !== '0' || wait !== '0';
-          const about = `${definition.description} Cooldown ${definition.cooldown} s.`;
-          const button = (
-            <button
-              type="button"
-              className={`selection-action ability ${aiming === ability ? 'is-active' : ''}`}
-              style={{ '--cooling': `${cooling * 100}%` } as CSSProperties}
-              // A disabled button gets no long press: in the compact HUD it only looks so.
-              disabled={!compact && blocked}
-              aria-disabled={(compact && blocked) || undefined}
-              title={compact ? undefined : about}
-              onClick={() => {
-                if (!blocked) triggerAbility(Number(id), ability as AbilityId);
-              }}
-            >
-              {!compact && <kbd>{ABILITY_KEYS[slot]?.label}</kbd>}
-              <span className="ability-name">{definition.name}</span>
-              {locked !== '0' && <span className="ability-wait">Level {locked}</span>}
-              {locked === '0' && wait !== '0' && <span className="ability-wait">{wait} s</span>}
-            </button>
-          );
+          const note =
+            locked !== '0'
+              ? `Unlocks at hero level ${locked}.`
+              : wait !== '0'
+                ? `Ready in ${wait} s.`
+                : undefined;
           return (
             <li key={ability}>
-              {compact ? (
-                <Tip side="left" content={<InfoCard name={definition.name} description={about} />}>
-                  {button}
-                </Tip>
-              ) : (
-                button
-              )}
+              <Tip
+                side="left"
+                content={
+                  <InfoCard
+                    name={definition.name}
+                    description={definition.description}
+                    facts={abilityFacts(definition)}
+                    note={note}
+                  />
+                }
+              >
+                <button
+                  type="button"
+                  className={`selection-action ability ${aiming === ability ? 'is-active' : ''}`}
+                  style={{ '--cooling': `${cooling * 100}%` } as CSSProperties}
+                  // Not `disabled`: a disabled button shows no tooltip and takes no long press.
+                  aria-disabled={blocked || undefined}
+                  onClick={() => {
+                    if (!blocked) triggerAbility(Number(id), ability as AbilityId);
+                  }}
+                >
+                  {!compact && <kbd>{ABILITY_KEYS[slot]?.label}</kbd>}
+                  <span className="ability-name">{definition.name}</span>
+                  {locked !== '0' && <span className="ability-wait">Level {locked}</span>}
+                  {locked === '0' && wait !== '0' && <span className="ability-wait">{wait} s</span>}
+                </button>
+              </Tip>
             </li>
           );
         })}

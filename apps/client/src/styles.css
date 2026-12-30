@@ -704,6 +704,15 @@ body,
   list-style: none;
 }
 
+.ability[aria-disabled] {
+  color: var(--hud-muted);
+  cursor: not-allowed;
+}
+
+.ability[aria-disabled]:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
 .ability {
   display: flex;
   align-items: center;
