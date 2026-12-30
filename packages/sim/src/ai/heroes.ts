@@ -9,6 +9,7 @@ import { isAnyHall, isUnitRole } from './roles.js';
 import { SIMULATION_TICK_RATE, type EntityId, type Vec2 } from '@roe/shared';
 import { abilitiesOf, abilityIssue } from '../heroes/abilities.js';
 import { maxHealthOf } from '../heroes/heroes.js';
+import { isFlier } from '../units/flying.js';
 import type { Grave } from '../heroes/graves.js';
 import type { CastTarget, UnitInstance } from '../state/units.js';
 import type { AiProposal, ManagerInput } from './manager.js';
@@ -92,11 +93,13 @@ function worthCasting(
   const { effects, radius, target } = definition;
   const has = (kind: string) => effects.some((effect) => effect.kind === kind);
   const foes = knowledge.enemyUnits.filter((u) => within(u, hero, AI_RULES.heroFightRadius));
+  // Those an area on the ground can reach at all.
+  const reachable = definition.groundOnly ? foes.filter((u) => !isFlier(u)) : foes;
   const friends = [...knowledge.units, ...knowledge.allyUnits];
   const around = friends.filter((u) => within(u, hero, radius));
   /** As many enemies as it asks for, or all of a smaller fight (but two at least). */
   const enough = (caught: number) =>
-    caught >= Math.max(2, Math.min(casting.minTargets, foes.length));
+    caught >= Math.max(2, Math.min(casting.minTargets, reachable.length));
 
   if (target === 'building') {
     const prizes = knowledge.otherBuildings.filter(
@@ -128,10 +131,10 @@ function worthCasting(
   }
   if (target === 'self') {
     // (Half a unit inside the edge, so those at it haven't stepped out when it lands.)
-    const caught = foes.filter((u) => within(u, hero, radius - 0.5)).length;
+    const caught = reachable.filter((u) => within(u, hero, radius - 0.5)).length;
     return enough(caught) ? {} : null;
   }
-  const spot = bestSpot(input, hero, ability, definition, foes);
+  const spot = bestSpot(input, hero, ability, definition, reachable);
   return spot && enough(spot.caught) ? { target: spot.at } : null;
 }
 

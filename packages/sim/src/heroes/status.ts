@@ -3,8 +3,25 @@ import type { UnitInstance } from '../state/units.js';
 
 /** Timed states a unit can be under: boosts, slows and stuns. */
 
-/** Gives a boost; a new one of the same kind replaces the old (they don't stack). */
-export function applyBoost(unit: UnitInstance, stat: BoostStat, factor: number, until: number) {
+/** How much a factor helps: damage and speed by being higher, damage taken by being lower. */
+const strength = (stat: BoostStat, factor: number) => (stat === 'damageTaken' ? -factor : factor);
+
+/**
+ * Gives a boost. Boosts of one kind don't stack: the stronger holds, so a weaker cast can't
+ * take away what a unit already has; between equals the one that lasts longer does.
+ */
+export function applyBoost(
+  unit: UnitInstance,
+  stat: BoostStat,
+  factor: number,
+  until: number,
+  tick: number,
+) {
+  const current = unit.boosts?.[stat];
+  if (current && tick < current.until) {
+    const gain = strength(stat, factor) - strength(stat, current.factor);
+    if (gain < 0 || (gain === 0 && until <= current.until)) return;
+  }
   unit.boosts = { ...unit.boosts, [stat]: { factor, until } };
 }
 

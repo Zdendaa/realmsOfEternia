@@ -142,7 +142,7 @@ function takeEffect(
         break;
       case 'boost':
         for (const u of allies) {
-          applyBoost(u, effect.stat, effect.factor, tick + ticks(effect.seconds));
+          applyBoost(u, effect.stat, effect.factor, tick + ticks(effect.seconds), tick);
         }
         break;
       case 'slow':

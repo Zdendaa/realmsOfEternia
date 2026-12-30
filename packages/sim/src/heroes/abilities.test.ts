@@ -396,3 +396,103 @@ describe('determinism', () => {
     expect(play()).toEqual(play());
   });
 });
+
+describe('every ability, against what game-data says it does', () => {
+  const all = HERO_IDS.flatMap((hero) =>
+    HEROES[hero].abilities.map((ability) => [ability, hero] as const),
+  );
+
+  /** A friend and an enemy in the area, and one of each outside it. Rams: tough and slow. */
+  function stage(ability: AbilityId, hero: HeroId) {
+    const { radius, target } = abilityOf(ability);
+    const g = game(hero, 5);
+    const center = target === 'self' ? { x: 0, z: 20 } : { x: 0, z: 28 };
+    const friend = g.spawn('alice', 'ram', center.x + 1.5, center.z);
+    const foe = g.spawn('bob', 'ram', center.x - 1.5, center.z);
+    const farFriend = g.spawn('alice', 'ram', center.x + radius + 4, center.z);
+    const farFoe = g.spawn('bob', 'ram', center.x - radius - 4, center.z);
+    g.pacify(friend, foe, farFriend, farFoe);
+    for (const id of [friend, farFriend]) g.patch(id, { health: 1 });
+    return { g, friend, foe, farFriend, farFoe, at: target === 'self' ? undefined : center };
+  }
+
+  it.each(all)('%s does each of its effects, only in its area', (ability, hero) => {
+    const { g, friend, foe, farFriend, farFoe, at } = stage(ability, hero);
+    const definition = abilityOf(ability);
+    g.cast(ability, at);
+    const now = g.state.tick - 1;
+    const full = combatOf('ram').health;
+    expect(definition.effects.length).toBeGreaterThan(0);
+    for (const e of definition.effects) {
+      if (e.kind === 'damage') expect(health(g, foe)).toBe(full - e.amount);
+      if (e.kind === 'heal') expect(health(g, friend)).toBe(Math.min(full, 1 + e.amount));
+      if (e.kind === 'boost') {
+        expect(g.unit(friend).boosts?.[e.stat]).toEqual({
+          factor: e.factor,
+          until: now + seconds(e.seconds),
+        });
+      }
+      if (e.kind === 'slow') {
+        expect(g.unit(foe).slowed).toEqual({ factor: e.factor, until: now + seconds(e.seconds) });
+      }
+      if (e.kind === 'stun') expect(g.unit(foe).stunned).toBe(now + seconds(e.seconds));
+    }
+    expect(health(g, farFoe)).toBe(full);
+    expect(health(g, farFriend)).toBe(1);
+    expect(g.unit(farFoe).slowed).toBeNull();
+    expect(g.unit(farFriend).boosts).toBeNull();
+    // The cooldown runs from the moment it took effect.
+    expect(g.me().hero?.cooldowns[ability]).toBe(now + seconds(definition.cooldown));
+    expect(g.check(ability, at)).toEqual(['onCooldown']);
+  });
+
+  it.each(all)('%s gives the same game twice', (ability, hero) => {
+    const playOnce = () => {
+      const { g, at } = stage(ability, hero);
+      g.cast(ability, at);
+      g.run(seconds(5));
+      return g.state;
+    };
+    expect(playOnce()).toEqual(playOnce());
+  });
+
+  it.each(all.filter(([ability]) => abilityOf(ability).target === 'point'))(
+    '%s makes the hero walk when the point is out of range',
+    (ability, hero) => {
+      const g = game(hero, 5);
+      g.spawn('alice', 'serf', 0, 40);
+      const at = { x: 0, z: 20 + abilityOf(ability).range + 8 };
+      g.step(g.command(ability, at));
+      expect(g.me().activity).toBe('walking');
+      g.run(seconds(20), () => g.state.casts.length > 0);
+      const gap = Math.hypot(g.me().x - at.x, g.me().z - at.z);
+      expect(gap).toBeLessThanOrEqual(abilityOf(ability).range + 0.01);
+    },
+  );
+});
+
+describe('boosts of one kind', () => {
+  it('a weaker one does not replace a stronger one still running', () => {
+    const g = game('warchief', 5);
+    g.cast('bloodlust');
+    const strong = g.me().boosts?.damage;
+    g.cast('warCry');
+    expect(g.me().boosts?.damage).toEqual(strong);
+  });
+
+  it('a stronger one replaces a weaker one', () => {
+    const g = game('warchief', 5);
+    g.cast('warCry');
+    g.cast('bloodlust');
+    expect(g.me().boosts?.damage?.factor).toBe(effect('bloodlust', 'boost').factor);
+  });
+
+  it('holds for damage taken too, where the smaller factor is the stronger', () => {
+    const g = game();
+    g.patch(g.hero, {
+      boosts: { damageTaken: { factor: 0.1, until: g.state.tick + seconds(30) } },
+    });
+    g.cast('lastStand');
+    expect(g.me().boosts?.damageTaken?.factor).toBe(0.1);
+  });
+});

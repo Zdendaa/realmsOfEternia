@@ -2,7 +2,9 @@ import {
   abilityOf,
   AI_DIFFICULTIES,
   AI_RULES,
+  HERO_IDS,
   HERO_RULES,
+  HEROES,
   type AiDifficultyId,
   type HeroId,
 } from '@roe/game-data';
@@ -285,5 +287,37 @@ describe('a whole match with heroes', () => {
 
   it('gives no command the rules refuse', () => {
     expect(match.refused).toEqual([]);
+  });
+});
+
+describe('every ability has a use the computer finds', () => {
+  const all = HERO_IDS.flatMap((hero) =>
+    HEROES[hero].abilities.map((ability) => [ability, hero] as const),
+  );
+
+  it.each(all)('%s', (ability, type) => {
+    const match = game();
+    // At the level that unlocks it, so nothing stronger is in the way.
+    const hero = addHero(match, type, FIELD, abilityOf(ability).level);
+    const own = match.add('ai-1', 'swordsman', 3, { x: FIELD.x + 1, z: FIELD.z + 2 });
+    match.add('human', 'spearman', 4, { x: FIELD.x + 1.5, z: FIELD.z });
+    for (const id of own) {
+      const combat = unit(match, id).combat;
+      if (combat) patch(match, id, { combat: { ...combat, targetId: 1 } });
+    }
+    // Healing wants something to heal.
+    if (abilityOf(ability).effects.some((e) => e.kind === 'heal')) {
+      for (const id of [...own, hero]) patch(match, id, { health: 20 });
+    }
+    expect(castsOf(match)).toEqual([ability]);
+  });
+});
+
+describe('ground-only abilities', () => {
+  it('are not spent on enemies in the air', () => {
+    const match = game();
+    addHero(match, 'warchief', FIELD, 3);
+    match.add('human', 'wyvern', 4, { x: FIELD.x + 0.5, z: FIELD.z });
+    expect(castsOf(match)).toEqual([]);
   });
 });
