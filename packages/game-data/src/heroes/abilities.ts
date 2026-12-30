@@ -9,9 +9,9 @@ export type BoostStat = 'damage' | 'speed' | 'damageTaken';
 export type AbilityEffect =
   /** Hurts enemies in the area (or the targeted building). Armor doesn't help. */
   | { kind: 'damage'; amount: number }
-  /** Restores health to own units in the area, the caster included. */
+  /** Restores health to own and allied units in the area, the caster included. */
   | { kind: 'heal'; amount: number }
-  /** Own units in the area: `stat` × `factor` for `seconds`. */
+  /** Own and allied units in the area: `stat` × `factor` for `seconds`. */
   | { kind: 'boost'; stat: BoostStat; factor: number; seconds: number }
   /** Enemies in the area walk at `factor` of their speed. */
   | { kind: 'slow'; factor: number; seconds: number }
@@ -58,7 +58,7 @@ export const ABILITIES = {
   warCry: {
     id: 'warCry',
     name: 'War Cry',
-    description: 'Nearby own units hit much harder and run faster for a while.',
+    description: 'Your and allied units nearby hit harder and walk faster for a while.',
     level: 1,
     cooldown: 40,
     castTime: 0.5,
@@ -91,7 +91,7 @@ export const ABILITIES = {
   bloodlust: {
     id: 'bloodlust',
     name: 'Bloodlust',
-    description: 'Nearby own units hit twice as hard for a short time.',
+    description: 'Your and allied units nearby hit twice as hard for a short time.',
     level: 5,
     cooldown: 80,
     castTime: 0.5,
@@ -138,7 +138,7 @@ export const ABILITIES = {
     id: 'spiritHeal',
     name: 'Spirit Heal',
     description:
-      'Healing spirits: every own unit nearby is healed and takes less damage for a while.',
+      'Healing spirits: your and allied units nearby are healed and take less damage for a while.',
     level: 5,
     cooldown: 60,
     castTime: 0.8,
@@ -155,7 +155,7 @@ export const ABILITIES = {
   rally: {
     id: 'rally',
     name: 'Rally',
-    description: 'Nearby own units hit harder and walk faster for a while.',
+    description: 'Your and allied units nearby hit harder and walk faster for a while.',
     level: 1,
     cooldown: 45,
     castTime: 0.5,
@@ -171,7 +171,8 @@ export const ABILITIES = {
   shockwave: {
     id: 'shockwave',
     name: 'Shockwave',
-    description: 'Strikes the ground: enemies around are hurt and stunned.',
+    description:
+      'A blast through ground and air: enemies around, fliers too, are hurt and stunned.',
     level: 3,
     cooldown: 30,
     castTime: 0.6,
@@ -187,7 +188,7 @@ export const ABILITIES = {
   lastStand: {
     id: 'lastStand',
     name: 'Last Stand',
-    description: 'Nearby own units take much less damage for a short time.',
+    description: 'Your and allied units nearby take much less damage for a short time.',
     level: 5,
     cooldown: 90,
     castTime: 0.5,
@@ -230,7 +231,7 @@ export const ABILITIES = {
   massHeal: {
     id: 'massHeal',
     name: 'Mass Heal',
-    description: 'Heals every own unit nearby.',
+    description: 'Heals your and allied units nearby.',
     level: 5,
     cooldown: 60,
     castTime: 0.8,

@@ -146,7 +146,7 @@ function takeEffect(
         }
         break;
       case 'slow':
-        for (const u of enemies) applySlow(u, effect.factor, tick + ticks(effect.seconds));
+        for (const u of enemies) applySlow(u, effect.factor, tick + ticks(effect.seconds), tick);
         break;
       case 'stun':
         for (const u of enemies) applyStun(u, tick + ticks(effect.seconds));

@@ -44,7 +44,7 @@ export function applyTowerImpacts(
     if (!tower || (!tower.splash && !tower.slow)) continue;
     const target = byId().get(p.targetId);
     if (tower.slow && target && isAlive(target)) {
-      applySlow(target, tower.slow.factor, tick + ticks(tower.slow.seconds));
+      applySlow(target, tower.slow.factor, tick + ticks(tower.slow.seconds), tick);
     }
     if (!tower.splash) continue;
     // Around the target where it is now; where it was aimed at if it is gone.

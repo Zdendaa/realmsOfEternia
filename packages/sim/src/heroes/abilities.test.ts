@@ -496,3 +496,29 @@ describe('boosts of one kind', () => {
     expect(g.me().boosts?.damageTaken?.factor).toBe(0.1);
   });
 });
+
+describe('slows', () => {
+  /** An enemy already slowed to `factor` for `left` seconds, then caught by Hex. */
+  function hexed(factor: number, left: number) {
+    const g = game('shaman', 5);
+    const foe = g.spawn('bob', 'ram', 0, 28);
+    g.pacify(foe);
+    const until = g.state.tick + seconds(left);
+    g.patch(foe, { slowed: { factor, until } });
+    g.cast('hex', { x: 0, z: 28 });
+    return { slowed: g.unit(foe).slowed, until };
+  }
+
+  it('a weaker one, even if longer, does not ease a stronger one still running', () => {
+    const { slowed, until } = hexed(0.1, 3);
+    expect(slowed).toEqual({ factor: 0.1, until });
+  });
+
+  it('a stronger one replaces a weaker one, even if shorter', () => {
+    expect(hexed(0.6, 60).slowed?.factor).toBe(effect('hex', 'slow').factor);
+  });
+
+  it('a weaker one takes over once the stronger has run out', () => {
+    expect(hexed(0.1, 0).slowed?.factor).toBe(effect('hex', 'slow').factor);
+  });
+});

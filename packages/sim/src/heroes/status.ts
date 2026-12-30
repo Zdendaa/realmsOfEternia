@@ -35,10 +35,17 @@ export function boostOf(unit: Pick<UnitInstance, 'boosts'>, stat: BoostStat, tic
 export const scaled = (amount: number, factor: number) =>
   factor === 1 ? amount : Math.max(1, Math.round(amount * factor));
 
-/** Slows the unit. A slow in force that is at least as strong and lasts longer stays. */
-export function applySlow(unit: UnitInstance, factor: number, until: number) {
+/**
+ * Slows the unit (spells and Magic Towers). As with boosts, slows don't stack and the
+ * stronger holds: a weaker one that would last longer can't ease it. Between equals the one
+ * that lasts longer does.
+ */
+export function applySlow(unit: UnitInstance, factor: number, until: number, tick: number) {
   const current = unit.slowed;
-  if (current && current.factor <= factor && current.until >= until) return;
+  if (current && tick < current.until) {
+    // The smaller the factor, the slower the walk.
+    if (factor > current.factor || (factor === current.factor && until <= current.until)) return;
+  }
   unit.slowed = { factor, until };
 }
 

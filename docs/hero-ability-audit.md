@@ -29,16 +29,12 @@ them. The tooltips say "Mana cost: none".
 A consequence of the first fix: a weaker boost cast during a stronger one is not kept for later,
 even if it would have lasted longer.
 
-## For you to decide (nothing changed)
+## Decided afterwards (2026-12-30)
 
-1. **Shockwave hits fliers, Stomp does not**, though both strike the ground. Make Shockwave
-   ground-only (a Human nerf against Wyverns), or keep it and reword its description.
-2. **"Own units" also means allies.** Rally, War Cry, Last Stand, the heals and Bloodlust reach
-   allied units. The tooltips' "Affects" line says so; the descriptions still say "own".
-3. **War Cry says "hit much harder"** but is weaker than Rally, which says "hit harder" (+40%
-   and +50% damage).
-4. **Slows have a milder form of the boost problem:** a weaker but longer slow replaces a stronger
-   one that would end sooner. It involves Magic Towers too, so it was left alone.
+- **Shockwave keeps hitting fliers;** its description now says so. Stomp stays ground-only.
+- **Descriptions say "your and allied units"** where they said "own units".
+- **War Cry** no longer says "much harder". No numbers changed.
+- **Slows follow the boosts' rule,** Magic Towers included: the stronger slow holds, and between
+  equals the longer one.
 
-Balance after the fixes was not measured with tournaments. The gate (Human against Human) is
-identical; the fixes can change Orc matches and team games.
+Balance tournaments: running.
