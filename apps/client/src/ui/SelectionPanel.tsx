@@ -53,6 +53,7 @@ import { TrainingPanel } from './TrainingPanel';
 import { UnitPanel } from './UnitPanel';
 import { UpgradePanel } from './UpgradePanel';
 import { ShrinePanel } from './shrine/ShrinePanel';
+import { factionWords } from '../state/factionWords';
 
 const GATE_MESSAGES: Partial<Record<CommandIssue, string>> = {
   damaged: 'Repair the segment before making it a gate.',
@@ -184,6 +185,7 @@ function SiteProgress({
   type: keyof typeof BUILDINGS;
   maxBuilders: number;
 }) {
+  const faction = useLocalFaction();
   const percent = useGameStore((s) => {
     const progress = s.state.construction[siteId];
     return progress ? Math.floor((progress.workDone / progress.workRequired) * 100) : 100;
@@ -204,8 +206,8 @@ function SiteProgress({
         Builders: {builders} / {maxBuilders}
         {builders === 0 &&
           (compact
-            ? ' · select serfs and tap the site'
-            : ' · select serfs and right-click the site')}
+            ? ` · select ${factionWords(faction).serfs} and tap the site`
+            : ` · select ${factionWords(faction).serfs} and right-click the site`)}
       </p>
     </>
   );
@@ -289,6 +291,7 @@ function FieldProgress({ buildingId, type }: { buildingId: number; type: keyof t
  * (re-renders when the phase changes).
  */
 function WorkerStatus({ buildingId, type }: { buildingId: number; type: keyof typeof BUILDINGS }) {
+  const faction = useLocalFaction();
   const phase = useGameStore((s) => {
     const worker = s.state.units.find(
       (u) => u.task.kind === 'work' && u.task.buildingId === buildingId,
@@ -302,7 +305,9 @@ function WorkerStatus({ buildingId, type }: { buildingId: number; type: keyof ty
   if (!phase) return <p className="selection-meta">No worker</p>;
   if (phase === 'awaitsHousing') {
     return (
-      <p className="selection-issue">Worker: waiting for housing. Build a house to make room.</p>
+      <p className="selection-issue">
+        Worker: waiting for housing. Build a {factionWords(faction).house} to make room.
+      </p>
     );
   }
   const words = workWords(production);

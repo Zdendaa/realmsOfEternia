@@ -1,6 +1,7 @@
 # Do new players understand the Human and Orc differences?
 
-_2026-12-30. Plan only: nothing here is built. Companion to [faction-parity.md](faction-parity.md)._
+_2026-12-30. A review; options 1–4 were built afterwards (all in the client), 5 and 6 were not. The
+table below describes the game before that. Companion to [faction-parity.md](faction-parity.md)._
 
 **Verdict: the differences are fine as faction identity, but the game communicates them badly.**
 Fix the communication (about one day of work). No Orc bakery, stone wall or stone tower is needed

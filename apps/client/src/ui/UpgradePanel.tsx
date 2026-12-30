@@ -1,5 +1,4 @@
 import {
-  buildingFacts,
   BUILDINGS,
   buildingRequirementOf,
   FACTIONS,
@@ -11,6 +10,7 @@ import { EMPTY_STOCK, missingResources, type CommandIssue } from '@roe/sim';
 import { useState } from 'react';
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useLocalFaction } from '../state/localFaction';
+import { factionBuildingFacts } from './tiles/factionFacts';
 import { missingTech, useResearched } from './research/useResearch';
 import { ISSUE_TEXT } from './issueText';
 import { IconTile } from './tiles/IconTile';
@@ -100,7 +100,7 @@ export function UpgradePanel({ buildingId, type }: { buildingId: EntityId; type:
                   description={description}
                   price={{ cost, stock, seconds: buildTime }}
                   action="to upgrade"
-                  facts={buildingFacts(to)}
+                  facts={factionBuildingFacts(faction, to)}
                   requires={requires ? [requires] : []}
                 />
               }

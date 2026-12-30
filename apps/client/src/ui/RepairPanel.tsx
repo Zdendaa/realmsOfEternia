@@ -11,6 +11,8 @@ import {
 import { LOCAL_PLAYER, useGameStore } from '../state/gameStore';
 import { useCompact } from '../state/layout';
 import { CostList } from './CostList';
+import { useLocalFaction } from '../state/localFaction';
+import { factionWords } from '../state/factionWords';
 
 /** The player's serfs with nothing to do. */
 const idleSerfs = (state: GameState) =>
@@ -42,6 +44,7 @@ function useRepairSummary(buildingId: number) {
  * idle serfs to its free places; what the rest of the repair costs, and who works on it.
  */
 export function RepairPanel({ building }: { building: BuildingInstance }) {
+  const { serfs } = factionWords(useLocalFaction());
   const compact = useCompact();
   const dispatch = useGameStore((s) => s.dispatch);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
@@ -77,7 +80,7 @@ export function RepairPanel({ building }: { building: BuildingInstance }) {
           className="selection-action"
           onClick={send}
           disabled={free === 0 || idle === 0}
-          title="Sends the nearest idle serfs"
+          title={`Sends the nearest idle ${serfs}`}
         >
           Repair
         </button>
@@ -91,7 +94,7 @@ export function RepairPanel({ building }: { building: BuildingInstance }) {
         Repairing: {repairers} / {maxBuilders}
         {repairers === 0 &&
           idle === 0 &&
-          ` · no idle serfs: select serfs and ${compact ? 'tap' : 'right-click'} it`}
+          ` · no idle ${serfs}: select ${serfs} and ${compact ? 'tap' : 'right-click'} it`}
       </p>
       {waiting === 1 && missingResources(stock, cost).length > 0 && (
         <p className="selection-issue">Repair is waiting for resources.</p>

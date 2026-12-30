@@ -1,4 +1,9 @@
+import { factionWords } from '../../state/factionWords';
 import { useCompact } from '../../state/layout';
+import { useLocalFaction } from '../../state/localFaction';
+
+/** Stands for the line that names the faction's villagers. */
+const IDLE_SERF = 'Select the next idle serf';
 
 const CONTROLS: readonly [key: string, action: string][] = [
   ['Left click', 'Select unit / building'],
@@ -6,7 +11,7 @@ const CONTROLS: readonly [key: string, action: string][] = [
   ['Right click', 'Move / attack / work'],
   ['F, then click', 'Attack-move'],
   ['X', 'Stop'],
-  ['. (period)', 'Select the next idle serf'],
+  ['. (period)', IDLE_SERF],
   ['R', 'Turn the building being placed'],
   ['Delete', 'Cancel / demolish own building'],
   ['Q / E / R', 'Hero abilities'],
@@ -34,12 +39,13 @@ const TOUCH_CONTROLS: typeof CONTROLS = [
 /** What the mouse and the keys do; on a phone, what the fingers do. */
 export function Controls() {
   const compact = useCompact();
+  const { serf } = factionWords(useLocalFaction());
   return (
     <dl className="controls-list">
       {(compact ? TOUCH_CONTROLS : CONTROLS).map(([key, action]) => (
         <div key={key}>
           <dt>{key}</dt>
-          <dd>{action}</dd>
+          <dd>{action === IDLE_SERF ? `Select the next idle ${serf}` : action}</dd>
         </div>
       ))}
     </dl>

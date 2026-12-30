@@ -1,4 +1,10 @@
-import { AI_DIFFICULTIES, AI_PERSONALITIES, PLAYER_COLOR_IDS, PLAYER_COLORS } from '@roe/game-data';
+import {
+  AI_DIFFICULTIES,
+  AI_PERSONALITIES,
+  PLAYER_COLOR_IDS,
+  PLAYER_COLORS,
+  type FactionId,
+} from '@roe/game-data';
 import {
   lobbySetup,
   MAX_NAME_LENGTH,
@@ -10,6 +16,7 @@ import { useState } from 'react';
 import { updateGame } from '../../offline';
 import { saveNickname, savedNickname } from '../../net/nickname';
 import { hostGame, joinGame, leaveGame, sendLobby, useNetStore } from '../../net/session';
+import { FactionNotes } from '../menu/FactionNotes';
 import { MapPicker } from '../menu/MapPicker';
 import { RaidsToggle } from '../menu/RaidsToggle';
 import { FACTION_OPTIONS, named, TEAMS } from '../menu/options';
@@ -217,6 +224,11 @@ function Lobby({ lobby }: { lobby: LobbyState }) {
           {problem ?? (start.ok ? '' : start.why)}
         </p>
       )}
+      <FactionNotes
+        factions={lobby.slots.flatMap((slot) =>
+          'faction' in slot ? [slot.faction as FactionId] : [],
+        )}
+      />
       <div className="setup-actions">
         {hosting ? (
           <button

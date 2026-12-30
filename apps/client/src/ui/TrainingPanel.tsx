@@ -24,6 +24,8 @@ import { ISSUE_TEXT } from './issueText';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
 import { TileQueue } from './tiles/TileQueue';
+import { useLocalFaction } from '../state/localFaction';
+import { factionWords } from '../state/factionWords';
 
 /** Steps of the progress bar (the panel re-renders once per step, not per tick). */
 const PROGRESS_STEPS = 40;
@@ -88,6 +90,7 @@ function UnitTile({ unit, onTrain }: { unit: UnitKind; onTrain: () => void }) {
  * it (refunded).
  */
 export function TrainingPanel({ buildingId, type }: { buildingId: number; type: BuildingId }) {
+  const faction = useLocalFaction();
   const dispatch = useGameStore((s) => s.dispatch);
   const [units = '', step = '0', left = '0', waiting = ''] = useQueueSummary(buildingId).split(';');
   const [rejected, setRejected] = useState<CommandIssue | null>(null);
@@ -117,7 +120,11 @@ export function TrainingPanel({ buildingId, type }: { buildingId: number; type: 
         cancelNote="Click to cancel (refunded)."
         onCancel={cancel}
       />
-      {waiting && <p className="selection-issue">Waiting for housing: build a house.</p>}
+      {waiting && (
+        <p className="selection-issue">
+          Waiting for housing: build a {factionWords(faction).house}.
+        </p>
+      )}
       <p className="selection-meta">Train</p>
       <div className="tile-row">
         {trainsOf(type).map((unit) => (

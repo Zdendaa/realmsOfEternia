@@ -12,6 +12,8 @@ import { useCompact } from '../state/layout';
 import { IdleWorkerButton } from './guidance/IdleWorkerButton';
 import { FOOD_LOW } from './guidance/lowFood';
 import { POPULATION_ICON, RESOURCE_ICONS } from './icons/resourceIcons';
+import { useLocalFaction } from '../state/localFaction';
+import { factionWords } from '../state/factionWords';
 
 const MAIN = resourcesIn('main');
 const GOODS = resourcesIn('goods');
@@ -37,6 +39,7 @@ function nextFlashes(
  * re-renders only when either number changes (not every tick).
  */
 function PopulationIndicator() {
+  const { serfs, houses } = factionWords(useLocalFaction());
   const summary = useGameStore((s) => {
     const { used, capacity } = populationOf(s.state, LOCAL_PLAYER);
     return `${used}/${capacity}`;
@@ -48,8 +51,8 @@ function PopulationIndicator() {
       className={`population ${full ? 'is-full' : ''}`}
       title={
         full
-          ? 'Population: no free housing. Build houses for more serfs and workers.'
-          : 'Population: serfs and workers / housing'
+          ? `Population: no free housing. Build ${houses} for more ${serfs} and workers.`
+          : `Population: ${serfs} and workers / housing`
       }
     >
       <img src={POPULATION_ICON} alt="Population" width={22} height={22} />

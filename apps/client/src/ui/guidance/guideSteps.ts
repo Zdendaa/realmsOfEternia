@@ -5,6 +5,7 @@ import {
   type BuildingId,
   type FactionId,
 } from '@roe/game-data';
+import { factionWords } from '../../state/factionWords';
 import type { PlayerId } from '@roe/shared';
 import type { GameState } from '@roe/sim';
 
@@ -33,12 +34,12 @@ export function guideSteps(faction: FactionId): readonly GuideStep[] {
   const range = buildingOfRole(faction, 'rangedTraining');
   const mines = [buildingOfRole(faction, 'ironMine'), buildingOfRole(faction, 'goldMine')];
   const boars = faction === 'orc' ? 3 : 1;
+  const { serfs } = factionWords(faction);
   return [
     {
       id: 'work',
-      text: 'Put your serfs to work: select them, then right-click a tree or a rock. Press . to find idle ones.',
-      touchText:
-        'Put your serfs to work: select them, then tap a tree or a rock. The idle button finds idle ones.',
+      text: `Put your ${serfs} to work: select them, then right-click a tree or a rock. Press . to find idle ones.`,
+      touchText: `Put your ${serfs} to work: select them, then tap a tree or a rock. The idle button finds idle ones.`,
       done: (state, player) =>
         state.units.some(
           (u) => u.ownerId === player && isSerfKind(u.type) && u.task.kind === 'gather',

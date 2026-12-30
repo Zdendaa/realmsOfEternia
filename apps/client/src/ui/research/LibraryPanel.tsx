@@ -1,7 +1,6 @@
 import {
   prerequisitesOf,
   RESEARCH_RULES,
-  techFacts,
   techIconOf,
   TECHNOLOGIES,
   type TechBranch,
@@ -18,6 +17,7 @@ import {
 } from '@roe/sim';
 import { useState } from 'react';
 import { useLocalFaction } from '../../state/localFaction';
+import { factionTechFacts } from '../tiles/factionFacts';
 import { LOCAL_PLAYER, useGameStore } from '../../state/gameStore';
 import { ISSUE_TEXT } from '../issueText';
 import { IconTile } from '../tiles/IconTile';
@@ -74,6 +74,7 @@ function TechTile(props: {
   queue: readonly TechId[];
   onResearch: (tech: TechId) => void;
 }) {
+  const faction = useLocalFaction();
   const { slot, queue, onResearch } = props;
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const done = useResearched();
@@ -112,7 +113,7 @@ function TechTile(props: {
           description={description}
           price={open ? { cost, stock, seconds: researchTime } : undefined}
           action="to research"
-          facts={techFacts(tech)}
+          facts={factionTechFacts(faction, tech)}
           requires={open ? prerequisitesOf(tech) : []}
           queued={queue}
           note={note}

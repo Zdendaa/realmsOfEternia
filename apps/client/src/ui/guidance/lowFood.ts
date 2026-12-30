@@ -1,4 +1,4 @@
-import type { FactionId } from '@roe/game-data';
+import { BUILDINGS, TECHNOLOGIES, type FactionId } from '@roe/game-data';
 
 /** Food at or below this raises the warning; it goes once food is back at `FOOD_OK`. */
 export const FOOD_LOW = 5;
@@ -12,5 +12,7 @@ export const foodWarning = (food: number, showing: boolean): boolean =>
 export const FOOD_ADVICE: Readonly<Record<FactionId, string>> = {
   human:
     'Low on food. Fields give grain, the Mill makes flour, the Bakery makes food: build a Bakery or more Fields.',
-  orc: 'Low on food. Boar Pens are your only food: build another one.',
+  orc:
+    `Low on food. Build another ${BUILDINGS.orcBoarPen.name}, buy food at the ${BUILDINGS.market.name}, ` +
+    `or research ${TECHNOLOGIES.boarBreeding.name} in the ${BUILDINGS.library.name}.`,
 };

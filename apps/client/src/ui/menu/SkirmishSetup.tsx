@@ -20,6 +20,7 @@ import {
   skirmishQuery,
   type SeatForm,
 } from '../../state/skirmishForm';
+import { FactionNotes } from './FactionNotes';
 import { MapPicker } from './MapPicker';
 import { RaidsToggle } from './RaidsToggle';
 import { FACTION_OPTIONS, named, TEAMS } from './options';
@@ -163,6 +164,7 @@ export function SkirmishSetup({ onStart }: { onStart: (query: string) => void })
           ))}
         </tbody>
       </table>
+      <FactionNotes factions={seats.filter((s) => s.open).map((s) => s.faction)} />
       <RaidsToggle mapId={mapId} checked={raids} onChange={setRaids} />
       <ul className="setup-hints">
         {described.map((id) => (

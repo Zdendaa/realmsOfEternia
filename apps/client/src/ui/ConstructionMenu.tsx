@@ -1,6 +1,5 @@
 import {
   BUILDING_CATEGORIES,
-  buildingFacts,
   BUILDINGS,
   buildingRequirementOf,
   depositOf,
@@ -25,6 +24,7 @@ import { WallHint } from './WallHint';
 import { PLACEMENT_MESSAGES } from './placementMessages';
 import { missingTech, useResearched } from './research/useResearch';
 import { useLocalFaction } from '../state/localFaction';
+import { factionBuildingFacts } from './tiles/factionFacts';
 import { IconTile } from './tiles/IconTile';
 import { InfoCard } from './tiles/InfoCard';
 
@@ -76,6 +76,7 @@ function BuildingTile(props: { id: BuildingId; full: boolean; onPicked?: () => v
   const select = usePlacementStore((s) => s.select);
   const stock = useGameStore((s) => s.state.stocks[LOCAL_PLAYER] ?? EMPTY_STOCK);
   const done = useResearched();
+  const faction = useLocalFaction();
   const { name, description, cost, buildTime } = BUILDINGS[id];
   const requires = buildingRequirementOf(id);
   return (
@@ -98,7 +99,7 @@ function BuildingTile(props: { id: BuildingId; full: boolean; onPicked?: () => v
           description={description}
           price={{ cost, stock, seconds: buildTime }}
           action="to build"
-          facts={buildingFacts(id)}
+          facts={factionBuildingFacts(faction, id)}
           requires={requires ? [requires] : []}
           note={full && "You can't have more of these."}
         />
