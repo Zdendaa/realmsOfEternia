@@ -1,6 +1,8 @@
 # Project status
 
-_Last updated: 2026-12-29._
+_Last updated: 2026-12-30._
+
+**Rally points and double-click (2026-12-30):** a double click on an own unit selects all of its kind on screen (as the double tap does). Training buildings and halls have a rally point (see architecture, Rally points). Checked in headless Chrome with mouse and emulated touch; not on a real phone, not in a network match. The server must be redeployed with the client: an older one refuses `setRally`.
 
 **MB.4, home screen and iOS Safari (2026-12-29), client only:** a web app manifest, icons rendered from the favicon and Apple meta tags, so **Add to Home Screen** opens the game without browser bars (the menu on an iPhone or iPad says how). On touch devices the screen is kept awake while a match loads and until it is decided (Wake Lock). Sound claims a `playback` audio session, so the iPhone silent switch doesn’t mute it; muted in the game it is `ambient`. No double-tap zoom in the menus. Checked in headless Chrome against the production build, with stand-ins for the iOS-only APIs: no manifest or installability errors, lock taken and released, no lock or hint on desktop. **Nothing checked on a real iPhone.** A home-screen app has its own storage: saves made in Safari aren’t there. Left out of the mobile plan: 30 fps cap, lobby prefetch (MB.5), Ogg conversion (needs `packages/`).
 

@@ -39,6 +39,7 @@ import type { Projectile } from '../combat/projectiles.js';
 import type { TowerCooldowns } from '../combat/towers.js';
 import type { TowerUpgrades } from '../combat/upgrades.js';
 import type { TrainingQueue } from '../training/training.js';
+import type { Rallies } from '../training/rally.js';
 import type { MarketState } from '../economy/market.js';
 import { NO_RESEARCH, type PlayerResearch, type ResearchState } from '../research/research.js';
 import { FRESH_MISSION, type MissionState } from '../mission/mission.js';
@@ -165,6 +166,10 @@ export interface GameState {
    * Changes when a unit is queued, cancelled or finished.
    */
   readonly training: Readonly<Record<EntityId, TrainingQueue>>;
+  /**
+   * Rally points by building id (see `training/rally.ts`); absent while nobody has one.
+   */
+  readonly rallies?: Rallies;
   /**
    * Damage taken by buildings (and construction sites), by building id; absent = unhurt.
    * A building falls when its damage reaches its health (`buildingMaxHealth`).

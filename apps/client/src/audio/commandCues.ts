@@ -20,6 +20,7 @@ const ACCEPTED: Readonly<Record<Command['type'], SoundId | null>> = {
   cancelResearch: 'cancel',
   cancelUpgrade: 'cancel',
   demolish: 'cancel',
+  setRally: 'uiClick',
   // No coin sound in the library yet: the button's own click.
   trade: null,
   surrender: 'cancel',

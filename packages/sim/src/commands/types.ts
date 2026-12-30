@@ -84,6 +84,17 @@ export interface RecruitSerfCommand {
   buildingId: EntityId;
 }
 
+/**
+ * Set where the units from one of the issuer's training buildings (or its hall) go, or
+ * clear it with a null target. `nodeId` and `targetId` name what is at the point (see
+ * `Rally`).
+ */
+export interface SetRallyCommand {
+  type: 'setRally';
+  buildingId: EntityId;
+  target: { x: number; z: number; nodeId?: number; targetId?: EntityId } | null;
+}
+
 /** Walk the given units to a point (they spread out around it). */
 export interface MoveUnitsCommand {
   type: 'moveUnits';
@@ -284,6 +295,7 @@ export type Command =
   | AttackMoveCommand
   | StopCommand
   | TrainUnitCommand
+  | SetRallyCommand
   | CancelTrainingCommand
   | StartResearchCommand
   | CancelResearchCommand
@@ -430,6 +442,25 @@ export function parseCommand(input: unknown): Command | null {
       const { buildingId, unit } = data;
       if (!isEntityId(buildingId) || !isUnitKind(unit)) return null;
       return { type: 'trainUnit', buildingId, unit };
+    }
+    case 'setRally': {
+      const { buildingId, target } = data;
+      if (!isEntityId(buildingId)) return null;
+      if (target === null) return { type: 'setRally', buildingId, target: null };
+      const point = parsePoint(target);
+      if (!point) return null;
+      const { nodeId, targetId } = target as Record<string, unknown>;
+      if (nodeId !== undefined && !isNodeId(nodeId)) return null;
+      if (targetId !== undefined && !isEntityId(targetId)) return null;
+      return {
+        type: 'setRally',
+        buildingId,
+        target: {
+          ...point,
+          ...(nodeId === undefined ? {} : { nodeId }),
+          ...(targetId === undefined ? {} : { targetId }),
+        },
+      };
     }
     case 'cancelTraining': {
       const { buildingId, index } = data;

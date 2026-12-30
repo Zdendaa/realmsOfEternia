@@ -40,6 +40,7 @@ export const ISSUE_TEXT: Readonly<Record<CommandIssue, string>> = {
   heroExists: 'You already have this hero.',
   cannotAttack: 'These units can’t hit that.',
   devOnly: 'Only in development builds.',
+  noRally: 'This building has no rally point.',
   cannotTrain: 'This building doesn’t train that unit.',
   queueFull: 'The queue is full.',
   notQueued: 'Nothing is queued there.',

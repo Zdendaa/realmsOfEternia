@@ -102,6 +102,7 @@ export function useHoverCursor() {
     let cursor: CursorKind = 'default';
     // The construction tool shows its own ghost; keep the plain pointer for it.
     if (mode === 'ability') cursor = feedback?.ok === false ? 'blocked' : 'aim';
+    else if (mode === 'rally') cursor = 'move';
     else if (!placing) {
       const target = pickPointerTarget(gl.domElement, camera, h.x, h.y);
       cursor = cursorFor(target, selectionKinds(selection), mode === 'attackMove');

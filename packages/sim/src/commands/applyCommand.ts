@@ -47,6 +47,7 @@ import {
   trainTicks,
   withoutKey,
 } from '../training/training.js';
+import { canRally, rallyOrder, withRally } from '../training/rally.js';
 import { atFullHealth } from '../research/stats.js';
 import { checkPlacement, quarterTurnsToRadians, type PlacementIssue } from '../rules/placement.js';
 import { budgetWall, planWall, wallCost, type WallIssue } from '../rules/walls.js';
@@ -101,6 +102,7 @@ import type {
   UpgradeTowerCommand,
   CancelUpgradeCommand,
   RecruitSerfCommand,
+  SetRallyCommand,
   StopCommand,
   CancelTrainingCommand,
   TrainUnitCommand,
@@ -173,6 +175,8 @@ export type CommandIssue =
   | 'cannotAttack'
   /** A development command sent to a simulation that doesn't accept them. */
   | 'devOnly'
+  /** The building turns out no units, so it has no rally point. */
+  | 'noRally'
   /** The building doesn't train that unit. */
   | 'cannotTrain'
   /** The building's training queue is full. */
@@ -357,6 +361,29 @@ function checkCancelTraining(state: GameState, issuer: PlayerId, command: Cancel
   if (!base.ok) return base;
   const queued = state.training[command.buildingId]?.queue.length ?? 0;
   return command.index < queued ? OK : fail('notQueued');
+}
+
+function checkSetRally(
+  ctx: SimContext,
+  state: GameState,
+  issuer: PlayerId,
+  command: SetRallyCommand,
+): CommandCheck {
+  const building = findBuilding(state, command.buildingId);
+  if (!building) return fail('noBuilding');
+  if (building.ownerId !== issuer) return fail('notOwner');
+  if (!canRally(building.type)) return fail('noRally');
+  const { target } = command;
+  if (!target) return OK;
+  if (!isInPlayableArea(ctx.world.map, target.x, target.z)) return fail('outOfBounds');
+  const { nodeId, targetId } = target;
+  if (nodeId !== undefined && remainingAmount(ctx.world, state.resourceNodes, nodeId) <= 0) {
+    return fail('noResource');
+  }
+  if (targetId !== undefined && findBuilding(state, targetId)?.ownerId !== issuer) {
+    return fail('noTarget');
+  }
+  return OK;
 }
 
 function checkDebugSpawn(ctx: SimContext, command: DebugSpawnCommand | DebugFortCommand) {
@@ -665,6 +692,8 @@ export function validateCommand(
       return checkStop(state, issuer, command);
     case 'trainUnit':
       return checkTrain(state, issuer, command);
+    case 'setRally':
+      return checkSetRally(ctx, state, issuer, command);
     case 'cancelTraining':
       return checkCancelTraining(state, issuer, command);
     case 'startResearch':
@@ -791,11 +820,18 @@ function placeWall(
   return withBuilders(placed, issuer, command.builderIds, sites[0]);
 }
 
-function recruitSerf(state: GameState, issuer: PlayerId, command: RecruitSerfCommand): GameState {
+function recruitSerf(
+  ctx: SimContext,
+  state: GameState,
+  issuer: PlayerId,
+  command: RecruitSerfCommand,
+): GameState {
   const townHall = findBuilding(state, command.buildingId) as BuildingInstance;
   const at = spawnPoint(townHall, state.nextEntityId);
   const kind = serfOf(state, issuer);
-  const serf = atFullHealth(state.research, createUnit(state.nextEntityId, kind, issuer, at));
+  let serf = atFullHealth(state.research, createUnit(state.nextEntityId, kind, issuer, at));
+  const rally = state.rallies?.[townHall.id];
+  if (rally) serf = rallyOrder({ ...state, world: ctx.world }, serf, rally);
   const paid = withStock(state, issuer, pay(stockOf(state, issuer), UNITS[kind].cost));
   return { ...paid, units: [...state.units, serf], nextEntityId: state.nextEntityId + 1 };
 }
@@ -1141,7 +1177,7 @@ export function applyCommand(
     case 'makeGate':
       return { ok: true, state: makeGate(state, issuer, command) };
     case 'recruitSerf':
-      return { ok: true, state: recruitSerf(state, issuer, command) };
+      return { ok: true, state: recruitSerf(ctx, state, issuer, command) };
     case 'moveUnits':
       return { ok: true, state: moveUnits(state, issuer, command) };
     case 'assignBuilders':
@@ -1158,6 +1194,8 @@ export function applyCommand(
       return { ok: true, state: stop(state, issuer, command) };
     case 'trainUnit':
       return { ok: true, state: trainUnit(state, issuer, command) };
+    case 'setRally':
+      return { ok: true, state: withRally(state, command.buildingId, command.target) };
     case 'cancelTraining':
       return { ok: true, state: cancelTraining(state, issuer, command) };
     case 'startResearch':

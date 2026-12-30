@@ -17,16 +17,17 @@ export interface AimFeedback {
 
 /**
  * A pending unit command that waits for a target click (UI-only, never sent):
- * attack-move (F) waits for a point or an enemy, an aimed ability for its target.
+ * attack-move (F) waits for a point or an enemy, an aimed ability for its target, a
+ * building's rally point (T) for a spot on the map.
  * Esc or a right click cancels either.
  */
 interface CommandModeState {
-  mode: 'attackMove' | 'ability' | null;
+  mode: 'attackMove' | 'ability' | 'rally' | null;
   /** The ability being aimed, while `mode` is 'ability'. */
   aim: AbilityAim | null;
   /** About the target under the mouse; null while the mouse is off the ground. */
   feedback: AimFeedback | null;
-  setMode: (mode: 'attackMove' | null) => void;
+  setMode: (mode: 'attackMove' | 'rally' | null) => void;
   startAim: (aim: AbilityAim) => void;
   setFeedback: (feedback: AimFeedback | null) => void;
 }

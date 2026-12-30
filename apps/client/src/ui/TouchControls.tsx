@@ -1,6 +1,7 @@
 import { isWall } from '@roe/game-data';
 import { useEffect, type ReactNode } from 'react';
 import { pressEscape } from '../input/escape';
+import { rallyBuilding, startRally } from '../input/rally';
 import { selectionKinds } from '../input/selectionKinds';
 import { stopSelected } from '../input/selectionActions';
 import { placeCandidate } from '../input/usePlacementInput';
@@ -81,6 +82,8 @@ function SelectionActions() {
   const boxArmed = useInputStore((s) => s.boxArmed);
   const adding = useInputStore((s) => s.adding);
   const fighters = useGameStore(() => selectionKinds(units).fighters);
+  // The panel's own button can be below the fold on a phone.
+  const rallies = useGameStore(() => building !== null && rallyBuilding() !== null);
   if (mode === 'ability') {
     return (
       <Action cancel onClick={() => useCommandModeStore.getState().setMode(null)}>
@@ -94,6 +97,14 @@ function SelectionActions() {
       <Action active={boxArmed} onClick={() => useInputStore.setState({ boxArmed: !boxArmed })}>
         Box
       </Action>
+      {rallies && (
+        <Action
+          active={mode === 'rally'}
+          onClick={() => (mode ? useCommandModeStore.getState().setMode(null) : startRally())}
+        >
+          Rally
+        </Action>
+      )}
       {units.length > 0 && (
         <>
           <Action active={adding} onClick={() => useInputStore.setState({ adding: !adding })}>

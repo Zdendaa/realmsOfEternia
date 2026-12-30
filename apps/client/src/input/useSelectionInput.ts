@@ -8,12 +8,15 @@ import { useSelectionStore } from '../state/selectionStore';
 import { dragBox } from '../ui/dragBox';
 import { castAimed, pressAbilityKey } from './abilityAim';
 import { requestDemolish } from './buildingOrders';
+import { createDoubleClick } from './doubleClick';
+import { rallyAtPointer, rallyBuilding, startRally } from './rally';
 import { pickPointerTarget } from './pointerTarget';
 import {
   attackMoveSelected,
   boxSelect,
   clickSelect,
   commandSelected,
+  selectKind,
   startAttackMove,
   stopSelected,
 } from './selectionActions';
@@ -39,6 +42,7 @@ interface Press {
 /**
  * Selection and unit commands on the canvas:
  * - left click selects a unit or a building (Shift toggles units), left drag box-selects,
+ *   a double click selects every unit of that kind on screen,
  * - right click sends the selected units (the right button never moves the camera),
  *   Esc clears the selection, Delete cancels or demolishes the selected own building.
  * Presses that start while the construction tool is active belong to the placement input.
@@ -50,6 +54,12 @@ export function useSelectionInput() {
   useEffect(() => {
     let left: Press | null = null;
     let right: Press | null = null;
+    const clicks = createDoubleClick();
+    // Another selection ends a waiting rally point: it belonged to that building.
+    const unsubscribe = useSelectionStore.subscribe(() => {
+      const modes = useCommandModeStore.getState();
+      if (modes.mode === 'rally' && !rallyBuilding()) modes.setMode(null);
+    });
 
     const onPointerDown = (event: PointerEvent) => {
       if (isTouchEvent(event)) return;
@@ -80,14 +90,32 @@ export function useSelectionInput() {
           }
           return;
         }
+        if (useCommandModeStore.getState().mode === 'rally' && !press.boxing) {
+          rallyAtPointer(element, camera, event.clientX, event.clientY);
+          useCommandModeStore.getState().setMode(null);
+          return;
+        }
         // Attack-move ends when no selected unit can fight any more.
-        if (!selectionKinds().fighters) useCommandModeStore.getState().setMode(null);
+        if (useCommandModeStore.getState().mode === 'attackMove' && !selectionKinds().fighters)
+          useCommandModeStore.getState().setMode(null);
         if (useCommandModeStore.getState().mode === 'attackMove' && !press.boxing) {
           attackMoveSelected(element, camera, event.clientX, event.clientY, event.shiftKey);
           return;
         }
-        if (press.boxing)
+        if (press.boxing) {
+          clicks.reset();
           boxSelect(element, camera, press, event.clientX, event.clientY, event.shiftKey);
+          return;
+        }
+        const { unitId } = pickPointerTarget(element, camera, event.clientX, event.clientY);
+        const double = clicks.click({
+          x: event.clientX,
+          y: event.clientY,
+          time: event.timeStamp,
+          unitId,
+          modified: event.shiftKey || event.ctrlKey || event.metaKey,
+        });
+        if (double && unitId !== null) selectKind(element, camera, unitId);
         else clickSelect(element, camera, event.clientX, event.clientY, event.shiftKey);
       }
       if (event.button === 2 && right) {
@@ -97,6 +125,7 @@ export function useSelectionInput() {
         if (!press.placing) {
           // A right click cancels a waiting attack-move instead of commanding.
           if (useCommandModeStore.getState().mode) useCommandModeStore.getState().setMode(null);
+          else if (rallyBuilding()) rallyAtPointer(element, camera, event.clientX, event.clientY);
           else commandSelected(element, camera, event.clientX, event.clientY);
         }
       }
@@ -107,7 +136,8 @@ export function useSelectionInput() {
       if ((event.code === 'Delete' || event.code === 'Backspace') && !event.repeat) {
         // Delete (Backspace on a Mac keyboard): cancel or demolish the selected building.
         requestDemolish(useSelectionStore.getState().building);
-      } else if (event.code === 'KeyF' && !event.repeat) startAttackMove();
+      } else if (event.code === 'KeyT' && !event.repeat) startRally();
+      else if (event.code === 'KeyF' && !event.repeat) startAttackMove();
       else if (!event.repeat && pressAbilityKey(event.code)) return;
       else if (event.code === 'KeyX' && !event.repeat) stopSelected();
       else if (event.code === 'Period' && !event.repeat) selectNextIdleWorker();
@@ -125,6 +155,7 @@ export function useSelectionInput() {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       dragBox.hide();
+      unsubscribe();
     };
   }, [element, camera]);
 }

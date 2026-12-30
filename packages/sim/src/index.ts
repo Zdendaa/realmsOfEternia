@@ -50,6 +50,7 @@ export {
   type Pressure,
   type TradeQuote,
 } from './economy/market.js';
+export { canRally, type Rallies, type Rally } from './training/rally.js';
 export {
   TRAINING_QUEUE_LIMIT,
   trainingProgress,

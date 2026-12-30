@@ -72,6 +72,13 @@ export function dequeue(
   return { queue, startedAt: tick, readyAt: tick + ticksOf(next) };
 }
 
+/** A unit that came out of a building this tick. */
+export interface Trained {
+  owner: PlayerId;
+  unit: UnitInstance;
+  buildingId: EntityId;
+}
+
 /**
  * Finishes training where it is due: the unit appears in front of the building's
  * entrance if its owner has free housing (checked per owner, buildings in id order,
@@ -91,9 +98,9 @@ export function progressTraining(
   training: Readonly<Record<EntityId, TrainingQueue>>;
   nextEntityId: EntityId;
   /** The units that came out this tick, with their owners. */
-  trained: { owner: PlayerId; unit: UnitInstance }[];
+  trained: Trained[];
 } {
-  const trained: { owner: PlayerId; unit: UnitInstance }[] = [];
+  const trained: Trained[] = [];
   const ids = Object.keys(training);
   if (ids.length === 0) return { training, nextEntityId, trained };
   const byId = new Map(buildings.map((b) => [b.id, b]));
@@ -129,7 +136,7 @@ export function progressTraining(
     freeHousing.set(owner, free(owner) - 1);
     const unit = atFullHealth(research, createUnit(next, kind, owner, spawnPoint(building, next)));
     units.push(unit);
-    trained.push({ owner, unit });
+    trained.push({ owner, unit, buildingId: id });
     next++;
     update(
       id,

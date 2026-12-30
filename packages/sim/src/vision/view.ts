@@ -26,6 +26,8 @@ export interface PlayerView {
    */
   readonly construction: GameState['construction'];
   readonly training: GameState['training'];
+  /** The player's own rally points; absent when it has none. */
+  readonly rallies?: GameState['rallies'];
   readonly fields: GameState['fields'];
   readonly upgrades: GameState['upgrades'];
   /** Damage of the player's buildings and of other buildings in sight. */
@@ -119,6 +121,7 @@ export function viewOf(world: SimWorld, state: GameState, vision: Vision): Playe
     teams: state.teams,
     construction: pick(state.construction, (id) => alliedIds.has(id)),
     training: pick(state.training, (id) => ownIds.has(id)),
+    ...(state.rallies ? { rallies: pick(state.rallies, (id) => ownIds.has(id)) } : {}),
     fields: pick(state.fields, (id) => alliedIds.has(id)),
     upgrades: pick(state.upgrades, (id) => alliedIds.has(id)),
     buildingDamage: pick(

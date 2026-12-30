@@ -4,6 +4,7 @@ import { activeFights } from '../../combat/fightWatch';
 import { orderToGround } from '../../input/groundOrders';
 import { orderPoint } from '../../input/pointerTarget';
 import { LONG_PRESS_MS, TOUCH_SLOP } from '../../input/touch/gestures';
+import { rallyAtPoint, rallyBuilding } from '../../input/rally';
 import { selectionKinds } from '../../input/selectionKinds';
 import { cameraRig } from '../../render/camera/cameraRig';
 import { knownBuildings, localVision, shownAt } from '../../render/fog/knowledge';
@@ -179,11 +180,18 @@ export function Minimap() {
       if (modes.mode) modes.setMode(null);
       else {
         const { x, z } = pointerWorld(event);
-        sendSelected('moveUnits', x, z);
+        if (rallyBuilding()) rallyAtPoint(x, z);
+        else sendSelected('moveUnits', x, z);
       }
       return;
     }
     if (event.button !== 0) return;
+    if (modes.mode === 'rally') {
+      const { x, z } = pointerWorld(event);
+      rallyAtPoint(x, z);
+      modes.setMode(null);
+      return;
+    }
     if (modes.mode === 'attackMove' && selectionKinds().fighters) {
       const { x, z } = pointerWorld(event);
       sendSelected('attackMove', x, z);

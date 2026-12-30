@@ -160,7 +160,7 @@ export function commandSelected(
   }
 }
 
-/** Every own unit on screen of the kind of `unitId` (a double tap). */
+/** Every own unit on screen of the kind of `unitId` (a double tap or click). */
 export function selectKind(element: HTMLElement, camera: Camera, unitId: number) {
   const { units } = useGameStore.getState().state;
   const type = units.find((u) => u.id === unitId)?.type;

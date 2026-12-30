@@ -15,6 +15,7 @@ import { grantExperience, regenerateHeroes } from '../heroes/heroes.js';
 import { updateGraves } from '../heroes/graves.js';
 import { progressConstruction } from '../construction/construction.js';
 import { progressRepairs } from '../construction/repair.js';
+import { pruneRallies, rallyOrder } from '../training/rally.js';
 import { progressTraining } from '../training/training.js';
 import { progressResearch } from '../research/research.js';
 import { raiseHealth } from '../research/stats.js';
@@ -244,6 +245,23 @@ export function stepGame(
     hired,
     current.research,
   );
+  // They set off for their building's rally point, if it has one.
+  if (current.rallies) {
+    for (const out of trained.trained) {
+      const rally = current.rallies[out.buildingId];
+      if (!rally) continue;
+      const game = {
+        world: ctx.world,
+        buildings,
+        units,
+        resourceNodes: economic.resourceNodes,
+        buildingDamage: repaired.buildingDamage,
+      };
+      const at = units.indexOf(out.unit);
+      out.unit = rallyOrder(game, out.unit, rally);
+      units[at] = out.unit;
+    }
+  }
   // Research that is due finishes; a player whose Library fell loses its queue.
   const studied = progressResearch(buildings, current.research, current.tick);
   raiseHealth(
@@ -305,8 +323,10 @@ export function stepGame(
     ...(cave ? { cave } : {}),
     nextEntityId,
   };
+  // Fallen buildings take their rally points with them.
+  const kept = standing.ruins === current.ruins ? next : pruneRallies(next);
   // Win or lose: decided once per player, after everything else this tick.
-  const decided = { ...next, outcome: decideOutcomes(ctx.world, current, next) };
+  const decided = { ...kept, outcome: decideOutcomes(ctx.world, current, kept) };
   syncContext(ctx, decided);
   for (const vision of ctx.visions.values()) updateVision(vision, decided);
   const events = collectEvents(ctx.world, {

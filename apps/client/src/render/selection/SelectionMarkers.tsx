@@ -1,5 +1,6 @@
 import { footprintOf, buildingStats } from '@roe/sim';
 import { TowerRange } from '../combat/TowerRange';
+import { RallyMarker } from './RallyMarker';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, MeshBasicMaterial, Path, Shape, ShapeGeometry } from 'three';
 import { useHoverCursor } from '../../input/useHoverCursor';
@@ -75,6 +76,7 @@ function BuildingMarker({ buildingId }: { buildingId: number }) {
         rotation={[0, building.rotation, 0]}
         renderOrder={2}
       />
+      {building.ownerId === LOCAL_PLAYER && <RallyMarker building={building} />}
       {range !== undefined && (
         <TowerRange x={building.x} z={building.z} radius={range} heights={heights} />
       )}

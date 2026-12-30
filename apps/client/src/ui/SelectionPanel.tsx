@@ -24,6 +24,7 @@ import { SIMULATION_TICK_RATE } from '@roe/shared';
 import {
   awaitsWorker,
   buildingMaxHealth,
+  canRally,
   buildingStats,
   EMPTY_STOCK,
   fieldOf,
@@ -41,6 +42,7 @@ import { useSelectionStore } from '../state/selectionStore';
 import { CostList } from './CostList';
 import { DemolishAction } from './DemolishAction';
 import { ISSUE_TEXT } from './issueText';
+import { RallyActions } from './RallyActions';
 import { RepairPanel } from './RepairPanel';
 import { RESOURCE_ICONS } from './icons/resourceIcons';
 import { MarketPanel } from './market/MarketPanel';
@@ -466,6 +468,7 @@ function BuildingSelection() {
       {own && building.status === 'complete' && trainsOf(building.type).length > 0 && (
         <TrainingPanel buildingId={building.id} type={building.type} />
       )}
+      {own && canRally(building.type) && <RallyActions buildingId={building.id} />}
       {own && building.status === 'complete' && researchesAt(building.type) && (
         <LibraryPanel buildingId={building.id} />
       )}

@@ -11,6 +11,7 @@ import { useSelectionStore } from '../state/selectionStore';
 import { dragBox } from '../ui/dragBox';
 import { castAimed } from './abilityAim';
 import { commandIntent } from './cursorKind';
+import { rallyAtPointer } from './rally';
 import { pickPointerTarget } from './pointerTarget';
 import {
   attackMoveSelected,
@@ -76,6 +77,11 @@ export function useTouchInput() {
       const { units } = useSelectionStore.getState();
       const kinds = selectionKinds(units);
       const modes = useCommandModeStore.getState();
+      if (modes.mode === 'rally') {
+        rallyAtPointer(element, camera, x, y, TOUCH_REACH);
+        modes.setMode(null);
+        return;
+      }
       if (modes.mode === 'attackMove') {
         if (kinds.fighters) {
           attackMoveSelected(element, camera, x, y, false, TOUCH_REACH);

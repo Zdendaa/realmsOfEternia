@@ -14,6 +14,7 @@ import { refund, stockOf, withStock } from '../economy/stock.js';
 import { researchOf } from '../research/research.js';
 import type { BuildingInstance, GameState } from '../state/gameState.js';
 import { IDLE, type UnitInstance } from '../state/units.js';
+import { withRally } from '../training/rally.js';
 import { withoutKey } from '../training/training.js';
 
 /** Why a building can't be demolished (beyond `noBuilding` / `notOwner`). */
@@ -137,7 +138,7 @@ export function demolish(state: GameState, issuer: PlayerId, buildingId: EntityI
   }
 
   return {
-    ...withStock(state, issuer, stock),
+    ...withStock(withRally(state, building.id, null), issuer, stock),
     buildings: state.buildings.filter((b) => b.id !== building.id),
     construction: withoutKey(state.construction, building.id),
     fields: withoutKey(state.fields, building.id),
