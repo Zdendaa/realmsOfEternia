@@ -1,6 +1,6 @@
 # Balance experiments, Human vs Orc
 
-_Paused on 2026-12-29 at the owner's request. Nothing in `packages/` was changed._
+_All variants ran on 2026-12-30 (42 cells, none failed). Nothing in `packages/` was changed._
 
 **To rerun:** `sh docs/balance-experiments/diag3.sh <new empty directory outside the repo>`
 (about 80 minutes on this Mac with 8 jobs; `JOBS=n` to change).
@@ -35,31 +35,48 @@ All variants except `base13` use seeds 1–12, so they compare with the baseline
 
 With raids it equals the figures in [neutral-waves-plan.md](../neutral-waves-plan.md).
 
-## Valid results so far ([diag3-partial-results.txt](diag3-partial-results.txt))
+## Results (Human–Orc wins, both maps, without raids)
 
-| Run                                      | Human–Orc     |
-| ---------------------------------------- | ------------- |
-| Baseline seeds 13–24, balanced           | 25–22         |
-| Baseline seeds 13–24, aggressive         | 26–22         |
-| Baseline seeds 13–24, defensive          | 6–26          |
-| Aggressive, Orc without heroes           | 40–8          |
-| Aggressive, Human without heroes         | 7–39          |
-| Aggressive, Orc / Human without research | 24–23 / 25–23 |
-| Aggressive, Human fewer spearmen         | 18–28         |
-| Defensive, Human without tower upgrades  | 5–21          |
+The first run's partial figures ([diag3-partial-results.txt](diag3-partial-results.txt))
+repeated exactly.
 
-- **Aggressive is not clearly an Orc edge:** over seeds 1–24 it is 46–48. The two maps lean
-  opposite ways (Orcs on Four Corners, Humans on Shrine Isles).
-- **Defensive is:** 17–45 over seeds 1–24.
-- Heroes matter a great deal, for both sides alike.
+| Run                | Seeds | Balanced | Aggressive | Defensive |
+| ------------------ | ----- | -------- | ---------- | --------- |
+| Baseline           | 1–12  | 23–23    | 20–26      | 11–19     |
+| Baseline           | 13–24 | 25–22    | 26–22      | 6–26      |
+| Brute health 220   | 1–12  | 24–21    | 15–30      | 7–20      |
+| Spearman damage 11 | 1–12  | 21–25    | 23–25      | 5–19      |
+| Weaker Orc spells  | 1–12  | 29–17    | 23–25      | 8–18      |
+
+| One side changed                     | Pairing    | Human–Orc |
+| ------------------------------------ | ---------- | --------- |
+| Orc without heroes                   | aggressive | 40–8      |
+| Human without heroes                 | aggressive | 7–39      |
+| Orc without research                 | aggressive | 24–23     |
+| Human without research               | aggressive | 25–23     |
+| Human fewer spearmen                 | aggressive | 18–28     |
+| Human without tower upgrades         | defensive  | 5–21      |
+| Human researches army upgrades first | defensive  | 7–19      |
+| Orcs keep 1 Wyvern                   | defensive  | 7–16      |
+| Orcs keep no Wyvern                  | defensive  | 4–16      |
+
+## Reading them
+
+- A 48-match result moves by about ±7 wins by chance, so none of the three unit or spell
+  tweaks has a measurable effect on Aggressive or Defensive.
+- **Aggressive is not clearly an Orc edge without raids:** 46–48 over seeds 1–24.
+- **Defensive is:** 17–45 over seeds 1–24, and no variant removes it.
+- Hypothesis, not yet tested: in Defensive both armies stop at 26 soldiers, and at equal
+  numbers the Orc foot army wins (see the arena below). In Aggressive the Human AI fields a
+  much larger army (peak 28–40 against 16–17), which would offset it.
+
+## Not yet done
+
+Test a change to all three Orc foot soldiers, on seeds 1–24 and with raids. The Human-only
+tournament gate stays identical only for Orc-only changes.
 
 ## Unit fights without AI (`arena.test.ts.txt`)
 
 Flat ground, no heroes or research. The Orc foot army beat the Human one in all three
 personalities' army shares, by equal count and by roughly equal cost. To run it, copy the file
 to `packages/sim/src/test/arena.test.ts` in the scratch copy and run vitest on it.
-
-## Not yet done
-
-Finish the variants, choose the smallest tweak, check it on seeds 13–24 and with raids, then
-propose it. The Human-only tournament gate stays identical only for Orc-only changes.
