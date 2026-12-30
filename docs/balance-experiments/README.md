@@ -70,13 +70,19 @@ repeated exactly.
   numbers the Orc foot army wins (see the arena below). In Aggressive the Human AI fields a
   much larger army (peak 28–40 against 16–17), which would offset it.
 
-## Not yet done
+## Orc foot soldiers at 90% health (2026-12-30)
 
-Test a change to all three Orc foot soldiers, on seeds 1–24 and with raids. The Human-only
-tournament gate stays identical only for Orc-only changes.
+Grunt 120 → 108, Brute 260 → 234, Axethrower 65 → 59. Seeds 1–24, both maps, up to 96 matches
+per cell (Human–Orc wins).
 
-## Unit fights without AI (`arena.test.ts.txt`)
+| Pairing    | Now, no raids | 90%, no raids | Now, with raids | 90%, with raids |
+| ---------- | ------------- | ------------- | --------------- | --------------- |
+| Balanced   | 48–45         | 35–54         | 43–47           | 44–47           |
+| Aggressive | 46–48         | 51–43         | 43–49           | 45–49           |
+| Defensive  | 17–45         | 13–41         | 8–31            | 16–25           |
 
-Flat ground, no heroes or research. The Orc foot army beat the Human one in all three
-personalities' army shares, by equal count and by roughly equal cost. To run it, copy the file
-to `packages/sim/src/test/arena.test.ts` in the scratch copy and run vitest on it.
+- **No measurable effect:** Humans win 205 of 470 decided matches now and 204 of 463 with the
+  change (both about 44%). Single cells move both ways, which is chance. The hypothesis above is
+  not supported at this size of change. The change was not applied.
+- With raids and seeds 1–24, Aggressive is 43–49, much closer than the 17–29 of seeds 1–12.
+- Only Defensive stays clearly Orc-favoured, without raids and with them.
