@@ -37,4 +37,15 @@ even if it would have lasted longer.
 - **Slows follow the boosts' rule,** Magic Towers included: the stronger slow holds, and between
   equals the longer one.
 
-Balance tournaments: running.
+## Balance after the fixes
+
+Human–Orc wins, Normal, both sides the same personality, both maps, seeds 1–24 (96 matches a cell):
+
+| Pairing    | Before, no raids | After, no raids | Before, with raids | After, with raids |
+| ---------- | ---------------- | --------------- | ------------------ | ----------------- |
+| Balanced   | 48–45            | 49–45           | 43–47              | 44–48             |
+| Aggressive | 46–48            | 44–51           | 43–49              | 48–46             |
+| Defensive  | 17–45            | 18–40           | 8–31               | 10–34             |
+
+**No shift.** No cell moves by more than 5 wins, which is within chance. Defensive stays
+Orc-favoured, as before the fixes.
